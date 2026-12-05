@@ -135,3 +135,39 @@ test('FR-PROD-POST-011 別の組織の作品と、案件に所属しない作品
   const outsider = await login('outsider@other.invalid');
   assert.equal((await call(outsider, `/post/works/${WORK}`)).status, 403);
 });
+
+test('仕上げ予定の版・日別の仮指定と参加可否・他作品へのアクセス', async t => {
+  const db = await openTestDb({t});
+  const {login, call} = await appWithLogin(db);
+  const cookie = await login('production@openingnight.invalid');
+  const path = '/post/works/1/schedule';
+  const payload = {event_key: crypto.randomUUID(), version: 0, title: '仮作品の編集', start_on: '2027-01-19',
+    end_on: '2027-01-21', day_details: {'2027-01-21': {tentative: true, note: '参加確認中'}}};
+  const save = data => call(cookie, path, {method: 'POST', payload: data});
+  assert.equal((await save(payload)).status, 201);
+  assert.equal((await save(payload)).status, 409);
+  assert.equal((await save({...payload, version: 1, end_on: '2027-01-20'})).status, 400);
+  assert.equal((await save({...payload, version: 1, title: '本編集'})).status, 201);
+  const {body: {events}} = await call(cookie, path);
+  assert.equal(events.length, 1);
+  assert.deepEqual(events[0], {...payload, version: 2, title: '本編集'});
+  const participants = ['担当甲', '担当乙'];
+  assert.equal((await save({...events[0], participants})).status, 201);
+  const edited = (await call(cookie, path)).body.events[0];
+  assert.deepEqual(edited.participants, participants);
+  assert.deepEqual(edited.day_details, payload.day_details);
+  assert.equal((await save({...edited, participants: []})).status, 201);
+  assert.deepEqual((await call(cookie, path)).body.events[0].participants ?? [], []);
+  assert.equal((await call(cookie, '/post/works/2/schedule')).status, 403);
+});
+
+test('仕上げ表は年をまたいで3か月分の並行作業と日別備考を出力する', async () => {
+  const {scheduleSheet} = await import('../src/production/post/schedule-model.mjs');
+  const edit = {title: '本編集', start_on: '2026-12-30', end_on: '2027-01-02',
+    day_details: {'2027-01-02': {note: '担当確認中', tentative: true}}};
+  const sound = {title: '整音', start_on: '2027-01-01', end_on: '2027-01-01', day_details: {}};
+  const sheet = scheduleSheet('架空作品', [edit, sound], '2026-12', '2026-12-03');
+  assert.deepEqual(sheet.rows[0].slice(4, 8), ['2027-01-01', '金', '↓\n整音', '']);
+  assert.deepEqual(sheet.rows[1].slice(4, 8), ['2027-01-02', '土', '本編集（仮）', '担当確認中']);
+  assert.deepEqual(sheet.rows[28].slice(8), ['', '', '', '']);
+});

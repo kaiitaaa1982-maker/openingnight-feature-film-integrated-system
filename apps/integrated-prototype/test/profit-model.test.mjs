@@ -228,8 +228,10 @@ test('FR-ACCT-PROFIT-005 費目の表は確定・未確定・除外のどれか�
   for (const item of PROFIT_ITEMS) {
     assert.ok(['settled', 'unsettled', 'excluded'].includes(item.status), item.key);
     assert.ok(['sales', 'cost'].includes(item.side), item.key);
-    assert.ok(['rate_applied', 'before_rate', 'ex_tax', 'inc_tax', 'paid'].includes(item.amountKind), item.key);
+    assert.ok(['rate_applied', 'before_rate', 'ex_tax', 'inc_tax', 'paid', 'closed'].includes(item.amountKind), item.key);
   }
+  // 受託制作の締めた案件の3費目（D-064 決定3・代表の承認 2026-12-01。計画の手順11）は確定、入金の基準の和は未確定
   assert.deepEqual(PROFIT_ITEMS.filter((i) => i.status === 'settled').map((i) => i.key),
-    ['sales', 'own_investment', 'committee_investment', 'acquisition_mg', 'acquisition_buyout', 'promotion_self', 'project_expense']);
+    ['sales', 'contract_closed_commission', 'contract_closed_company_part', 'contract_closed_self_fee', 'own_investment', 'committee_investment', 'acquisition_mg',
+      'acquisition_buyout', 'promotion_self', 'project_expense']);
 });

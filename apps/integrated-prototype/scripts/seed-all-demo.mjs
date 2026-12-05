@@ -8,7 +8,13 @@
 //   5. 番販・放送（放送履歴表・アベイルズリスト・放送ウィンドウ提案と、提案から作った下書き）… scripts/seed-broadcast-demo.mjs（4 の後）
 //   6. PL・BS（管理会計の試算）… scripts/seed-plbs-demo.mjs（公開月は 4 の劇場公開の窓から取る）
 //   （経費・作品マスタ・経費の原本の例のあと）シナリオの比較（商談・活動・委託契約・自社出資・委員会）… scripts/seed-scenario-demo.mjs
-//   最後: 撮影現場の記録（作品 DEMO-W02 の日々スケ・小道具・許可申請）… scripts/seed-genba-showcase-demo.mjs
+//   撮影現場の記録（作品 DEMO-W02 の日々スケ・小道具・許可申請）… scripts/seed-genba-showcase-demo.mjs
+//   道路使用（作品 DEMO-W02 のロケハンの地点・依頼・下書き）… scripts/seed-road-use-demo.mjs
+//   受託制作のお金（案件 FICT-DEMO-CP1・CP2 の契約の版・予算書・実費・取り分の条件。渡すは締めた案件 CP3）… scripts/seed-contract-production-demo.mjs
+//   受託制作の契約書の原本（CP1 の作品の保管庫に架空の PDF 1通と、それを指す条件の版）… 同じファイルの seedContractProductionOriginalDemo
+//   進捗報告会のデモの作品 DEMO-S60（台本・日程・小道具・道路使用・予算書・実費）… scripts/seed-showcase-demo.mjs
+//   現場台帳（案件 FICT-DEMO-CP1 の現場予算・請求・出金・事務連絡の照合）… scripts/seed-line-ledger-demo.mjs
+//   最後: ロケ香盤・予算の見通し・進言（作品 DEMO-S60 の稿2つ・印・進言1通）… scripts/seed-line-producer-demo.mjs
 // 使い方: node scripts/seed-all-demo.mjs --db <SQLiteのパス> [--as-of 2026-09-25] [--twice] [--record <書き込みの記録.jsonl>] [--only <節,…>] [--check-api]
 // ・--db の指定は必須。data/integrated.sqlite へは --allow-main-db を付けたときだけ書く。本番のD1・Cloudflare・設定・秘密値には触れない。
 // ・どの seed も目印で「もうあるか」を確かめるので、何度流しても増えない。--twice は続けてもう1回流し、表ごとの行数が変わらず、
@@ -30,7 +36,8 @@
 //   --only で付け替えの節（distribution）を外したときは、seed が旧区分で入れた分類が残っていても NG にしない（件数を出す）。
 //   付け替えは新しい Worker の配備の後に別の記録（--only distribution）で入れるため（req4-integration.md §3）。
 // ・台本PDFの読み取り（3）にローカルの Python（ON_PYTHON、無ければ python / python3）を使う。
-import {writeFileSync, readdirSync, readFileSync, existsSync} from 'node:fs';
+import {writeFileSync, readFileSync, existsSync} from 'node:fs';
+import {listMigrationFiles} from './migration-names.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {basename, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
@@ -41,6 +48,11 @@ import {SALES_DEMO, seedSalesDemo, addMonths, assertDemoOrgTarget} from './seed-
 import {reclassifyDemoSalesDistribution, reclassifyTargets} from './seed-sales-distribution.mjs';
 import {seedKoubanDemo} from './seed-kouban-demo.mjs';
 import {seedGenbaShowcaseDemo} from './seed-genba-showcase-demo.mjs';
+import {seedRoadUseDemo} from './seed-road-use-demo.mjs';
+import {seedContractProductionMoneyDemo, seedContractProductionOriginalDemo, seedContractProductionPayoutDemo} from './seed-contract-production-demo.mjs';
+import {SHOWCASE_WORK_CODE, seedShowcaseDemo} from './seed-showcase-demo.mjs';
+import {seedLineLedgerDemo} from './seed-line-ledger-demo.mjs';
+import {seedLineProducerDemo} from './seed-line-producer-demo.mjs';
 import {seedEigyoDemo} from './seed-eigyo-demo.mjs';
 import {seedBroadcastDemo} from './seed-broadcast-demo.mjs';
 import {seedPlbsDemo} from './seed-plbs-demo.mjs';
@@ -80,6 +92,36 @@ export const DEMO_SEED_STEPS = Object.freeze([
   // 日々スケの原本（架空の PDF）を書くので、本番の記録では --only から外す（経費の原本の例と同じ）
   {key: 'genba', label: '撮影現場の記録（日々スケ・小道具・許可申請）', script: 'scripts/seed-genba-showcase-demo.mjs',
     run: (db, {log}) => seedGenbaShowcaseDemo(db, {log}), skipped: (result) => result?.skipped === true},
+  // 道路使用（ロケハンの地点・線・依頼と下書き）を作品 DEMO-W02 に入れる。撮影現場の記録のロケ地・提出先を使うので、その後に足す。
+  // 原本を書かない（下書きは書類なし）ので、本番・staging のデモの組織へ入れる記録にもできる（会社ルートの plans/2026-11-30-demo-real-parity.md の手順2）
+  {key: 'road-use', label: '道路使用（ロケハンの地点・依頼・下書き）', script: 'scripts/seed-road-use-demo.mjs',
+    run: (db, {log}) => seedRoadUseDemo(db, {log}), skipped: (result) => result?.skipped === true},
+  // 受託制作の案件2つ（契約の版・予算書の確定版・実費・取り分の条件の版）。お金の1枚・条件・取り分の額をデモの組織で試せるようにする。いちばん後に足す（前の節の ID を動かさない）。
+  // 原本を書かないので、本番・staging のデモの組織へ入れる記録にもできる（会社ルートの plans/2026-11-30-demo-real-parity.md）
+  {key: 'contract-production', label: '受託制作のお金（契約の版・予算書・実費・取り分の条件）', script: 'scripts/seed-contract-production-demo.mjs',
+    run: (db, {log}) => seedContractProductionMoneyDemo(db, {log}), skipped: (result) => result?.skipped === true},
+  // CP1 の作品の保管庫に架空の契約書の原本（中身は読まない小さな PDF）を1通置き、それを指す条件の版（未確認）を足す。デモの組織で
+  // 「契約書で確かめた」→「決める」→ 締めた、まで試せるようにする（代表 2026-12-01）。原本（本番では R2 に置く列）を書くので、本番・staging の記録では
+  // --only から外す（経費の原本の例・撮影現場の記録と同じ）。原本を書かない節 contract-production を記録にできるままにするため、節を分けた
+  {key: 'contract-production-original', label: '受託制作の契約書の原本（架空の PDF と、それを指す条件の版）', script: 'scripts/seed-contract-production-demo.mjs',
+    run: (db, {log}) => seedContractProductionOriginalDemo(db, {log}), skipped: (result) => result?.skipped === true},
+  // 進捗報告会のデモの作品 DEMO-S60（台本の取込から日程・小道具・道路使用・予算書〈キャスト費〉・実費まで1本の作品で）。いちばん後に足す（前の節の ID を動かさない）。
+  // 台本の原本は台本の取込と同じ表に入る（節 kouban と同じ）ので、本番・staging のデモの組織へ入れる記録にもできる（会社ルートの plans/2026-11-30-progress-demo-1203.md）
+  {key: 'showcase', label: '進捗報告会のデモの作品（台本・日程・小道具・道路使用・予算書・実費）', script: 'scripts/seed-showcase-demo.mjs',
+    run: (db, {python, log}) => seedShowcaseDemo(db, python ? {python, log} : {log}), skipped: (result) => result?.skipped === true},
+  // 現場台帳（案件 FICT-DEMO-CP1 の現場予算・請求・出金・事務連絡の照合の版1。会社ルートの plans/2026-11-30-demo-real-parity.md）。受託制作の案件を作る節 contract-production の後に足す。
+  // 請求書の原本は入れない（置き場を使わない）ので、本番・staging のデモの組織へ入れる記録にもできる
+  {key: 'line-ledger', label: '現場台帳（現場予算・請求・出金・事務連絡の照合）', script: 'scripts/seed-line-ledger-demo.mjs',
+    run: (db, {log}) => seedLineLedgerDemo(db, {log}), skipped: (result) => result?.skipped === true},
+  // 渡す（会社ルートの plans/2026-11-28-production-money-line.md の手順12）。締めた受託制作の案件 FICT-DEMO-CP3（契約書で確かめた条件の版と締め1）と、経費の会計の設定。
+  // お金の1枚の「渡す」のカードで、個人の行を渡す → 経費で整える → 出金 → 渡した、まで試せる。取引先は節 contract-production のものを使うので、その後に足す。
+  // 契約書の原本（本番では R2 に置く列）を書くので、本番・staging の記録では --only から外す（節 contract-production-original と同じ）
+  {key: 'contract-production-payout', label: '受託制作の渡す（締めた案件と経費の会計の設定）', script: 'scripts/seed-contract-production-demo.mjs',
+    run: (db, {log}) => seedContractProductionPayoutDemo(db, {log}), skipped: (result) => result?.skipped === true},
+  // ロケ香盤・予算の見通し・進言（作品 DEMO-S60 の台本のシーンから稿を2つ作り、印と進言を足す）。節 showcase の作品・予算書・小道具を使うので、その後に足す。
+  // 原本を書かないので、本番・staging のデモの組織へ入れる記録にもできる（会社ルートの plans/2026-12-04-line-producer-outlook.md）
+  {key: 'line-producer', label: 'ロケ香盤・予算の見通し・進言（稿2・印・進言1通）', script: 'scripts/seed-line-producer-demo.mjs',
+    run: (db, {log}) => seedLineProducerDemo(db, {log}), skipped: (result) => result?.skipped === true},
 ].map((step) => Object.freeze(step)));
 
 // 文のコメント（-- から行末まで・/* … */）を1つの空白に置き換え、前後の空白を削る。文字（'…'）と名前（"…"・`…`・[…]）の中はそのまま。
@@ -197,7 +239,7 @@ export async function tableCounts(db) {
 
 // ---------- 本番の写しの上で記録する ----------
 const appDir = fileURLToPath(new URL('..', import.meta.url));
-const migrationNames = () => readdirSync(resolve(appDir, 'migrations')).filter((name) => /^\d{4}_.+\.sql$/.test(name)).sort();
+const migrationNames = () => listMigrationFiles(resolve(appDir, 'migrations'));
 // 写しが最新の移行まで当たっているか。raw は node:sqlite の DatabaseSync。
 // d1_migrations に migrations/ の全ファイル名がある（wrangler で当てた D1 の写し）か、表・トリガー・索引の数が migration-manifest.json と同じ
 export function copyReadiness(raw) {
@@ -430,12 +472,13 @@ export async function checkDemoApis(db, {asOf = SALES_DEMO.asOf, plFrom = '2025-
   });
   if(!Array.isArray(only) || only.includes('masters')) await check('作品・商品マスタ（契約・費用・権利元・仕様）',async()=>{
     const catalog=await get('/work-catalog');let count=0,products=0,ok=true;
-    for(const w of catalog.works.filter(w=>w.code.startsWith('DEMO-'))) {
+    // 進捗報告会のデモの作品（撮影前）には作品マスタを入れない（seed-master-demo.mjs）
+    for(const w of catalog.works.filter(w=>w.code.startsWith('DEMO-')&&w.code!==SHOWCASE_WORK_CODE)) {
       const body=await get(`/work-master/${w.id}`);count++;
       ok &&= Boolean(body.sections.profile && body.sections.finance && body.sections.contracts?.rows.length>=2 && body.sections.rights?.rows.length>=2);
       if(body.sections.finance?.committee_term_version_id) ok &&= Boolean(body.finance_reference && body.sections.finance.production_cost_yen===null && body.sections.finance.own_investment_yen===null);
     }
-    for(const p of [...new Map(catalog.products.map(p=>[p.id,p])).values()].filter(p=>p.sku.startsWith('DEMO-'))) {
+    for(const p of [...new Map(catalog.products.map(p=>[p.id,p])).values()].filter(p=>p.sku.startsWith('DEMO-')&&!p.sku.startsWith(`${SHOWCASE_WORK_CODE}-`))) {
       const body=await get(`/product-master/${p.id}`);products++;ok &&= Boolean(body.profile?.jan_code?.startsWith('00'));
     }
     return {ok:ok&&count>=20&&products>0,detail:`${count}作品の契約・費用・複数権利元・仕様、${products}商品の仕様。委員会の額は参照のみ`};

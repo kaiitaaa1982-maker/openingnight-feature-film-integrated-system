@@ -1,0 +1,63 @@
+{
+ "note": "org_id の列を持つ表を、組織の条件なしで読む・直す・消す文のうち、理由のあるもの（test/org-scope-sql.test.mjs が読む）。match は文の一部（そのファイルで当てはまる文を指す）。足すときは、なぜ組織をまたいでよいか、組み立てた条件のどこで組織を絞るかを reason に書く",
+ "exceptions": {
+  "src/app.mjs": [
+   {
+    "match": "FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=?",
+    "reason": "ログインの確かめ。組織を決める前に、Cookie のセッションの指紋（推測できない値のハッシュ）で本人を引く"
+   },
+   {
+    "match": "DELETE FROM sessions WHERE id_hash=?",
+    "reason": "ログアウト。本人の Cookie のセッションの指紋で1行だけ消す"
+   },
+   {
+    "match": "DELETE FROM import_previews WHERE expires_at<?",
+    "reason": "期限切れの取込の下書きを、組織をまたいで掃除する（期限の過ぎた行だけ。中身は読まない）"
+   },
+   {
+    "match": "DELETE FROM committee_report_previews WHERE expires_at<?",
+    "reason": "期限切れの委員会の報告の下書きを、組織をまたいで掃除する（期限の過ぎた行だけ。中身は読まない）"
+   }
+  ],
+  "src/bulk/bulk-io.mjs": [
+   {
+    "match": "UPDATE expenses SET ${Object.keys(data).map((k) =>",
+    "reason": "組み立てた文の後ろ半分（入れ子のテンプレートの外）に WHERE org_id=? AND id=? AND version=? がある。検査は入れ子のテンプレートを1つの文として読めない"
+   }
+  ],
+  "src/expense-sheet/expense-read.mjs": [
+   {
+    "match": "AS expense_voided_on FROM expenses e",
+    "reason": "派生表（FROM の中に置く副問い合わせ）を作る部品。呼び出す側の外の文が e.org_id=? で絞る（expenseSource を使う文）"
+   }
+  ],
+  "src/import/sales-source-store.mjs": [
+   {
+    "match": "FROM sales_source_files f WHERE ${where}",
+    "reason": "条件 where は同じ関数の中で f.org_id=? から組み立てる"
+   }
+  ],
+  "src/source-documents/source-documents-store.mjs": [
+   {
+    "match": "FROM source_documents WHERE ${where.join(' AND ')}",
+    "reason": "条件 where は同じ関数の中で ['org_id=?'] から始めて足す"
+   }
+  ],
+  "src/cloud-runtime-restart.mjs": [
+   {
+    "match": "SELECT org_id FROM cloud_analytics_state WHERE lock_until>? LIMIT 1",
+    "reason": "分析のコンテナは全組織で1つを共有するので、止める前に、どれかの組織が使っている途中でないかを組織をまたいで確かめる（分析の組織の管理者だけが呼べる。読むのは org_id だけで、返さない）"
+   }
+  ],
+  "src/planning/planning-store.mjs": [
+   {
+    "match": "(SELECT org_id,project_id,version_no,budget_yen,markup_bps,fee_yen,milestone_count,contract_reference,note,created_by,created_at,0 AS src FROM contract_production_versions",
+    "reason": "受託制作の契約の版の2つの表（移行 0013 と 20261129T0802 の _v2）をつなぐ副問い合わせの部品（CONTRACT_VERSIONS）。この部品だけでは流さず、使う文の外側がいつも v.org_id=? か x.org_id=v.org_id・cv.org_id=p.org_id で絞る（readContractVersions・readLatestContractVersions・readContractWorkSourceRows・contractMilestonesStatement・projectRevenueBasesStatement。同じ番号の行を数える sameVersionRows と1行を選ぶ oneRowPerVersion も d.org_id=v.org_id・y.org_id=v.org_id で絞る）"
+   },
+   {
+    "match": "(SELECT org_id,project_id,version_no,seq,due_on,share_bps FROM contract_production_milestones",
+    "reason": "受託制作の契約の版の節目の2つの表をつなぐ副問い合わせの部品（CONTRACT_MILESTONES）。使う文の外側がいつも m.org_id=? か m.org_id=v.org_id・m.org_id=cv.org_id で絞る（上と同じ文）"
+   }
+  ]
+ }
+}

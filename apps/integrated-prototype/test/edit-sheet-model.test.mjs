@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   sheetColumns, sheetView, sheetTotals, rangeStats, parseCell, pasteCells, applyEdits, invertEdits, writeCell, setCells,
   sheetCellText, sheetCandidates, cellProblem, filterChoices, nextFilter, summarize, sourceKey,
-  selectionInfo, rowHeadSelection, columnForRow, historyAfterEpoch,
+  selectionInfo, rowHeadSelection, columnForRow, historyAfterEpoch, cellAt,
 } from '../src/ui/edit-sheet-model.mjs';
 
 const PAYEES = [{value: 'P1', label: '架空弁当', code: 'K-01'}, {value: 'P2', label: '架空パーキング', code: 'K-02'}];
@@ -185,4 +185,12 @@ test('戻すの履歴: 呼び出し側の historyEpoch が変わったら空に�
   assert.equal(historyAfterEpoch(history, 3, 3), history);
   assert.deepEqual(historyAfterEpoch(history, 3, 4), []);
   assert.equal(historyAfterEpoch(history, undefined, undefined), history, '渡さない画面（表の見本・業務データ編集）は変わらない');
+});
+
+test('呼び出し側が初めに選ばせるセルは、見えている行の鍵と列の key から位置を決め、見えない行・無い列なら選ばない', () => {
+  const columns = sheetColumns([{key: 'name'}, {key: 'amount', type: 'yen'}, {key: 'exTax', type: 'yen'}]);
+  assert.deepEqual(cellAt(['line:3', 'line:7'], columns, {key: 'line:7', column: 'exTax'}), {r: 1, c: 2});
+  assert.equal(cellAt(['line:3'], columns, {key: 'line:7', column: 'exTax'}), null);
+  assert.equal(cellAt(['line:3'], columns, {key: 'line:3', column: 'nope'}), null);
+  assert.equal(cellAt([], columns), null);
 });

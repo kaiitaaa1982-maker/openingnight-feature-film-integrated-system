@@ -11,7 +11,7 @@ import {buildActualLinesView} from '../src/expenses/production-actual/actual-lin
 import {hiddenPagesForRole, slugOf} from '../src/shell/nav-model.mjs';
 import {folderOf} from '../src/shell/folder-nav.mjs';
 import {CATEGORY_OPTIONS, checkTargets, detailColumns, detailRow, detailRows, draftReady, draftRow, failureText, headline, lineFromDraft, lineIdOfKey, selectionFromSheet,
-  planDetailChange, summaryColumns, summaryRows, voidTargets} from '../src/expenses/production-actual/actual-sheet-model.mjs';
+  planDetailChange, summaryColumns, summaryRows, voidTargets, taxOf, exTaxProblem, taxUnknownLines, TAX_UNKNOWN_PARAM, taxFilterView, taxParamValue, savedNote} from '../src/expenses/production-actual/actual-sheet-model.mjs';
 
 // 受け口の GET が返す形の行（架空）
 const line = (id, overrides = {}) => ({id, entryKey: `k${id}`, spentOn: '2026-11-19', categoryCode: 'H', categoryName: 'ロケーション費', payeePartnerId: null,
@@ -25,19 +25,21 @@ const LINES = [
 ];
 const cell = (key, field, after, before = '') => ({type: 'cell', key, field, before, after});
 
-test('FR-EXP-PCOST-049 明細の行: 受け口の行を 日付・支払先・費目・内容・金額・税抜・証憑・入れ方・札 の行にし、直せるのは日付・支払先・費目・内容・金額だけ', () => {
+test('FR-EXP-PCOST-049 明細の行: 受け口の行を 日付・支払先・費目・内容・金額・税抜・税額・証憑・入れ方・札 の行にし、直せるのは日付・支払先・費目・内容・金額・税抜だけ', () => {
   assert.deepEqual(detailRow(LINES[0]), {id: 'line:11', lineId: 11, d: '2026-11-18', payee: '架空駐車場', category: 'K', memo: '', amount: 2100, exTax: null, receipt: '有',
     method: 'AI', mark: '確認済'});
   assert.deepEqual(detailRow(LINES[1]).mark, '未確認');
   const columns = sheetColumns(detailColumns({year: 2026}));
-  assert.deepEqual(columns.map((column) => column.label), ['日付', '支払先', '費目', '内容', '金額', '税抜', '証憑', '入れ方', '札']);
-  assert.deepEqual(columns.filter((column) => column.editable).map((column) => column.key), ['d', 'payee', 'category', 'memo', 'amount']);
+  assert.deepEqual(columns.map((column) => column.label), ['日付', '支払先', '費目', '内容', '金額', '税抜', '税額', '証憑', '入れ方', '札']);
+  assert.deepEqual(columns.filter((column) => column.editable).map((column) => column.key), ['d', 'payee', 'category', 'memo', 'amount', 'exTax']);
   // 費目は A〜K の候補から選ぶ（表示は名前）。税抜が分からない行は「不明」、分かる行は桁区切り。合計の行に税抜は足さない
   assert.deepEqual(CATEGORY_OPTIONS.map((option) => option.value), ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K']);
   const byKey = Object.fromEntries(columns.map((column) => [column.key, column]));
   const [unknown, known] = detailRows(LINES);
   assert.deepEqual([sheetCellText(byKey.category, unknown), sheetCellText(byKey.exTax, unknown), sheetCellText(byKey.exTax, known)], ['プリント・制作諸費', '不明', '15,000']);
-  assert.deepEqual([byKey.amount.total, byKey.exTax.total], ['sum', 'none']);
+  assert.deepEqual([byKey.amount.total, byKey.exTax.total, byKey.tax.total], ['sum', 'none', 'none']);
+  // 税額は税込−税抜の表示だけ（打てない）。税抜が不明なら空
+  assert.deepEqual([sheetCellText(byKey.tax, unknown), sheetCellText(byKey.tax, known)], ['', '1,200']);
   // 書けない人は全部の列が読むだけ
   assert.deepEqual(sheetColumns(detailColumns({year: 2026}), {readOnly: true}).filter((column) => column.editable), []);
   // 行の鍵から保存した行の番号を読む（下書き・知らない形は null）。部品の選択（onSelect）を確認・取消の対象の形にする
@@ -99,6 +101,93 @@ test('FR-EXP-PCOST-049 保存した行を直すと、理由「表で直した: �
   // 同じ値に直した（打ち直しても変わらない）ときは送らない
   plan = planDetailChange({edits: [cell('line:12', 'memo', '昼 18食', '昼 18食')], rows, lines: LINES});
   assert.deepEqual(plan.voids, []);
+});
+
+test('FR-EXP-PCOST-063 税抜を打つと、税額は税込−税抜を出して送り（打たせない）、取消と置き換えの理由は「表で直した: 税抜」。空にすると不明に戻す。外れた税抜は送らない', () => {
+  const rows = detailRows(LINES);
+  const edited = (key, patch) => rows.map((row) => (row.id === key ? {...row, ...patch} : row));
+  // 税抜が不明の行（11。税込 2,100）に税抜 1,910 を打つ → 税額 190。取引先・証憑・金額は元のまま
+  let plan = planDetailChange({edits: [cell('line:11', 'exTax', 1910, null)], rows: edited('line:11', {exTax: 1910}), lines: LINES});
+  assert.deepEqual(plan.errors, []);
+  assert.deepEqual(plan.voids, [{key: 'line:11', lineId: 11, body: {reason: '表で直した: 税抜', replacement: {spentOn: '2026-11-18', payeeName: '架空駐車場',
+    categoryCode: 'K', description: null, incTaxYen: 2100, payeePartnerId: 3, exTaxYen: 1910, taxYen: 190, sourceDocumentId: 7, shootingDayId: null, entryMethod: 'human'}}}]);
+  assert.equal(1910 + 190, 2100);
+  // 税額の表示は税込−税抜（送る値と同じ）。税抜が空なら空
+  assert.deepEqual([taxOf({amount: 2100, exTax: 1910}), taxOf({amount: 2100, exTax: null}), taxOf({amount: null, exTax: 100})], [190, null, null]);
+  // 税抜＝税込（非課税）は税額0で通す
+  plan = planDetailChange({edits: [cell('line:11', 'exTax', 2100, null)], rows: edited('line:11', {exTax: 2100}), lines: LINES});
+  assert.deepEqual([plan.voids[0].body.replacement.exTaxYen, plan.voids[0].body.replacement.taxYen], [2100, 0]);
+  // 金額と税抜を一緒に直した（貼り付け）: 表の税抜と、新しい金額からの税額
+  plan = planDetailChange({edits: [cell('line:13', 'amount', 4400, 4180), cell('line:13', 'exTax', 4000, 3800)], rows: edited('line:13', {amount: 4400, exTax: 4000}), lines: LINES});
+  assert.deepEqual([plan.voids[0].body.reason, plan.voids[0].body.replacement.incTaxYen, plan.voids[0].body.replacement.exTaxYen, plan.voids[0].body.replacement.taxYen],
+    ['表で直した: 金額・税抜', 4400, 4000, 400]);
+  // 金額と同じ税抜を貼り直した（税込 4,180・税抜 3,800 の行に 4,400 と 3,800 を貼った）: 税抜は打った値として送り、不明に戻さない
+  plan = planDetailChange({edits: [cell('line:13', 'amount', 4400, 4180), cell('line:13', 'exTax', 3800, 3800)], action: 'paste',
+    rows: edited('line:13', {amount: 4400, exTax: 3800}), lines: LINES});
+  assert.deepEqual([plan.voids[0].body.reason, plan.voids[0].body.replacement.exTaxYen, plan.voids[0].body.replacement.taxYen], ['表で直した: 金額・税抜', 3800, 600]);
+  // 貼り直した税抜が新しい金額を超えるなら、理由を出して送らない
+  plan = planDetailChange({edits: [cell('line:13', 'amount', 3000, 4180), cell('line:13', 'exTax', 3800, 3800)], action: 'paste',
+    rows: edited('line:13', {amount: 3000, exTax: 3800}), lines: LINES});
+  assert.deepEqual([plan.voids, plan.errors], [[], [{key: 'line:13', message: '税抜は金額（税込 3,000円）以下で入れてください'}]]);
+  // 金額だけを直した行は、残っている税抜が新しい金額を超えていても断らない（税抜は不明に戻す）
+  plan = planDetailChange({edits: [cell('line:13', 'amount', 3000, 4180)], rows: edited('line:13', {amount: 3000}), lines: LINES});
+  assert.deepEqual([plan.errors, plan.voids[0].body.replacement.exTaxYen, plan.voids[0].body.replacement.taxYen], [[], null, null]);
+  // 分かっていた税抜を空にした → 不明に戻す
+  plan = planDetailChange({edits: [cell('line:13', 'exTax', null, 3800)], action: 'clear', rows: edited('line:13', {exTax: null}), lines: LINES});
+  assert.deepEqual([plan.voids[0].body.replacement.exTaxYen, plan.voids[0].body.replacement.taxYen], [null, null]);
+  // 外れた税抜（税込を超える・0円）は送らず、理由を返す
+  plan = planDetailChange({edits: [cell('line:11', 'exTax', 2101, null)], rows: edited('line:11', {exTax: 2101}), lines: LINES});
+  assert.deepEqual([plan.voids, plan.errors], [[], [{key: 'line:11', message: '税抜は金額（税込 2,100円）以下で入れてください'}]]);
+  assert.equal(exTaxProblem({amount: 2100, exTax: 0}), '税抜は1円以上の円で入れてください');
+  // 負の税抜・小数（表の外から入った値）も送らない
+  assert.equal(exTaxProblem({amount: 2100, exTax: -1}), '税抜は1円以上の円で入れてください');
+  assert.equal(exTaxProblem({amount: 2100, exTax: 1909.5}), '税抜は1円以上の円で入れてください');
+  for (const bad of [-1, 1909.5]) {
+    plan = planDetailChange({edits: [cell('line:11', 'exTax', bad, null)], rows: edited('line:11', {exTax: bad}), lines: LINES});
+    assert.deepEqual([plan.voids, plan.errors.map((e) => e.key)], [[], ['line:11']], String(bad));
+  }
+  assert.equal(taxOf({amount: 2100, exTax: 1909.5}), null);
+  assert.equal(exTaxProblem({amount: 2100, exTax: null}), '');
+  // 下書き: 税抜を打てば税抜と税額つきで足す。外れた税抜の下書きは送らず下書きに残す
+  const draft = {...draftRow(5), d: '2026-11-20', payee: '架空商店', category: 'H', amount: 3300, exTax: 3000};
+  assert.deepEqual(lineFromDraft(draft), {spentOn: '2026-11-20', payeeName: '架空商店', categoryCode: 'H', description: null, incTaxYen: 3300, entryMethod: 'human',
+    exTaxYen: 3000, taxYen: 300});
+  plan = planDetailChange({edits: [cell('new:5', 'exTax', 3400)], rows: [{...draft, exTax: 3400}], lines: []});
+  assert.deepEqual([plan.posts, plan.drafts.map((row) => row.id), plan.errors.map((e) => e.key)], [[], ['new:5'], ['new:5']]);
+});
+
+test('FR-EXP-PCOST-064 税抜が不明の行だけに絞る: 絞りは URL の tax=unknown。絞ると不明の行だけで、先頭の不明の行の税抜を選び、支払先・金額・税抜・税額を先に並べる。不明が0なら絞らず古い絞りを外す', () => {
+  assert.deepEqual(taxUnknownLines(LINES).map((row) => row.id), [11]);
+  assert.deepEqual(taxUnknownLines([]), []);
+  assert.deepEqual({...TAX_UNKNOWN_PARAM}, {key: 'tax', value: 'unknown'});
+  assert.deepEqual([taxParamValue(true), taxParamValue(false)], ['unknown', null]);
+  // 絞った: 不明の行だけ、先頭の不明の行の税抜のセル
+  const two = [...LINES, line(14, {exTaxYen: null, taxYen: null, taxUnknown: true})];
+  let view = taxFilterView({lines: two, param: 'unknown'});
+  assert.deepEqual([view.taxOnly, view.staleParam, view.unknownCount, view.lines.map((row) => row.id), view.focusCell],
+    [true, false, 2, [11, 14], {sheet: 'detail', key: 'line:11', column: 'exTax'}]);
+  // 絞りが無い・知らない値: すべての行、選ばない
+  for (const param of [null, 'all', '']) {
+    view = taxFilterView({lines: two, param});
+    assert.deepEqual([view.taxOnly, view.staleParam, view.lines.length, view.focusCell], [false, false, 4, null], String(param));
+  }
+  // 不明が0: 絞りを頼まれても絞らず、古い絞りを外す印
+  const none = LINES.filter((row) => row.exTaxYen !== null);
+  view = taxFilterView({lines: none, param: 'unknown'});
+  assert.deepEqual([view.taxOnly, view.staleParam, view.lines.length, view.focusCell], [false, true, none.length, null]);
+  assert.equal(taxFilterView({lines: none, param: null}).staleParam, false);
+  // 絞ったときの列: 支払先（左に留まる）・金額・税抜・税額が先で、幅を詰める（ROW_HEAD 44＋100＋96＋96＝336 が 375 幅の枠 341 に収まる）
+  const focused = sheetColumns(detailColumns({year: 2026, taxFocus: true}));
+  assert.deepEqual(focused.map((column) => column.key), ['payee', 'amount', 'exTax', 'tax', 'd', 'category', 'memo', 'receipt', 'method', 'mark']);
+  assert.ok(44 + focused.slice(0, 3).reduce((sum, column) => sum + column.width, 0) <= 341);
+  assert.deepEqual(focused.filter((column) => column.editable).map((column) => column.key), ['payee', 'amount', 'exTax', 'd', 'category', 'memo']);
+  assert.deepEqual(detailColumns({year: 2026}).map((column) => column.key).slice(0, 2), ['d', 'payee']);
+});
+
+test('FR-EXP-PCOST-052 順に送って途中で断られたら、それまでに保存した数を短く添える', () => {
+  assert.equal(savedNote('税込は1円〜1兆円の整数の円で入れてください', 2), '税込は1円〜1兆円の整数の円で入れてください（2行は保存済み）');
+  assert.equal(savedNote('保存できませんでした', 0), '保存できませんでした');
+  assert.equal(savedNote('保存できませんでした'), '保存できませんでした');
 });
 
 test('FR-EXP-PCOST-050 確認と取消の対象: 範囲を選べば選んだ行の未確認、選ばなければ見えている未確認の行すべて。件数と税込の合計を添え、200件ずつに分ける', () => {
@@ -202,6 +291,35 @@ test('FR-EXP-PCOST-049 FR-EXP-PCOST-050 画面の送り方のとおりに受け�
   assert.equal((await call(admin, url(`${view.lines[0].id}/void`), {method: 'POST', payload: {reason: '架空の二重入力'}})).status, 201);
   view = (await call(admin, url())).body;
   assert.deepEqual([view.lines.length, view.cumulative.all.incTaxYen], [1, 2400]);
+});
+
+test('FR-EXP-PCOST-063 画面の送り方で税抜を入れると、取消と置き換えで前の行は取り消しとして残り、新しい行は税抜・税額つきの未確認になる。恒等式に外れる本文は断り、編集担当は書けない', async (t) => {
+  const {login, call, url} = await setup(t);
+  const admin = await login('admin@openingnight.invalid');
+  assert.equal((await call(admin, url(), {method: 'POST', payload: {lines: [{spentOn: '2026-11-18', payeeName: '架空弁当店', categoryCode: 'H', incTaxYen: 33000,
+    entryMethod: 'human'}]}})).status, 201);
+  let view = (await call(admin, url())).body;
+  const before = view.lines[0];
+  assert.deepEqual([before.taxUnknown, view.totals.all.exTaxUnknownCount], [true, 1]);
+  // 恒等式に外れる本文（税込 33,000 ≠ 30,000＋2,000）は断り、何も書かない
+  const bad = await call(admin, url(`${before.id}/void`), {method: 'POST', payload: {reason: '表で直した: 税抜',
+    replacement: {spentOn: '2026-11-18', payeeName: '架空弁当店', categoryCode: 'H', incTaxYen: 33000, exTaxYen: 30000, taxYen: 2000, entryMethod: 'human'}}});
+  assert.equal(bad.status, 400);
+  assert.deepEqual((await call(admin, url())).body.lines.map((row) => [row.id, row.taxUnknown]), [[before.id, true]]);
+  // 編集担当は読めるが書けない（取消と置き換えも 403）
+  const editor = await login('editor@openingnight.invalid');
+  const rows = detailRows(view.lines).map((row) => ({...row, exTax: 30000}));
+  const plan = planDetailChange({edits: [cell(`line:${before.id}`, 'exTax', 30000, null)], rows, lines: view.lines});
+  assert.equal(plan.voids.length, 1);
+  assert.equal((await call(editor, url(`${before.id}/void`), {method: 'POST', payload: plan.voids[0].body})).status, 403);
+  // 管理者が画面の本文で送る → 前の行は取り消し（いまの行から消え、置き換えの行が replaces で指す）、新しい行は税抜 30,000・税額 3,000 の未確認
+  const done = await call(admin, url(`${before.id}/void`), {method: 'POST', payload: plan.voids[0].body});
+  assert.equal(done.status, 201);
+  view = (await call(admin, url())).body;
+  assert.deepEqual(view.lines.map((row) => [row.replaces, row.incTaxYen, row.exTaxYen, row.taxYen, row.taxUnknown, row.unconfirmed, row.entryMethod]),
+    [[before.id, 33000, 30000, 3000, false, true, 'human']]);
+  assert.deepEqual([view.totals.all.exTaxUnknownCount, view.totals.all.exTaxYen], [0, 30000]);
+  assert.deepEqual(taxUnknownLines(view.lines), []);
 });
 
 test('FR-EXP-PCOST-052 書けない人には読むだけ: 編集担当は canWrite・canCheck が偽、制作担当は 403（画面は制作担当のメニューに出さない）', async (t) => {

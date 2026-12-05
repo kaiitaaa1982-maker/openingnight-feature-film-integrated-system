@@ -1,5 +1,5 @@
 // 取引先別の配信・販売リスト（営業基幹）の API。設計: docs/platform/team-development/eigyo-sales-sheet-design.md §3。
-// - リスト（取引先×種類×名前）: 一覧・作成（理由必須・監査記録）
+// - リスト（取引先×種類×名前）: 一覧・作成（理由必須・監査記録。サービスの流通ID・並び順は省ける）
 // - 明細: 一覧（状態は基準日から計算）・版の履歴・新しい明細・新しい版（理由必須・版の照合）
 // - Excel: 共通テンプレート（入力・記入例・記入ガイド・_meta）の出力と取込（確認 → 理由を書いて登録。1回限り・30分）
 // - 全取引先をまとめた出力（Excel・CSV）、作品×取引先の表（重なり）、確認（終了間近・再契約の空白・契約中の取引先が無い流通・期間外の売上）
@@ -16,6 +16,7 @@ import {
   entryState, stateText, effectiveEnd, flowOf, flowText, overlapPairs, renewalGaps, endingSoon, uncoveredFlows, classifySale, partnerListSheets, entrySheetRow, fieldSetText,
   planPartnerListImport, normalizeEntryInput, changedParts, combinedColumns, combinedRow, reservedHeaders, headerKey, addMonthsYm, todayJst,
 } from './partner-list-model.mjs';
+import {normalizeServiceColumns} from './partner-service-model.mjs';
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const attachment = (name, ascii) => `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(String(name).toWellFormed())}`;
@@ -73,7 +74,7 @@ export function registerPartnerListRoutes(app, {db, bad, body, permittedProjects
   }
 
   async function loadLists(orgId) {
-    return db.all(`SELECT l.id,l.partner_id,l.list_kind,l.name,l.service_name,l.contract_reference,l.reason,l.created_at,p.code AS partner_code,p.name AS partner_name,k.label AS kind_label,k.sort_order AS kind_order
+    return db.all(`SELECT l.id,l.partner_id,l.list_kind,l.name,l.service_name,l.distribution_code,l.sort_order,l.contract_reference,l.reason,l.created_at,p.code AS partner_code,p.name AS partner_name,k.label AS kind_label,k.sort_order AS kind_order
       FROM partner_lists l JOIN partners p ON p.org_id=l.org_id AND p.id=l.partner_id JOIN partner_list_kinds k ON k.code=l.list_kind
       WHERE l.org_id=? ORDER BY p.code,k.sort_order,l.name,l.id`, [orgId]);
   }
@@ -212,10 +213,13 @@ export function registerPartnerListRoutes(app, {db, bad, body, permittedProjects
     const kind = await db.get('SELECT code,label FROM partner_list_kinds WHERE code=?', [String(b.listKind || '')]);
     if (!kind) throw Error('リストの種類を選んでください');
     const name = text(b.name, 200, true), serviceName = text(b.serviceName ?? null, 200), contractReference = text(b.contractReference ?? null, 1000);
+    const masterCodes = new Set([...(await codeInfo()).values()].filter((info) => info.distribution_name).map((info) => info.code));
+    const {distributionCode, sortOrder} = normalizeServiceColumns(b, masterCodes);
     if (await db.get('SELECT 1 FROM partner_lists WHERE org_id=? AND partner_id=? AND list_kind=? AND name=?', [i.org_id, partnerId, kind.code, name])) return bad(c, `${partner.name}には同じ名前の${kind.label}があります`, 409);
     await db.batch([
-      {sql: 'INSERT INTO partner_lists(org_id,partner_id,list_kind,name,service_name,contract_reference,reason,created_by) VALUES(?,?,?,?,?,?,?,?)', params: [i.org_id, partnerId, kind.code, name, serviceName, contractReference, reason, i.user_id]},
-      audit(i, 'create', 'partner_list', `${partner.code}:${kind.code}:${name}`, {partnerId, listKind: kind.code, name, serviceName, contractReference, reason}),
+      {sql: 'INSERT INTO partner_lists(org_id,partner_id,list_kind,name,service_name,distribution_code,sort_order,contract_reference,reason,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)',
+        params: [i.org_id, partnerId, kind.code, name, serviceName, distributionCode, sortOrder, contractReference, reason, i.user_id]},
+      audit(i, 'create', 'partner_list', `${partner.code}:${kind.code}:${name}`, {partnerId, listKind: kind.code, name, serviceName, distributionCode, sortOrder, contractReference, reason}),
     ]);
     const created = await db.get('SELECT id FROM partner_lists WHERE org_id=? AND partner_id=? AND list_kind=? AND name=?', [i.org_id, partnerId, kind.code, name]);
     return c.json({ok: true, id: created.id}, 201);

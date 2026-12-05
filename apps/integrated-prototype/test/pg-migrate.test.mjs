@@ -19,6 +19,7 @@ import {
 import { definitionDiff, definitionSnapshot } from '../scripts/pg-definition.mjs';
 import { compareReconciliation } from '../src/data-platform/pg-export-format.mjs';
 import { openPgClient } from './pg-client.mjs';
+import { listMigrationFiles } from '../scripts/migration-names.mjs';
 
 // ---------- 架空の移行のフォルダ ----------
 
@@ -486,7 +487,7 @@ test('psql の -1 で同じファイル（check-before・delta・check-after）�
 
 // ---------- (10) 実際の移行 ----------
 
-const realFiles = readdirSync(MIGRATIONS_DIR).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort();
+const realFiles = listMigrationFiles(MIGRATIONS_DIR);
 for (const from of [...new Set(['0011_cloud_analytics.sql', realFiles.at(-2)])]) {
   test(`実際の移行: ${from} を起点に ${realFiles.at(-1)} まで差分で当てた DB は、新しい全体の pg/schema.sql の DB と定義が一致する（差分に載らない移行を足すと落ちる）`, async (t) => {
     const delta = convertDelta({ from });
@@ -566,6 +567,7 @@ test('版の印の行から起点を決める: 全体と同じなら当てるも
   // 数は数字でも文字でも同じ
   assert.equal(plan({ ...baseRow, expected_tables: Number(baseRow.expected_tables) }).state, 'delta');
   assert.throws(() => plan({ ...baseRow, last_migration: '0099_later.sql' }), causeIs('database_ahead'));
+  assert.throws(() => plan({ ...baseRow, last_migration: '20261124T0800_later.sql' }), causeIs('database_ahead'));
   assert.throws(() => plan({ ...baseRow, ddl_sha256: 'f'.repeat(64) }), causeIs('base_mismatch'));
   assert.throws(() => plan({ ...fullRow, expected_indexes: '99' }), causeIs('base_mismatch'));
   for (const bad of [null, [], { ...baseRow, ddl_sha256: 'xyz' }, { ...baseRow, expected_tables: '-1' }, { ...baseRow, last_migration: '../x.sql' }, { generator: 'pg-ddl 1' }]) {

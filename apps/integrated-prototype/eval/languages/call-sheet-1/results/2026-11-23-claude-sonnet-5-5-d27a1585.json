@@ -1,0 +1,14 @@
+{
+  "date": "2026-11-23",
+  "model": "claude-sonnet-5-5",
+  "language": "call-sheet/1",
+  "guideHash": "d27a15856c9ab0f0",
+  "total": 20,
+  "passed": 20,
+  "factsMatched": 18,
+  "answered": 20,
+  "failedCases": [
+    "07",
+    "18"
+  ]
+}

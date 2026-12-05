@@ -23,7 +23,7 @@ export function MoneyFields({fields,draft,set,reference=false}) {
   </fieldset>);
 }
 const draftOf=saved=>({...saved,source_reference:saved?.source_reference??'',reason:'',rows:saved?.rows??[]});
-export function MasterVersionForm({title,path,saved,history=[],request,canEdit,children,onSaved,readHistory}) {
+export function MasterVersionForm({title,path,saved,history=[],request,canEdit,children,onSaved,readHistory,actions=null}) {
   const shell=useShell(),[draft,setDraft]=useState(()=>draftOf(saved)),[old,setOld]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
   useEffect(()=>{setDraft(draftOf(saved));setOld(null);},[saved?.revision,path]);
   const dirty=JSON.stringify(draft)!==JSON.stringify(draftOf(saved)),id=`master-${path}`;
@@ -41,6 +41,7 @@ export function MasterVersionForm({title,path,saved,history=[],request,canEdit,c
   }
   return <section className="master-section" aria-label={title}>
     <h3>{title}（{saved?`第${saved.revision}版`:'未登録'}）</h3>
+    {actions}
     <label>版の履歴<select aria-label="版の履歴" disabled={busy||dirty} value={old?.revision??''} onChange={e=>choose(e.target.value)}><option value="">最新の内容</option>{history.map(v=><option key={v.revision} value={v.revision}>第{v.revision}版・{dateTimeJst(v.created_at)}・{v.reason}</option>)}</select></label>
     {old && <p>第{old.revision}版を閲覧中です。根拠：{old.source_reference}／改訂理由：{old.reason}</p>}
     {dirty && <p className="master-note">未保存の入力があります。履歴を見る前に保存するか、入力を戻してください。</p>}

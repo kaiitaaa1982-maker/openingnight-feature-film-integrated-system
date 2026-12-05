@@ -4,7 +4,7 @@ export const MAX_UPLOAD_BYTES = 95 * 1024 * 1024; // Workers の要求の本文�
 
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
-// 置く先に選べるフォルダ。原本が既に置いてあるフォルダと、その上の階（current そのものは除く）。新しいフォルダは作らない
+// 置く先に選べるフォルダ。原本が既に置いてあるフォルダと、その上の階（current そのものは除く）。その下に新しいフォルダを作れる（newFolderSegments）
 export function uploadFolders(items) {
   const folders = new Set();
   for (const item of items || []) {
@@ -20,6 +20,29 @@ export function uploadFolders(items) {
 export function defaultUploadFolder(folders, selectedLocation) {
   const own = typeof selectedLocation === 'string' ? selectedLocation.normalize('NFC').split('/').slice(0, -1).join('/') : '';
   return folders.some((f) => f.value === own) ? own : folders[0]?.value ?? '';
+}
+
+// 新しいフォルダ（brain の D-043 の 2026-12-04 の改め「必要なフォルダはシステムが作る」）。原本があるフォルダの下に、3段まで。
+// 名前はファイルの名前と同じく、ドライブ（Windows）へ写せない字・目録で符号に変える字・先頭の点・末尾の点と空白を使わない。
+// 名前がフォルダ設計の決まり（会社ルートの ORG/システム開発/検討/フォルダ設計/README.md）に沿うかは、置き場の散らかりの検査（D-048）があとで見る
+export const MAX_NEW_FOLDERS = 3;
+const FOLDER_FORBIDDEN = /[\\<>:"|*?#%\u0000-\u001f]/;
+// → {segments} か {error}。空の文字は「作らない」（segments が空）
+export function newFolderSegments(text) {
+  const segments = String(text ?? '').normalize('NFC').split('/').map((part) => part.trim()).filter(Boolean);
+  if (segments.length > MAX_NEW_FOLDERS) return {error: `新しいフォルダは${MAX_NEW_FOLDERS}段までです`};
+  for (const part of segments) {
+    if (FOLDER_FORBIDDEN.test(part) || part.startsWith('.') || /[. ]$/.test(part) || part.length > 100) {
+      return {error: 'フォルダの名前に使えない字があります（\\ < > : " | * ? # % と、先頭の点・末尾の点と空白）。100字までです'};
+    }
+  }
+  return {segments};
+}
+
+// 置く先（選んだフォルダ ＋ 新しいフォルダ）
+export function uploadTarget(folder, newFolder) {
+  const {segments = []} = newFolderSegments(newFolder);
+  return [folder, ...segments].filter(Boolean).join('/');
 }
 
 const two = (n) => String(n).padStart(2, '0');
@@ -52,8 +75,10 @@ export function uploadRequestPath({folder, name, kind, mediaType}) {
 }
 
 // 送る前に画面で分かる誤り。無ければ null
-export function uploadProblem({folder, name, size}) {
+export function uploadProblem({folder, newFolder = '', name, size}) {
   if (!folder) return '置く先を選んでください';
+  const created = newFolderSegments(newFolder);
+  if (created.error) return created.error;
   if (!name) return '名前を入れてください';
   if (!(size > 0)) return '中身が空です';
   if (size > MAX_UPLOAD_BYTES) return `1つ ${MAX_UPLOAD_BYTES / 1024 / 1024}MB までです。大きいものはドライブに置いてください`;

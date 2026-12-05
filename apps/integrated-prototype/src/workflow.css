@@ -2,3 +2,10 @@
 .workflow .table-wrap{max-width:100%;overflow-x:auto}.workflow .table-wrap th{position:static}.workflow-rowno{color:var(--ink-3);font-weight:600;font-variant-numeric:tabular-nums}.workflow-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:400px;overflow:auto}.workflow-tech{margin:.5rem 0;color:var(--ink-3);font-size:12px}.workflow-tech code{overflow-wrap:anywhere}.workflow .on-notice{margin-top:.75rem}
 .workflow-meta{padding:.5rem .75rem;background:var(--panel-3);border-radius:.4rem;margin:.5rem 0}.workflow-meta p{margin:.2rem 0}.workflow-warn{color:var(--warn);font-size:12px;margin:.2rem 0}.workflow-episode{display:flex;flex-wrap:wrap;gap:.5rem;align-items:flex-end;margin:.5rem 0}.workflow-episode label{margin:0}
 .workflow-review td:nth-child(1) input{min-width:5em}.workflow-review td:nth-child(2) input{min-width:13em}.workflow-review td:nth-child(3) select{min-width:5.5em}.workflow-review td:nth-child(4) input{min-width:9em}.workflow-review td:nth-child(5) input,.workflow-review td:nth-child(6) input{min-width:4.5em}.workflow-review td:nth-child(7) input{min-width:16em}
+/* 日程案の空き日（FR-PROD-SCHED-077）。名前の横に状態、未指定は赤 */
+.workflow-avail-state{margin-left:8px;font-size:12px;font-weight:700;color:var(--ink-2)}
+.workflow-avail.is-unset .workflow-avail-state{color:var(--accent)}
+.workflow-avail .text{margin-left:10px;padding:0;text-decoration:underline}
+.workflow-avail{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+.workflow-avail label{display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:400}
+.workflow-avail input[type=checkbox]{width:18px;height:18px;margin:0}

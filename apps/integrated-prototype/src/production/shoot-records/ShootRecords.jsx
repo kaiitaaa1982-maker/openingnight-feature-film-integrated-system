@@ -8,6 +8,7 @@ import {useShell} from '../../shell/context.mjs';
 import {CELL_LABELS, DEPARTMENTS, ITEM_LABELS, ITEM_TYPES, KIND_LABELS, RECORD_KINDS, RESULT_LABELS, RESULTS} from './shoot-records-model.mjs';
 import {SHOOT_VIEWS, viewOf} from './leftover-sheet-model.mjs';
 import LeftoverSheet from './LeftoverSheet.jsx';
+import {isInlineSafeMediaType, servedMediaType} from '../../source-documents/source-media-model.mjs';
 import './shoot-records.css';
 
 const TONE = {done: 'ok', review: 'stop', open: 'wait', late: 'stop', none: 'none'};
@@ -23,7 +24,7 @@ const jst = (value) => {
   return Number.isNaN(at.getTime()) ? '' : new Date(at.getTime() + 9 * 3600 * 1000).toISOString().slice(5, 16).replace('T', ' ');
 };
 
-function readAsBase64(blob) {
+export function readAsBase64(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
@@ -33,7 +34,7 @@ function readAsBase64(blob) {
 }
 
 // 写真は長い辺 2560px・JPEG に縮める（REC-065）。縮められない形式はそのまま送る
-async function shrinkImage(file) {
+export async function shrinkImage(file) {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type) || typeof createImageBitmap !== 'function') return file;
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height));
@@ -131,7 +132,13 @@ function ShootDay({request, dayId, onBack, onOpen}) {
     try {
       const found = await request(`/production/shoot-records/records/${recordId}/original`);
       const bytes = Uint8Array.from(atob(found.base64), (ch) => ch.charCodeAt(0));
-      window.open(URL.createObjectURL(new Blob([bytes], {type: found.mimeType})), '_blank', 'noopener');
+      // 許した形式だけを新しいタブで開き、ほかは保存させる（同じサイトの文書・スクリプトとして動かさない。FR-CORE-DATA-069）
+      const type = servedMediaType(found.mimeType);
+      const url = URL.createObjectURL(new Blob([bytes], {type}));
+      if (isInlineSafeMediaType(type)) { window.open(url, '_blank', 'noopener'); return; }
+      const link = document.createElement('a');
+      link.href = url; link.download = found.fileName || '原本'; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (failure) { setNotice(failure); }
   }
 

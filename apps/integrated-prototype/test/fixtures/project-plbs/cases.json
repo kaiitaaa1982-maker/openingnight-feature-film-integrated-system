@@ -1,0 +1,519 @@
+{
+  "note": "案件の PL・BS（会社ルートの plans/2026-11-28-production-money-line.md の手順10）の正解表。src を読まずに、要件 docs/requirements/expenses/project-plbs.md の受け入れシナリオと、remainder-share.md の式（残金 ＝ 予算書の確定版の総合計 − 予算の内にある自社の取り分 − 実費。行き先が割合だけで和 100% なら最大剰余法。会社に残る額の純額 ＝ 制作委託費 ＋ 自社のフィー ＋ 会社の行〈超過なら −会社の負担〉、総額 ＝ 受け取る制作費〈予算書の総合計 ＋ 外のときの制作委託費〉− 実費 − 個人とプールの行）から手で足し引きした額。数字・名前はすべて架空。セルは額（数）か状態の語（no_budget 予算書なし・draft_budget 確定版なし・undetermined 未確定・unentered 未入力・over 分けない・unconnected:<理由> 未接続・before_close 締め前・not_held 会社の口座・unavailable 出せない・not_recorded 締めの記録に無い）。差額の blockers は額の無い行の状態ごとの数。差額を止めた理由（differenceReasons）は、締めのあとに材料が変わって決め直していない not_reclosed・欠けた締めの記録 incomplete_closing",
+  "base": {
+    "budget": {"lines": [["B", 5000000], ["F", 4000000]], "managementFeeYen": 0, "contingencyYen": 500000, "fixed": true},
+    "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 2500000, "checked": true}],
+    "contract": {"markupBps": 800, "feeYen": 760000},
+    "partners": {"11": "架空の個人L", "12": "架空の個人P"},
+    "terms": {
+      "versionNo": 1, "feePlacement": "outside", "receivingAccount": "company_account", "contractChecked": true, "deficitBearing": "company_all",
+      "parties": [
+        {"side": "self", "role": "production_company"},
+        {"side": "external", "partnerId": 11, "role": "line_producer", "legalForm": "individual"},
+        {"side": "external", "partnerId": 12, "role": "producer", "legalForm": "individual"}
+      ],
+      "fees": [{"partySeq": 1, "feeYen": 300000}, {"partySeq": 3, "feeYen": 200000}],
+      "destinations": [{"kind": "company", "shareBps": 6000}, {"kind": "person", "partySeq": 2, "shareBps": 4000}]
+    },
+    "closings": [],
+    "connections": {},
+    "contractProduction": true
+  },
+  "closingRecords": {
+    "x1": {
+      "closingNo": 1, "budgetVersionNo": 1, "termsVersionNo": 1, "contractVersionNo": 1, "feePlacement": "outside", "budgetExTaxYen": 9500000, "commissionYen": 760000,
+      "selfFeeYen": 300000, "ownShareYen": 300000, "actualExTaxYen": 8000000, "actualLineCount": 2, "remainderYen": 1200000, "companyPartYen": 720000,
+      "companyKeepYen": 1780000, "closedAt": "2026-11-30 03:00:00",
+      "lines": [
+        {"kind": "company", "destinationSeq": 1, "shareBps": 6000, "yen": 720000},
+        {"kind": "person", "destinationSeq": 2, "partySeq": 2, "partnerId": 11, "role": "line_producer", "legalForm": "individual", "shareBps": 4000, "yen": 480000}
+      ]
+    },
+    "x1-bad-keep": {
+      "closingNo": 1, "budgetVersionNo": 1, "termsVersionNo": 1, "contractVersionNo": 1, "feePlacement": "outside", "budgetExTaxYen": 9500000, "commissionYen": 760000,
+      "selfFeeYen": 300000, "ownShareYen": 300000, "actualExTaxYen": 8000000, "actualLineCount": 2, "remainderYen": 1200000, "companyPartYen": 720000,
+      "companyKeepYen": 1790000, "closedAt": "2026-11-30 03:00:00",
+      "lines": [
+        {"kind": "company", "destinationSeq": 1, "shareBps": 6000, "yen": 720000},
+        {"kind": "person", "destinationSeq": 2, "partySeq": 2, "partnerId": 11, "role": "line_producer", "legalForm": "individual", "shareBps": 4000, "yen": 480000}
+      ]
+    },
+    "over1": {
+      "closingNo": 1, "budgetVersionNo": 1, "termsVersionNo": 1, "contractVersionNo": 1, "feePlacement": "outside", "budgetExTaxYen": 9500000, "commissionYen": 760000,
+      "selfFeeYen": 300000, "ownShareYen": 300000, "actualExTaxYen": 10100000, "actualLineCount": 2, "remainderYen": -900000, "companyPartYen": -900000,
+      "companyKeepYen": 160000, "closedAt": "2026-11-30 03:00:00",
+      "lines": [{"kind": "company", "yen": 900000}]
+    }
+  },
+  "cases": [
+    {
+      "name": "シナリオ1 外・会社の口座・締めなし（純額 76＋30＋72＝178万円、総額 1,026−800−48＝178万円）",
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "now", "cell": 1780000, "closing": null},
+        "pl": {
+          "placement": {"now": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": 1780000, "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 3, "before_close": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "シナリオ2 受け取る口座が未入力（現預金は未接続・口座 未入力）",
+      "terms": {"receivingAccount": null},
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "now", "cell": 1780000, "closing": null},
+        "pl": {
+          "placement": {"now": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": "unconnected:account_unentered", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": 1780000, "difference": "blocked",
+          "blockers": {"unconnected": 4, "before_close": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "シナリオ3 受け取る口座が案件の口座（口座の行と案件の結びが無いので未接続）",
+      "terms": {"receivingAccount": "project_account"},
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "now", "cell": 1780000, "closing": null},
+        "pl": {
+          "placement": {"now": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": "unconnected:account_not_linked", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": 1780000, "difference": "blocked",
+          "blockers": {"unconnected": 4, "before_close": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "シナリオ4 締め1（いまの材料と同じ）。締めの列だけで、未払の取り分は渡したの記録が無いので未接続（決めた 48万円）",
+      "closings": ["x1"],
+      "expected": {
+        "columns": ["closing:1"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "closing", "cell": 1780000, "closing": null},
+        "pl": {
+          "placement": {"now": "outside", "closing": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0},
+          "closing": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "unconnected:handed_not_linked", "keep": 1780000, "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 4}, "decided": {"closingNo": 1, "current": true, "cell": 480000}}
+      }
+    },
+    {
+      "name": "シナリオ5 締め1 のあとに確認済みの請求 10万円（残金 110万円。いま 66＋…＝172万円、締め1 は 178万円のまま）",
+      "closings": ["x1"],
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 2500000, "checked": true}, {"exTaxYen": 100000, "checked": true}],
+      "expected": {
+        "columns": ["closing:1", "now"], "flags": {"prospective": false, "unchecked": false},
+        "headline": {"column": "now", "cell": 1720000, "closing": {"closingNo": 1, "cell": 1780000}},
+        "pl": {
+          "placement": {"now": "outside", "closing": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 660000, "keep": 1720000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8100000, "externalFee": 200000, "paidPerson": 440000, "keepGross": 1720000, "diff": 0},
+          "closing": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "unconnected:handed_not_linked", "keep": 1720000, "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 4}, "differenceReasons": ["not_reclosed"], "decided": {"closingNo": 1, "current": false, "cell": 480000}}
+      }
+    },
+    {
+      "name": "シナリオ6 超過 90万円・赤字は制作会社が全部負う（会社の負担 −90万円、会社に残る 76＋30−90＝16万円、総額 1,026−1,010＝16万円）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "now", "cell": 160000, "closing": null},
+        "pl": {
+          "placement": {"now": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": -900000, "keep": 160000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 10100000, "externalFee": 200000, "paidPerson": "over", "keepGross": 160000, "diff": 0}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": 160000, "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 3, "before_close": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "シナリオ6 を締めた（超過の締め1。個人の取り分は分けず、未払の取り分は渡す行が無いので 0円）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "closings": ["over1"],
+      "expected": {
+        "columns": ["closing:1"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "closing", "cell": 160000, "closing": null},
+        "pl": {
+          "placement": {"now": "outside", "closing": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": -900000, "keep": 160000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 10100000, "externalFee": 200000, "paidPerson": "over", "keepGross": 160000, "diff": 0},
+          "closing": {"commission": 760000, "selfFee": 300000, "companyPart": -900000, "keep": 160000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 10100000, "externalFee": 200000, "paidPerson": "over", "keepGross": 160000, "diff": 0}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": 0, "keep": 160000, "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 3}, "decided": {"closingNo": 1, "current": true, "cell": 0}}
+      }
+    },
+    {
+      "name": "シナリオ7 超過・赤字の負担が未入力（会社の負担と会社に残る額は未入力、個人は分けない。受け取る制作費と実費は出る）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "terms": {"deficitBearing": null},
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "now", "cell": "unentered", "closing": null},
+        "pl": {
+          "placement": {"now": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": "unentered", "keep": "unentered", "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 10100000, "externalFee": 200000, "paidPerson": "over", "keepGross": "unentered", "diff": "unentered"}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": "unentered", "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 3, "before_close": 1, "unentered": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "シナリオ8 実費の 250万円の行が未確認（見込み。額はシナリオ1と同じ）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 2500000, "checked": false}],
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": true, "unchecked": false}, "headline": {"column": "now", "cell": 1780000, "closing": null},
+        "pl": {
+          "placement": {"now": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": 1780000, "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 3, "before_close": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "条件の版が契約書で未確認（いまの列に未確認の札。額はシナリオ1と同じ）",
+      "terms": {"contractChecked": false},
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": true}, "headline": {"column": "now", "cell": 1780000, "closing": null},
+        "pl": {
+          "placement": {"now": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": 1780000, "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 3, "before_close": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "シナリオ9 実費の1行の税抜が不明（税込 275万円）。実費・取り分・会社に残る額は未確定、委託費・フィー・受け取る制作費は出る",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": null, "incTaxYen": 2750000, "checked": true}],
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "now", "cell": "undetermined", "closing": null},
+        "pl": {
+          "placement": {"now": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": "undetermined", "keep": "undetermined", "received": 10260000, "budget": 9500000,
+            "commissionOutside": 760000, "actual": "undetermined", "externalFee": 200000, "paidPerson": "undetermined", "keepGross": "undetermined", "diff": "undetermined"}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": "undetermined", "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 3, "before_close": 1, "undetermined": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "シナリオ10 条件の版が無い（委託費は契約の版から出る。フィー・受け取る制作費・取り分・会社に残る額は未入力。外へ払うフィーと制作委託費（外）の行は無い）",
+      "terms": null,
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "now", "cell": "unentered", "closing": null},
+        "pl": {
+          "placement": {"now": null},
+          "now": {"commission": 760000, "selfFee": "unentered", "companyPart": "unentered", "keep": "unentered", "received": "unentered", "budget": 9500000,
+            "actual": 8000000, "paidPerson": "unentered", "keepGross": "unentered", "diff": "unentered"}
+        },
+        "bs": {"cash": "unconnected:account_unentered", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": "unentered", "difference": "blocked",
+          "blockers": {"unconnected": 4, "before_close": 1, "unentered": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "シナリオ11 予算書に確定版が無い（受け取る制作費・予算書・取り分・会社に残る額は確定版なし）",
+      "budget": {"lines": [["B", 5000000], ["F", 4000000]], "managementFeeYen": 0, "contingencyYen": 500000, "fixed": false},
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "now", "cell": "draft_budget", "closing": null},
+        "pl": {
+          "placement": {"now": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": "draft_budget", "keep": "draft_budget", "received": "draft_budget", "budget": "draft_budget",
+            "commissionOutside": 760000, "actual": 8000000, "externalFee": 200000, "paidPerson": "draft_budget", "keepGross": "draft_budget", "diff": "draft_budget"}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": "draft_budget", "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 3, "before_close": 1, "draft_budget": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "予算書の版が無い（受け取る制作費・予算書・取り分・会社に残る額は予算書なし）",
+      "budget": null,
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "now", "cell": "no_budget", "closing": null},
+        "pl": {
+          "placement": {"now": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": "no_budget", "keep": "no_budget", "received": "no_budget", "budget": "no_budget",
+            "commissionOutside": 760000, "actual": 8000000, "externalFee": 200000, "paidPerson": "no_budget", "keepGross": "no_budget", "diff": "no_budget"}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": "no_budget", "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 3, "before_close": 1, "no_budget": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "シナリオ12 受託制作の契約の版の率が未入力・外（委託費・受け取る制作費・会社に残る額は未入力。会社の取り分 72万円と個人 48万円は出る）",
+      "contract": {"markupBps": null, "feeYen": null},
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "now", "cell": "unentered", "closing": null},
+        "pl": {
+          "placement": {"now": "outside"},
+          "now": {"commission": "unentered", "selfFee": 300000, "companyPart": 720000, "keep": "unentered", "received": "unentered", "budget": 9500000,
+            "commissionOutside": "unentered", "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": "unentered", "diff": "unentered"}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": "unentered", "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 3, "before_close": 1, "unentered": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "シナリオ13 制作委託費が内（予算書 1,026万円のうち制作管理費 76万円。受け取る制作費は予算書だけで 1,026万円、会社に残る 178万円）",
+      "budget": {"lines": [["B", 5000000], ["F", 4000000]], "managementFeeYen": 760000, "contingencyYen": 500000, "fixed": true},
+      "terms": {"feePlacement": "inside"},
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "now", "cell": 1780000, "closing": null},
+        "pl": {
+          "placement": {"now": "inside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 10260000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": 1780000, "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 3, "before_close": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "シナリオ14 行き先が 会社 50%・個人 L 30%・プール 20%（60万・36万・24万。会社に残る 166万円、総額 1,026−800−36−24＝166万円）",
+      "terms": {"destinations": [{"kind": "company", "shareBps": 5000}, {"kind": "person", "partySeq": 2, "shareBps": 3000},
+        {"kind": "pool", "shareBps": 2000, "poolHolding": "keep_in_company", "poolTarget": "undecided"}]},
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "now", "cell": 1660000, "closing": null},
+        "pl": {
+          "placement": {"now": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 600000, "keep": 1660000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 360000, "paidPool": 240000, "keepGross": 1660000, "diff": 0}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": 1660000, "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 3, "before_close": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "行き先の額の和が残金と合わない（会社 60万円の額の行・個人 40%。残り 12万円。取り分と会社に残る額は未入力）",
+      "terms": {"destinations": [{"kind": "company", "amountYen": 600000}, {"kind": "person", "partySeq": 2, "shareBps": 4000}]},
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "now", "cell": "unentered", "closing": null},
+        "pl": {
+          "placement": {"now": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": "unentered", "keep": "unentered", "received": 10260000, "budget": 9500000,
+            "commissionOutside": 760000, "actual": 8000000, "externalFee": 200000, "paidPerson": "unentered", "keepGross": "unentered", "diff": "unentered"}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": "unentered", "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 3, "before_close": 1, "unentered": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "締めの記録の会社に残る額が、記録の材料から出した総額と合わない（締めの列の総額と差は出せない。純額は記録のまま）",
+      "closings": ["x1-bad-keep"],
+      "expected": {
+        "columns": ["closing:1", "now"], "flags": {"prospective": false, "unchecked": false},
+        "headline": {"column": "now", "cell": 1780000, "closing": {"closingNo": 1, "cell": 1790000}},
+        "pl": {
+          "placement": {"now": "outside", "closing": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0},
+          "closing": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1790000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": "unavailable", "diff": "unavailable"}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "unconnected:handed_not_linked", "keep": 1780000, "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 4}, "differenceReasons": ["not_reclosed"], "decided": {"closingNo": 1, "current": false, "cell": 480000}}
+      }
+    },
+    {
+      "name": "締め1 のあとに条件の版2 が足された（締めの列の外へ払うフィーの内訳は締めの記録に無い）",
+      "closings": ["x1"],
+      "terms": {"versionNo": 2},
+      "expected": {
+        "columns": ["closing:1", "now"], "flags": {"prospective": false, "unchecked": false},
+        "headline": {"column": "now", "cell": 1780000, "closing": {"closingNo": 1, "cell": 1780000}},
+        "pl": {
+          "placement": {"now": "outside", "closing": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0},
+          "closing": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": "not_recorded", "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked",
+          "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "unconnected:handed_not_linked", "keep": 1780000, "difference": "blocked",
+          "blockers": {"not_held": 1, "unconnected": 4}, "differenceReasons": ["not_reclosed"], "decided": {"closingNo": 1, "current": false, "cell": 480000}}
+      }
+    },
+    {
+      "name": "シナリオ15 締め1・案件の口座で、現預金 240万・未収 26万・仮払 10万・未払の実費 50万・渡した 0円がつながった（差額 276−98−178＝0円）",
+      "closings": ["x1"],
+      "terms": {"receivingAccount": "project_account"},
+      "connections": {"cash": {"yen": 2400000}, "receivable": {"yen": 260000}, "advance": {"yen": 100000}, "unpaidActual": {"yen": 500000}, "handed": {"yen": 0}},
+      "expected": {
+        "columns": ["closing:1"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "closing", "cell": 1780000, "closing": null},
+        "pl": {
+          "placement": {"now": "outside", "closing": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0},
+          "closing": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": 2400000, "receivable": 260000, "advance": 100000, "unpaidActual": 500000, "unpaidShares": 480000, "keep": 1780000, "difference": 0,
+          "blockers": {}, "decided": {"closingNo": 1, "current": true, "cell": 480000}}
+      }
+    },
+    {
+      "name": "シナリオ15 で現預金が 239万円（説明のつかない差額 −1万円）",
+      "closings": ["x1"],
+      "terms": {"receivingAccount": "project_account"},
+      "connections": {"cash": {"yen": 2390000}, "receivable": {"yen": 260000}, "advance": {"yen": 100000}, "unpaidActual": {"yen": 500000}, "handed": {"yen": 0}},
+      "expected": {
+        "columns": ["closing:1"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "closing", "cell": 1780000, "closing": null},
+        "pl": {
+          "placement": {"now": "outside", "closing": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0},
+          "closing": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": 2390000, "receivable": 260000, "advance": 100000, "unpaidActual": 500000, "unpaidShares": 480000, "keep": 1780000, "difference": -10000,
+          "blockers": {}, "decided": {"closingNo": 1, "current": true, "cell": 480000}}
+      }
+    },
+    {
+      "name": "シナリオ15 で 48万円を渡した（未払の取り分 0円、現預金 192万円。差額 0円）",
+      "closings": ["x1"],
+      "terms": {"receivingAccount": "project_account"},
+      "connections": {"cash": {"yen": 1920000}, "receivable": {"yen": 260000}, "advance": {"yen": 100000}, "unpaidActual": {"yen": 500000}, "handed": {"yen": 480000}},
+      "expected": {
+        "columns": ["closing:1"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "closing", "cell": 1780000, "closing": null},
+        "pl": {
+          "placement": {"now": "outside", "closing": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0},
+          "closing": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": 1920000, "receivable": 260000, "advance": 100000, "unpaidActual": 500000, "unpaidShares": 0, "keep": 1780000, "difference": 0,
+          "blockers": {}, "decided": {"closingNo": 1, "current": true, "cell": 480000}}
+      }
+    },
+    {
+      "name": "シナリオ16 締め1・会社の口座で、ほかがつながっても差額は出さない（会社の口座 1）",
+      "closings": ["x1"],
+      "connections": {"cash": {"yen": 2400000}, "receivable": {"yen": 260000}, "advance": {"yen": 100000}, "unpaidActual": {"yen": 500000}, "handed": {"yen": 0}},
+      "expected": {
+        "columns": ["closing:1"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "closing", "cell": 1780000, "closing": null},
+        "pl": {
+          "placement": {"now": "outside", "closing": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0},
+          "closing": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": "not_held", "receivable": 260000, "advance": 100000, "unpaidActual": 500000, "unpaidShares": 480000, "keep": 1780000, "difference": "blocked",
+          "blockers": {"not_held": 1}, "decided": {"closingNo": 1, "current": true, "cell": 480000}}
+      }
+    },
+    {
+      "name": "締め前で、ほかがすべてつながっても差額は出さない（締め前 1）",
+      "terms": {"receivingAccount": "project_account"},
+      "connections": {"cash": {"yen": 2400000}, "receivable": {"yen": 260000}, "advance": {"yen": 100000}, "unpaidActual": {"yen": 500000}, "handed": {"yen": 0}},
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": false}, "headline": {"column": "now", "cell": 1780000, "closing": null},
+        "pl": {
+          "placement": {"now": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000,
+            "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": 2400000, "receivable": 260000, "advance": 100000, "unpaidActual": 500000, "unpaidShares": "before_close", "keep": 1780000, "difference": "blocked",
+          "blockers": {"before_close": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "シナリオ5 の状態で、案件の口座の現預金・未収・仮払・未払の実費・渡した額がつながった（決め直し前なので差額は出さない。決め直し前 not_reclosed）",
+      "closings": ["x1"],
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 2500000, "checked": true}, {"exTaxYen": 100000, "checked": true}],
+      "terms": {"receivingAccount": "project_account"},
+      "connections": {"cash": {"yen": 2400000}, "receivable": {"yen": 260000}, "advance": {"yen": 100000}, "unpaidActual": {"yen": 500000}, "handed": {"yen": 0}},
+      "expected": {
+        "columns": ["closing:1", "now"], "flags": {"prospective": false, "unchecked": false},
+        "headline": {"column": "now", "cell": 1720000, "closing": {"closingNo": 1, "cell": 1780000}},
+        "pl": {
+          "placement": {"now": "outside", "closing": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 660000, "keep": 1720000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000, "actual": 8100000, "externalFee": 200000, "paidPerson": 440000, "keepGross": 1720000, "diff": 0},
+          "closing": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000, "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": 2400000, "receivable": 260000, "advance": 100000, "unpaidActual": 500000, "unpaidShares": 480000, "keep": 1720000, "difference": "blocked", "blockers": {}, "differenceReasons": ["not_reclosed"], "decided": {"closingNo": 1, "current": false, "cell": 480000}}
+      }
+    },
+    {
+      "name": "超過で締めたあとに実費が減って残金に戻った（締め1 の列は超過で会社の負担 −90万円・個人は分けない、いまの列は残金で会社分 72万円）",
+      "closings": ["over1"],
+      "expected": {
+        "columns": ["closing:1", "now"], "flags": {"prospective": false, "unchecked": false},
+        "headline": {"column": "now", "cell": 1780000, "closing": {"closingNo": 1, "cell": 160000}},
+        "pl": {
+          "placement": {"now": "outside", "closing": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000, "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0},
+          "closing": {"commission": 760000, "selfFee": 300000, "companyPart": -900000, "keep": 160000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000, "actual": 10100000, "externalFee": 200000, "paidPerson": "over", "keepGross": 160000, "diff": 0}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked", "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": 0, "keep": 1780000, "difference": "blocked", "blockers": {"not_held": 1, "unconnected": 3}, "differenceReasons": ["not_reclosed"], "decided": {"closingNo": 1, "current": false, "cell": 0}}
+      }
+    },
+    {
+      "name": "残金で締めたあとに実費が増えて超過になった（締め1 の列は残金で会社分 72万円、いまの列は超過で会社の負担 −90万円）",
+      "closings": ["x1"],
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "expected": {
+        "columns": ["closing:1", "now"], "flags": {"prospective": false, "unchecked": false},
+        "headline": {"column": "now", "cell": 160000, "closing": {"closingNo": 1, "cell": 1780000}},
+        "pl": {
+          "placement": {"now": "outside", "closing": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": -900000, "keep": 160000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000, "actual": 10100000, "externalFee": 200000, "paidPerson": "over", "keepGross": 160000, "diff": 0},
+          "closing": {"commission": 760000, "selfFee": 300000, "companyPart": 720000, "keep": 1780000, "received": 10260000, "budget": 9500000, "commissionOutside": 760000, "actual": 8000000, "externalFee": 200000, "paidPerson": 480000, "keepGross": 1780000, "diff": 0}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked", "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "unconnected:handed_not_linked", "keep": 160000, "difference": "blocked", "blockers": {"not_held": 1, "unconnected": 4}, "differenceReasons": ["not_reclosed"], "decided": {"closingNo": 1, "current": false, "cell": 480000}}
+      }
+    },
+    {
+      "name": "超過 90万円で、赤字の負担が「残金と同じ割合」（会社 54万円・個人 L 36万円。個人も負うので、会社の負担も会社に残る額も未入力）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "terms": {"deficitBearing": "same_ratio"},
+      "expected": {
+        "columns": ["now"], "flags": {"prospective": false, "unchecked": false},
+        "headline": {"column": "now", "cell": "unentered", "closing": null},
+        "pl": {
+          "placement": {"now": "outside"},
+          "now": {"commission": 760000, "selfFee": 300000, "companyPart": "unentered", "keep": "unentered", "received": 10260000, "budget": 9500000, "commissionOutside": 760000, "actual": 10100000, "externalFee": 200000, "paidPerson": "over", "keepGross": "unentered", "diff": "unentered"}
+        },
+        "bs": {"cash": "not_held", "receivable": "unconnected:receipts_not_linked", "advance": "unconnected:advances_not_linked", "unpaidActual": "unconnected:payments_not_linked", "unpaidShares": "before_close", "keep": "unentered", "difference": "blocked", "blockers": {"not_held": 1, "unconnected": 3, "before_close": 1, "unentered": 1}, "decided": null}
+      }
+    },
+    {
+      "name": "シナリオ18 型が受託制作でない案件（PL・BS を出さない）",
+      "contractProduction": false,
+      "expected": {"applicable": false}
+    }
+  ]
+}

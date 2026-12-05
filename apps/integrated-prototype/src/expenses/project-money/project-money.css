@@ -1,0 +1,194 @@
+/* 案件の「お金」の画面。見た目の決まり: core の docs/design/integrated-system-visual.md（色7つ・赤は止まっている所だけ・角丸0・影なし）。
+   形は会社ルートの plans/_mocks/2026-11-28-production-money-line/10-remainder.html。トークンは外枠（src/styles.css の :root）のもの */
+.pmo{display:grid;gap:12px;min-width:0;max-width:1180px;color:var(--ink);font-family:var(--jp);font-size:16px;line-height:1.6}
+.pmo *{border-radius:0;box-shadow:none}
+.pmo-head{display:flex;gap:8px;align-items:center;min-width:0}
+.pmo-head .pmo-btn{flex:0 0 auto;white-space:nowrap}
+.pmo-project{min-width:0;width:100%;max-width:520px;min-height:44px;padding:0 8px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);font:inherit;font-size:18px;font-weight:800}
+.pmo-pick{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pmo-pick .pmo-btn{width:100%;justify-content:space-between}
+.pmo-pick .pmo-btn span{color:var(--faint);font-size:13px}
+
+.pmo-app{display:grid;gap:24px;min-width:0}
+@media (min-width:1100px){.pmo-app{grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start}}
+.pmo-main{display:grid;gap:16px;min-width:0}
+
+/* 1 目的までの距離（いちばん上・いちばん大きく） */
+.pmo-goal{background:var(--paper);border:1px solid var(--ink);padding:16px;min-width:0}
+.pmo-k{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:14px;color:var(--sub)}
+.pmo-k b{color:var(--ink);font-size:15px}
+.pmo-big{font-family:var(--cond);font-size:56px;line-height:1.1;font-weight:700;margin:4px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pmo-goal.is-minus{border:2px solid var(--red)}
+.pmo-goal.is-minus .pmo-big,.pmo-goal.is-minus .pmo-k b{color:var(--red)}
+.pmo-tag{display:inline-block;border:1px solid var(--ink);padding:0 6px;font-size:12px;line-height:1.7;white-space:nowrap;color:var(--ink)}
+.pmo-tag.is-stop{border-color:var(--red);color:var(--red);font-weight:700}
+.pmo-tag.is-fill{background:var(--ink);color:var(--paper)}
+
+/* 1b 行き先の帯（枠の違いで 入れただけ → 決めた → 渡した。いまは入れただけの白い枠）と、会社に残る額・行き先ごとの額 */
+.pmo-bar{display:flex;height:56px;border:1px solid var(--ink);background:var(--paper);overflow:hidden;margin-top:12px;min-width:0}
+.pmo-bar.is-minus,.pmo-bar.is-over{border:2px solid var(--red)}
+.pmo-seg{min-width:0;display:flex;flex-direction:column;justify-content:center;padding:0 6px;font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;border-right:1px solid var(--ink)}
+.pmo-seg b{font-size:14px;font-variant-numeric:tabular-nums}
+.pmo-seg span{overflow:hidden;text-overflow:ellipsis}
+.pmo-seg:last-child{border-right:0}
+.pmo-seg.is-draft{background:var(--paper)}
+.pmo-seg.is-pool{background:repeating-linear-gradient(135deg,var(--paper) 0 6px,var(--soft) 6px 12px)}
+/* 決めた（最新の締めの記録といまの材料が同じ）の確定の枠。白い枠（入れただけ）と塗りで分ける（モック 10 の decided） */
+.pmo-seg.is-decided{background:var(--soft);font-weight:700}
+.pmo-seg.is-pool.is-decided{background:repeating-linear-gradient(135deg,var(--soft) 0 6px,var(--rule) 6px 12px)}
+/* 渡した（渡すの経費の出金が済んだ個人の行き先）の枠。決めた枠の塗りより濃い（モック 10 の done） */
+.pmo-seg.is-done{background:var(--ink);color:var(--paper);font-weight:700}
+.pmo-seg.is-left{border:0;color:var(--faint);background:repeating-linear-gradient(90deg,var(--rule) 0 6px,var(--paper) 6px 12px) top/100% 1px no-repeat,
+  repeating-linear-gradient(90deg,var(--rule) 0 6px,var(--paper) 6px 12px) bottom/100% 1px no-repeat}
+.pmo-legend{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--faint);font-variant-numeric:tabular-nums}
+.pmo-legend .is-stop{color:var(--red);font-weight:700}
+.pmo-result{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px;font-variant-numeric:tabular-nums}
+.pmo-result>div{border:1px solid var(--rule);padding:8px 10px;min-width:0}
+.pmo-result>div.is-main{border:2px solid var(--ink)}
+.pmo-result .pmo-who{font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-weight:400}
+.pmo-rv{display:block;font-size:24px;font-weight:800;overflow-wrap:anywhere}
+.pmo-rv.is-minus{color:var(--red)}
+.pmo-parts{font-size:12px;color:var(--faint);display:flex;flex-wrap:wrap;gap:0 8px}
+.pmo-parts span{white-space:nowrap}
+
+/* 2 鎖（目的までの段） */
+.pmo-chain{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--rule);background:var(--paper)}
+.pmo-chain li{border-right:1px solid var(--rule);min-width:0}
+.pmo-chain li:last-child{border-right:0}
+.pmo-chain button,.pmo-step-off{width:100%;min-height:52px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font:inherit;font-size:13px;color:var(--faint);padding:4px 2px;white-space:nowrap}
+.pmo-chain button{cursor:pointer}
+.pmo-chain button:hover{background:var(--soft)}
+.pmo-chain li.is-done button{color:var(--sub)}
+.pmo-chain li.is-now button{background:var(--ink);color:var(--paper);font-weight:800}
+.pmo-chain li.is-stop button{background:var(--red);color:var(--paper);font-weight:800}
+.pmo-chain button:focus-visible,.pmo-btn:focus-visible,.pmo summary:focus-visible,.pmo-project:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* 3 止まっている段のカード（いまの段を先頭・大きく） */
+.pmo-cards{display:grid;gap:16px}
+.pmo-card{background:var(--paper);border:1px solid var(--rule);padding:12px;min-width:0}
+.pmo-card.is-now{border:2px solid var(--ink);padding:16px}
+.pmo-card h2{margin:0 0 4px;font-size:15px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pmo-card.is-now h2{font-size:20px}
+.pmo-r{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pmo-r.is-stop{color:var(--red)}
+.pmo-card h2>span:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+/* 行き先（超過は負担）の行。種類の札・受け取り手・額（割合か「額」） */
+.pmo-rows{list-style:none;margin:8px 0 0;padding:0;font-variant-numeric:tabular-nums}
+.pmo-rows li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--rule)}
+.pmo-kind{font-size:13px;border:1px solid var(--ink);padding:2px 8px;text-align:center;white-space:nowrap;min-width:52px}
+.pmo-rows li.is-company .pmo-kind{background:var(--ink);color:var(--paper)}
+.pmo-rows li.is-pool .pmo-kind{background:repeating-linear-gradient(135deg,var(--paper) 0 6px,var(--soft) 6px 12px)}
+.pmo-rows .pmo-who{font-weight:700}
+.pmo-rows .pmo-who>span{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.pmo-amt{text-align:right;white-space:nowrap}
+.pmo-amt b{display:block;font-size:17px}
+.pmo-amt span{display:block;font-size:12px;color:var(--faint)}
+.pmo-sub{margin:0;color:var(--sub);font-size:14px;font-variant-numeric:tabular-nums}
+.pmo-lines{list-style:none;margin:8px 0 0;padding:0;font-variant-numeric:tabular-nums}
+.pmo-lines li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--rule)}
+.pmo-who{font-weight:700;min-width:0;overflow-wrap:anywhere}
+.pmo-who span{display:block;font-size:13px;color:var(--faint);font-weight:400}
+.pmo-who .pmo-tag{display:inline-block;font-size:12px;color:var(--ink)}
+.pmo-rows .pmo-who>span{display:flex}
+.pmo-lines li.pmo-more{display:block;color:var(--faint);font-size:13px}
+.pmo-actions{display:grid;gap:8px;margin-top:12px}
+.pmo-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1px solid var(--ink);padding:0 16px;background:var(--paper);color:var(--ink);
+  cursor:pointer;font:inherit;font-size:15px;text-align:left}
+.pmo-btn:hover{background:var(--soft);color:var(--ink)}
+.pmo-btn.is-fill{background:var(--ink);color:var(--paper);font-weight:700}
+.pmo-btn.is-small{min-height:44px;padding:0 12px;font-size:14px}
+.pmo-btn.is-wide{width:100%;justify-content:center}
+.pmo-btn:disabled{cursor:default;opacity:.7}
+
+/* 3b 行き先のカードで直して「決める」（計画の手順9。モック 10 の行き先のカード）。欄の形は条件の画面の行き先の節と同じ */
+.pmo-ed{display:grid;gap:8px;margin-top:8px;container-type:inline-size}
+.pmo-ed-rows{display:flex;flex-direction:column;gap:8px}
+.pmo-ed-rows:empty{display:none}
+.pmo-ed-row{display:grid;gap:8px;align-items:center;border:1px solid var(--rule);padding:8px;min-width:0;
+  grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"k w rm" "a a a"}
+.pmo-ed-row.is-pool{grid-template-areas:"k w rm" "a a a" "h h h"}
+@container (min-width:640px){.pmo-ed-row{grid-template-columns:68px minmax(0,1fr) 280px auto;grid-template-areas:"k w a rm"}
+  .pmo-ed-row.is-pool{grid-template-areas:"k w a rm" ". h h ."}}
+.pmo-ed-row .pmo-kind{grid-area:k}
+.pmo-ed-row.is-company .pmo-kind{background:var(--ink);color:var(--paper)}
+.pmo-ed-row.is-pool .pmo-kind{background:repeating-linear-gradient(135deg,var(--paper) 0 6px,var(--soft) 6px 12px)}
+.pmo-ed-who{grid-area:w;min-width:0}
+.pmo-ed-self{font-weight:700}
+.pmo-ed select,.pmo-ed .pmo-ed-in{width:100%;min-width:0;min-height:44px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:0 8px;font:inherit}
+.pmo-ed select.is-empty{border-style:dashed;border-color:var(--faint)}
+.pmo-ed .pmo-ed-in{text-align:right;font-size:17px;font-variant-numeric:tabular-nums}
+.pmo-ed-a{grid-area:a;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(4.2em,auto);gap:6px;align-items:center}
+.pmo-ed-unit{display:flex}
+.pmo-ed-unit button,.pmo-ed-h button{min-width:44px;min-height:44px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;margin-left:-1px;padding:0 8px;font:inherit;font-size:14px}
+.pmo-ed-unit button[aria-pressed="true"],.pmo-ed-h button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.pmo-ed-conv{color:var(--sub);font-size:14px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pmo-ed-rm{grid-area:rm;min-height:44px;min-width:44px;border:1px solid var(--rule);background:var(--paper);cursor:pointer;color:var(--sub);font:inherit;font-size:14px;padding:0 10px}
+.pmo-ed-h{grid-area:h;display:flex}
+.pmo-ed-h button{flex:1 1 0}
+.pmo-ed-wh{grid-column:1/-1;display:flex;justify-content:flex-end}
+.pmo-ed-under{font-size:14px;color:var(--sub);display:flex;flex-wrap:wrap;gap:0 12px;font-variant-numeric:tabular-nums}
+.pmo-ed-under b{color:var(--ink)}
+.pmo-ed-under .is-stop,.pmo-ed-under b.is-stop{color:var(--red)}
+.pmo-ed-keep{margin-left:auto}
+.pmo-ed-adds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pmo-ed-adds .pmo-btn{justify-content:center;padding:0 8px}
+/* 外れた操作のときだけ出る知らせ（その場所に、何が外れたかと直し方の一手） */
+.pmo-err{border-left:4px solid var(--red);background:var(--paper);color:var(--red);padding:8px 10px;font-size:14px;font-weight:700;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pmo-err .pmo-btn{color:var(--ink);font-weight:400}
+.pmo-err .pmo-tag{margin-right:6px}
+.pmo-check{display:flex;align-items:center;gap:10px;min-height:48px;border:1px dashed var(--faint);padding:0 12px;cursor:pointer;font-size:15px}
+.pmo-check input{width:22px;height:22px;margin:0;accent-color:var(--ink)}
+.pmo-check.is-on{border:2px solid var(--ink);font-weight:700}
+.pmo-done{margin:0;font-size:14px;font-weight:700}
+.pmo-ed select:focus-visible,.pmo-ed .pmo-ed-in:focus-visible,.pmo-ed-unit button:focus-visible,.pmo-ed-h button:focus-visible,.pmo-ed-rm:focus-visible,
+  .pmo-check input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* 4 内訳（畳む） */
+.pmo-aside{min-width:0}
+.pmo details{background:var(--paper);border:1px solid var(--rule);margin-bottom:-1px}
+.pmo summary{min-height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer;list-style:none}
+.pmo summary::-webkit-details-marker{display:none}
+.pmo summary::before{content:"▸";color:var(--faint)}
+.pmo details[open] summary::before{content:"▾"}
+.pmo-s{flex:1}
+/* 内訳のいちばん下の「PL・BS」（案件の PL・BS の画面へ移る。畳んだ行と同じ高さと枠で、押すと別の画面に移ることを › で示す） */
+.pmo .pmo-open{width:100%;min-height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--paper);border:1px solid var(--rule);color:var(--ink);
+  cursor:pointer;font:inherit;text-align:left}
+.pmo .pmo-open:hover{background:var(--soft)}
+.pmo .pmo-open:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.pmo-v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pmo-in{padding:0 12px 12px}
+.pmo-scroll{overflow-x:auto}
+.pmo-calc{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.pmo-calc th,.pmo-calc td{padding:5px 4px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;font-weight:400;background:transparent}
+.pmo-calc th[scope="row"]{text-align:left;white-space:normal}
+.pmo-calc thead th{color:var(--sub);font-size:12px;font-weight:700}
+.pmo-calc thead th:first-child{text-align:left}
+.pmo-calc tr.is-eq th,.pmo-calc tr.is-eq td{border-top:2px solid var(--ink);font-weight:800}
+.pmo-calc tr.is-stop td,.pmo-calc tr.is-stop th,.pmo-calc td.is-minus{color:var(--red)}
+.pmo-calc tr.pmo-subrow th,.pmo-calc tr.pmo-subrow td{color:var(--sub);font-size:13px}
+/* 締めの日時（日本時間）は番号の下の行に置き、途中で折り返さない。狭い幅では「会社に残る」と額の間でだけ折り返す（表を枠の中に収める） */
+.pmo-calc th .pmo-at{display:block;white-space:nowrap;color:var(--sub);font-size:13px;font-weight:400}
+.pmo-calc td.pmo-two{white-space:normal}
+.pmo-calc td.pmo-two span{white-space:nowrap}
+.pmo-calc tbody tr:last-child th,.pmo-calc tbody tr:last-child td{border-bottom:0}
+.pmo-un{display:block;color:var(--faint);font-size:12px}
+.pmo-calc td.pmo-op{width:1.4em;color:var(--sub);text-align:left}
+@media (max-width:480px){.pmo-big{font-size:44px}}
+
+/* 渡す（計画の手順12）: 行ごとに受け取り手・額・札と押す所。前の締めの差は同じ並びで、額の代わりに内訳を出す */
+.pmo-hand{list-style:none;margin:8px 0 0;padding:0;font-variant-numeric:tabular-nums}
+.pmo-hand li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--rule)}
+.pmo-hand li.is-pool .pmo-kind{background:repeating-linear-gradient(135deg,var(--paper) 0 6px,var(--soft) 6px 12px)}
+.pmo-hand li.is-earlier{grid-template-columns:auto minmax(0,1fr)}
+.pmo-hand .pmo-who>span{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.pmo-hand .pmo-parts{display:flex;flex-wrap:wrap;gap:0 10px;font-size:13px;color:var(--sub);font-weight:400}
+.pmo-hand .pmo-do{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.pmo-hand .pmo-do .pmo-btn{flex:1 1 120px}
+@media (min-width:700px){.pmo-hand .pmo-do{grid-column:auto / span 1;justify-content:flex-end}.pmo-hand li.has-do{grid-template-columns:auto minmax(0,1fr) auto auto}
+  .pmo-hand li.is-earlier.has-do{grid-template-columns:auto minmax(0,1fr) auto}.pmo-hand .pmo-do .pmo-btn{flex:0 0 auto}}
+/* 行の札の塗り（渡した）と赤（前の締めの差・過払い）。.pmo-who .pmo-tag の文字色より後ろに置いて効かせる */
+.pmo-hand .pmo-tag.is-fill{background:var(--ink);color:var(--paper)}
+.pmo-hand .pmo-tag.is-stop{border-color:var(--red);color:var(--red);font-weight:700}

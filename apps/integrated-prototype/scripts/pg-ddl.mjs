@@ -34,12 +34,13 @@
 //   （LIKE・REGEXP・MATCH、%、0 でない定数以外で割る /、開始位置が正の整数の定数でない substr・負の長さ、桁数つきの round）も止める
 
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { INTEGER_TYPES, LITE_CAST_INT, TIMESTAMP_TEXT, isComparison, liteCall } from '../src/data-platform/lite-sql.mjs';
 import { PG_FINGERPRINT_TABLE } from '../src/data-platform/pg-fingerprint.mjs';
 import { RLS_OFF_PATH, RLS_PATH, buildRlsOffSql, buildRlsSql } from './pg-rls.mjs';
+import { listMigrationFiles } from './migration-names.mjs';
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const MIGRATIONS_DIR = resolve(app, 'migrations');
@@ -988,11 +989,12 @@ function applyPatches(flat, triggerName, used, patches) {
 
 // appSources: 移行のあとに変換するアプリの DDL（APP_DDL_SOURCES）。既定は、移行の置き場が migrations/ のときだけ足す（試験が別の置き場で流すときは足さない）
 // patches: 手直し（既定は SOURCE_PATCHES。試験の架空の移行のフォルダは [] で流す。0003 を含まないフォルダでは「使われなかった」で必ず止まるため）
-// until: この名前の移行まで（名前の順でそれ以下）だけを変換する（差分の移行の起点。convertDelta が使う）
+// until: この名前の移行まで（ファイル名の辞書順でそれ以下）だけを変換する（差分の移行の起点。convertDelta が使う）。
+// 並びは wrangler と同じ辞書順。連番（0001_…）が先、時刻（20261124T0800_…）があと。崩れる名前は test/database-rules.test.mjs が落とす
 // 返す sections は、移行（とアプリの DDL）ごとの節: 生成物の中の文（statements。節の見出しの行を除く）・外部キーの行（foreignKeys）・
 // IDENTITY の列（identities）・作った表（tables）・INSERT の先と行の数（inserts）。全体の sql の中身は変えない（節は sql の並びをそのまま切ったもの）
 export function convertMigrations({ dir = MIGRATIONS_DIR, appSources = dir === MIGRATIONS_DIR ? APP_DDL_SOURCES : [], patches = SOURCE_PATCHES, until = null } = {}) {
-  const files = readdirSync(dir).filter((f) => /^\d{4}_.+\.sql$/.test(f) && (until === null || f <= until)).sort();
+  const files = listMigrationFiles(dir).filter((f) => until === null || f <= until);
   const units = [...files.map((file) => ({ file, read: () => readFileSync(resolve(dir, file), 'utf8') })), ...appSources.map(({ name, sql }) => ({ file: name, read: () => sql }))];
   const sectionMarks = [];
   const info = { identities: [], fks: [], timestampDefaults: 0 };

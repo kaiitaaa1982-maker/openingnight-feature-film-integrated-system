@@ -7,7 +7,14 @@
 //   委員会作品 = 委員会の月次収支の自社（自社を表す取引先）の取得額（分配額＋窓口手数料の取り分＋幹事手数料）− 自社が負担する費用
 //               （その作品に付けた手入力の費用）。委員会の経費・権利処理費は委員会の中で差し引き済みなので、自社の費用として引かない。
 //               出資金は PL に入れず、BS の資産（払込の記録の額）に置き、回収率（累計取得額÷出資額）を並べる。
-// 会社の月次PL = 作品別PLの合計 ＋ 作品の決まっていない案件の経費 ＋ 手入力の額（全社費用・営業外・特別・法人税等）。
+// 会社の月次PL = 作品別PLの合計 ＋ 作品の決まっていない案件の経費 ＋ 手入力の額（全社費用・営業外・特別・法人税等）
+//   ＋ 受託制作の締めた案件の会社に残る額（売上高の「受託制作」。締めた月に計上だけ。入金は未確定の行。pl-bs-contract-model.mjs。計画の手順11）。
+//   型「受託制作」の案件の作品（works[].contract）への制作費の請求の売上明細と、その入金は売上に入れない（計画の手順11b。代表 2026-12-03）。
+//   入金は会社BSの「受託制作の預り金」（負債）に置き、締めた月に会社に残る額だけ減らす（売上高の「受託制作」へ振り替える）。
+//   実費・取り分の支払で減る分は、支払を案件に結ぶ記録が無いので引かず、差額の手がかりに額の無い「未接続」の行を出す。売掛金・未払消費税等にも入れない。
+//   受託制作の作品（と作品を付けない受託制作の案件）の経費も会社の PL の費用・仕入税額に入れない（代表 2026-12-03。会社に残る額が実費を引いた額のため）。
+//   未払金と出金はそのままなので、外した経費の税込の額を差額の手がかりに出す。受託制作の案件の決め方は案件の型だけ（委員会の契約があっても受託制作）で、
+//   預り金は案件ごとに、その案件の作品への入金と締めの振り替えを同じ案件の集合で数える。
 // 会社の簡易BS（期末）: 期首の基準月（会社の設定）の月末残高（手入力）に、その後の動きを足す。複式の仕訳は持たないので、
 //   最後に必ず「説明のつかない差額」（資産 −（負債＋純資産））を出し、その手がかり（期首の貸借差・現預金を動かさない手入力）を並べる。
 //   現預金 = 期首残高 ＋ 請求の入金 ＋ 委員会からの受取 − 経費の出金 − ロイヤリティの支払 − 出資の払込
@@ -19,6 +26,8 @@
 //   自社が立て替えて払う運用のときは、立替金を手入力の残高（その他の資産。増えた分は現預金の減少として扱う）で補う。
 // 行ごとに由来（system システム・manual 手入力・unverified 未確定）を返す。未確定の額は0円で埋めず、分かる額と理由を示す。
 import {CHANNEL_GROUPS, CHANNEL_LABELS} from '../sales/channel-group.mjs';
+import {CONTRACT_DEPOSIT_KEY, CONTRACT_DEPOSIT_LABELS, CONTRACT_DETAIL_KEYS, CONTRACT_WORK_KIND_LABEL, CONTRACT_NOTES, CONTRACT_PRODUCTION_LABELS, CONTRACT_SERIES_KEYS, contractClosedProjects,
+  contractCommitteeNote, contractDepositNegativeNote, contractExclusionNotes, contractOpeningCollectedNote, contractPartYen, contractPeriodKeep, contractProductionView, payoutUnplacedNote} from './pl-bs-contract-model.mjs';
 
 export const PL_BS_VERSION = 'pl-bs-v2-expense-accounts';
 export const PL_BS_HEADING = '管理会計の試算（決算書ではありません）';
@@ -197,7 +206,10 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
   const fiscal = {fiscalStartMonth: Number(input.fiscal?.fiscalStartMonth || 5), confirmed: Boolean(input.fiscal?.confirmed)};
   const accounts = normalizeAccounts(input.accounts);
   const works = (input.works || []).map((work) => ({
-    id: Number(work.id), code: work.code, title: work.title, projectId: work.projectId ?? null, committee: Boolean(work.committee),
+    id: Number(work.id), code: work.code, title: work.title, projectId: work.projectId ?? null,
+    // 型「受託制作」の案件の作品。決め方は案件の型だけで（会社への利益額・源泉1 と同じ）、製作委員会の契約があっても受託制作の作品として扱う。
+    // 制作費の請求の売上明細と入金は預り金で、経費も会社の PL に入れない
+    contract: Boolean(work.contract), committee: Boolean(work.committee) && !work.contract, committeeIgnored: Boolean(work.committee) && Boolean(work.contract),
     releaseMonth: isMonth(work.releaseMonth) ? work.releaseMonth : null, releaseSource: work.releaseSource || null,
   })).sort((a, b) => String(a.code).localeCompare(String(b.code)) || a.id - b.id);
   const workById = new Map(works.map((work) => [work.id, work]));
@@ -223,6 +235,14 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
   for (const row of input.receipts || []) pushMonth(monthOfDate(row.receivedOn));
   for (const row of input.investmentPayments || []) pushMonth(monthOfDate(row.paidOn));
   for (const row of input.committeeReceipts || []) pushMonth(monthOfDate(row.receivedOn));
+  const contract = input.contractProduction ?? null;
+  const contractClosed = contractClosedProjects(contract);
+  // 受託制作の案件（会社の受託の段の案件と、受託制作の作品の案件。どちらも案件の型で決めた同じ集合）
+  const contractProjectIds = new Set([...(contract?.projects ?? []).map((p) => Number(p.projectId)), ...works.filter((w) => w.contract && w.projectId !== null).map((w) => Number(w.projectId))]);
+  const contractProjectCode = new Map((contract?.projects ?? []).map((p) => [Number(p.projectId), p.code]));
+  // 経費が受託制作の作品の経費か（作品を付けない経費は案件で決める）
+  const contractExpenseOf = (row) => (row.workId != null ? Boolean(workById.get(Number(row.workId))?.contract) : contractProjectIds.has(Number(row.projectId)));
+  for (const p of contractClosed) pushMonth(p.closing.month);
   const start = candidates.reduce((min, month) => (month < min ? month : min), from);
   const months = monthsFromTo(start, end);
   const n = months.length;
@@ -242,7 +262,7 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
     direct: S(), promotion: S(), workOther: S(), prodAccrued: S(), expenseInc: S(), expenseTax: S(), expensePaid: S(),
     acqDist: S(), acqWindowFee: S(), acqManagerFee: S(), acq: S(), manualBy: new Map(), manualUnverified: false,
     receipts: S(), royaltyPaid: S(), royaltyRecouped: S(), royaltyAdvanceYen: 0, investmentPaid: S(), committeeReceived: S(), committeeUnpaidExpense: S(),
-    unverified: [],
+    contractSalesInc: S(), unverified: [],
   }]));
   const company = {
     unallocatedDirect: S(), unallocatedPromotion: S(), unallocatedOther: S(), unallocatedProduction: S(),
@@ -250,12 +270,24 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
     unallocatedReceipts: S(), unallocatedRoyaltyPaid: S(), manualBy: new Map(),
   };
 
+  // 受託制作の締めた案件（会社の受託の段の実績）を締めた月に積む。計上の PL だけ売上高に入れ、入金の PL は未確定の行
+  const contractSeries = Object.fromEntries(CONTRACT_SERIES_KEYS.map((key) => [key, S()]));
+  for (const p of contractClosed) for (const key of CONTRACT_SERIES_KEYS) contractSeries[key].add(idx(p.closing.month), contractPartYen(p.closing, key), '受託制作');
+  const contractRows = contractClosed.some((p) => idx(p.closing.month) !== undefined), contractInPl = contractRows && !cash; // 締めた月が計算の月にある
+
   // 売上（作品へ配賦済み・税抜。税額も同じ配賦で分けたもの）。委員会作品の売上は委員会の売上なので自社の売上にしない
+  const contractLines = [];
   for (const line of input.saleLines || []) {
     const w = perWork.get(Number(line.workId));
     const i = idx(line.month);
     if (!w || i === undefined) continue;
     if (w.work.committee) continue;
+    // 受託制作の作品の売上明細（計上）・税抜にした入金（入金ベース）は、受け取る制作費（預り金）なので売上にしない。件数と額は注記に出す
+    if (w.work.contract) {
+      w.contractSalesInc.add(i, line.amount + (line.tax || 0), '受託制作の制作費の請求の税込額');
+      contractLines.push({key: cash ? line.receiptId : line.saleId, month: line.month, amount: line.amount});
+      continue;
+    }
     const group = line.channelGroup || 'other';
     if (!w.salesBy.has(group)) w.salesBy.set(group, S());
     w.salesBy.get(group).add(i, line.amount, '売上');
@@ -265,6 +297,10 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
   }
 
   // 経費。委員会作品の経費は委員会の経費（分配の前に差し引き済み）なので自社の PL に入れない。出金も委員会の口座からの支払として自社の現預金に入れない
+  // 受託制作の作品の経費は会社の PL の費用と仕入税額に入れない（未払金と出金は残す。件数と額は注記、税込の額は差額の手がかり）
+  const contractExpenses = [];
+  // 渡す（個人へ払う残金の取り分。計画の手順12）の経費。会社の PL に入れず、会社 BS の受託制作の預り金を減らす（未払へ振り替える）。取消は取消月に負の額
+  const contractPayouts = [];
   const expenseById = new Map();
   const extraExpenses=new Map();
   const extraFor=(row,w)=>{const key=row.accountId??'unclassified';const holder=w??company;
@@ -281,6 +317,12 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
     if (row.workId != null && !w) continue; // 見えない作品の経費
     if (i === undefined) continue;
     if (committeeExpense) { w.committeeUnpaidExpense.add(i, row.incTax, '委員会の経費'); continue; }
+    if (contractExpenseOf(row)) {
+      (w ? w.expenseInc : company.unallocatedExpenseInc).add(i, row.incTax, '受託制作の経費の税込額');
+      if (row.remainderPayout) contractPayouts.push({key: row.id, month: row.month, projectId: Number(row.projectId), amount: row.exTax, tax: row.tax || 0, inc: row.incTax});
+      else contractExpenses.push({key: row.id, month: row.month, amount: row.exTax, tax: row.tax || 0, inc: row.incTax});
+      continue;
+    }
     const target = w || null;
     if (target) {
       const series = {production_cost: target.prodAccrued, promotion: target.promotion, work_other_expense: target.workOther, direct_cost: target.direct}[kind];
@@ -345,7 +387,8 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
     if (w && !w.work.committee && Number.isSafeInteger(row.advanceYen)) w.royaltyAdvanceYen += row.advanceYen;
   }
 
-  // 請求の入金（入金を請求書の作品ごとの税込額の比で分ける）。委員会作品の分は委員会の預り金
+  // 請求の入金（入金を請求書の作品ごとの税込額の比で分ける）。委員会作品の分は委員会の預り金、受託制作の作品の分は受託制作の預り金
+  let contractReceiptsSeen = false;
   for (const receipt of input.receipts || []) {
     const i = dateIdx(receipt.receivedOn);
     if (i === undefined) continue;
@@ -354,6 +397,7 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
     for (const [workId, amount] of split) {
       const w = perWork.get(workId);
       if (w) w.receipts.add(i, amount, '請求の入金');
+      if (w?.work.contract) contractReceiptsSeen = true;
     }
   }
 
@@ -532,7 +576,8 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
     const m = workMonthly.get(work.id);
     const {origin, reasons} = workOrigin(w);
     return {
-      workId: work.id, code: work.code, title: work.title, kind: work.committee ? 'committee' : 'own', kindLabel: work.committee ? '委員会作品（自社の取り分）' : '自社作品',
+      workId: work.id, code: work.code, title: work.title, kind: work.committee ? 'committee' : 'own',
+      kindLabel: work.committee ? '委員会作品（自社の取り分）' : work.contract ? CONTRACT_WORK_KIND_LABEL : '自社作品',
       releaseMonth: work.releaseMonth, releaseSource: work.releaseSource, origin, originLabel: ORIGIN_LABELS[origin], reasons,
       period: pick(m, periodIdx), cumulative: pick(m, cumulativeIdx),
       channels: [...m.salesBy.entries()].map(([group, values]) => ({group, label: CHANNEL_LABELS[group] || 'その他', period: sumIdx(values, periodIdx), cumulative: sumIdx(values, cumulativeIdx)})),
@@ -630,6 +675,9 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
       for (const [group, values] of [...ownSalesByGroup.entries()].sort(([a], [b]) => byOrder(CHANNEL_GROUPS)(a, b))) systemRows.push({key: `sales:${group}`, label: `　うち${CHANNEL_LABELS[group] || 'その他'}`, series: values, level: 2, origin: ownUnverified ? 'unverified' : 'system', detailOnly: true});
       parts.push({key: 'own_sales', label: accountLabel('own_sales'), series: ownSales, origin: ownUnverified ? 'unverified' : 'system', children: systemRows.splice(0)});
       parts.push({key: 'committee_share', label: accountLabel('committee_share'), series: committeeShare, origin: committeeUnverified ? 'unverified' : 'system'});
+      if (contractInPl) parts.push({key: 'contract_production', label: CONTRACT_PRODUCTION_LABELS.keep, series: contractSeries.keep.numbers('受託制作'), origin: 'system',
+        children: CONTRACT_DETAIL_KEYS.map((key) => ({key: `contract_production:${key}`, label: `　うち${CONTRACT_PRODUCTION_LABELS[key]}`,
+          series: contractSeries[key].numbers('受託制作'), level: 2, origin: 'system', detailOnly: true}))});
     }
     if (section === 'cogs') {
       parts.push({key: 'royalty', label: accountLabel('royalty'), series: royalty, origin: anyUnverified((row) => row.kind === 'own' && row.reasons.some((r) => r.startsWith('ロイヤリティ'))) ? 'unverified' : 'system'});
@@ -664,6 +712,8 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
     }
   }
   const netIncome = sectionTotals.netIncome;
+  if (contractRows && cash) pushPl({key: 'contract_production:cash', section: 'contract_unsettled', label: CONTRACT_PRODUCTION_LABELS.cash, series: contractSeries.keep.numbers('受託制作'),
+    origin: 'unverified', emphasis: true, excluded: true});
 
   // ---------- 作品別の残高（asOf 月末） ----------
   const sumBs = (values) => sumOf(bsIdx.map((i) => values[i]));
@@ -671,12 +721,22 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
   const asOfIdx = idx(asOf);
   const cumulativeToAsOf = months.map((month, i) => (month <= asOf ? i : -1)).filter((i) => i >= 0);
   // BS の基準月が期首残高の基準月より前のときは、残高を出さない（期首残高から積み上げられないため。PL はそのまま出す）
+  // 受託制作の作品への入金（BS の動き）。作品に付けた期首の売掛金があれば、入金はまずその回収にあて（前からの請求の入金）、残りを預り金にする
+  const contractReceiptsOf = new Map();
+  for (const w of perWork.values()) {
+    if (!w.work.contract) continue;
+    const received = sumBs(nums(w.receipts, '受託制作の入金'));
+    const opening = openingOf('receivable', w.work.id);
+    const collected = opening > 0 && received > 0 ? (received < opening ? received : opening) : 0;
+    contractReceiptsOf.set(w.work.id, {received, collected, deposit: sumOf([received, -collected], '受託制作の預り金の入金')});
+  }
   const workBalances = bsBeforeOpening ? [] : works.map((work) => {
     const w = perWork.get(work.id);
     const m = workMonthly.get(work.id);
     const committee = committeeByWork.get(work.id);
     const reasons = [...workOrigin(w).reasons];
-    const row = {workId: work.id, code: work.code, title: work.title, kind: work.committee ? 'committee' : 'own', kindLabel: work.committee ? '委員会作品' : '自社作品'};
+    const row = {workId: work.id, code: work.code, title: work.title, kind: work.committee ? 'committee' : 'own',
+      kindLabel: work.committee ? '委員会作品' : work.contract ? CONTRACT_WORK_KIND_LABEL : '自社作品'};
     const receiptsIn = sumBs(nums(w.receipts, '入金'));
     if (work.committee) {
       row.receivable = null;
@@ -703,7 +763,8 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
       row.recoveryRate = row.cumulativeAcquisition !== null && row.investmentCommitted > 0 ? row.cumulativeAcquisition / row.investmentCommitted : null;
       row.selfShareBps = committee?.selfShareBps ?? null;
     } else {
-      row.receivable = toSafe(BigInt(openingOf('receivable', work.id)) + BigInt(sumBs(m.salesInc)) - BigInt(receiptsIn), '売掛金');
+      // 受託制作の作品の入金は預り金なので、作品に付けた期首の売掛金の回収の分だけを売掛金から引く（請求の売上明細は売掛金に入れていない。会社BSの受託制作の預り金）
+      row.receivable = toSafe(BigInt(openingOf('receivable', work.id)) + BigInt(sumBs(m.salesInc)) - BigInt(work.contract ? contractReceiptsOf.get(work.id).collected : receiptsIn), '売掛金');
       row.committeeDeposit = null;
       const recouped = sumBs(nums(w.royaltyRecouped, '前払金の充当'));
       row.royaltyRecouped = recouped;
@@ -748,6 +809,9 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
 
   // ---------- 会社の簡易BS（asOf 月末） ----------
   const openSysOf = (key) => sumOf([...openingBy.entries()].filter(([k]) => k.startsWith(`${key}:`)).map(([, value]) => value));
+  // 受託制作の預り金の行・手がかり・参考の行は、受託制作の材料（締め・売上明細・入金・期首残高）が計算の月にあるときだけ出す（無い組織の BS を変えない）
+  const depositShown = contractRows || contractLines.length > 0 || contractReceiptsSeen || contractExpenses.length > 0 || contractPayouts.length > 0
+    || openSysOf(CONTRACT_DEPOSIT_KEY) !== 0;
   const companyBs = bsBeforeOpening ? null : buildCompanyBs();
   function buildCompanyBs() {
   const allPerWork = [...perWork.values()];
@@ -800,7 +864,38 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
   const openingCash = openSys('cash');
   const cash = toSafe(BigInt(settlement.cash??0) + BigInt(openingCash) + BigInt(cashFlows.billingReceipts) + BigInt(cashFlows.committeeReceipts) - BigInt(cashFlows.expensePayments)
     - BigInt(cashFlows.royaltyPayments) - BigInt(cashFlows.investmentPayments) + BigInt(cashFlows.manualIncomeCash) - BigInt(cashFlows.manualCostCash) + BigInt(cashFlows.manualBalanceCash), '現預金');
-  const receivable = toSafe(BigInt(openSys('receivable')) + BigInt(sumOf(own.map((w) => sumBs(workMonthly.get(w.work.id).salesInc)))) - BigInt(sumOf(own.map((w) => sumBs(nums(w.receipts, '入金'))))) - BigInt(sumBs(nums(company.unallocatedReceipts, '入金'))), '売掛金');
+  const contractWorks = allPerWork.filter((w) => w.work.contract);
+  const contractCollected = sumOf(contractWorks.map((w) => contractReceiptsOf.get(w.work.id).collected));
+  const receivable = toSafe(BigInt(openSys('receivable')) + BigInt(sumOf(own.map((w) => sumBs(workMonthly.get(w.work.id).salesInc)))) - BigInt(sumOf(own.filter((w) => !w.work.contract).map((w) => sumBs(nums(w.receipts, '入金')))))
+    - BigInt(contractCollected) - BigInt(sumBs(nums(company.unallocatedReceipts, '入金'))), '売掛金');
+  // 受託制作の預り金: 期首残高＋受託制作の作品への請求の入金（税込。期首の売掛金の回収を除く）−締めて会社に残る額（売上高の「受託制作」へ振り替える額。締めた月）
+  // −取り分の渡す（個人へ払う取り分の経費の税込。経費の計上月に未払金へ振り替える。取消は取消月に戻す。計画の手順12）。
+  // 入金と振り替えは、案件ごとに同じ案件の集合（案件の型が受託制作）で数える。実費の支払で減る分は、支払を案件に結ぶ記録が無いので引かない（未接続）
+  const depositByProject = new Map([...contractProjectIds].map((id) => [id, {receiptsYen: 0, keepYen: 0, payoutYen: 0, hasWorks: false}]));
+  for (const w of contractWorks) {
+    const entry = depositByProject.get(Number(w.work.projectId));
+    if (!entry) continue;
+    entry.receiptsYen = sumOf([entry.receiptsYen, contractReceiptsOf.get(w.work.id).deposit], '受託制作の入金');
+    entry.hasWorks = true;
+  }
+  for (const p of contractClosed) {
+    const i = idx(p.closing.month);
+    const entry = depositByProject.get(Number(p.projectId));
+    if (entry && inBs.has(i)) entry.keepYen = sumOf([entry.keepYen, p.closing.keepYen], '受託制作の振り替え');
+  }
+  // 預り金の案件に結べない取り分の渡す（案件の ID が読めない・受託制作の案件の集合に無い）は黙って落とさず、件数と額を注記に出す（その分は BS の差額に残る）
+  const payoutsUnplaced = [];
+  for (const p of contractPayouts) {
+    const entry = Number.isSafeInteger(p.projectId) ? depositByProject.get(p.projectId) : undefined;
+    if (!inBs.has(idx(p.month))) continue;
+    if (!entry) payoutsUnplaced.push(p);
+    else entry.payoutYen = sumOf([entry.payoutYen, p.inc], '取り分の渡す');
+  }
+  const contractReceiptsBs = sumOf([...depositByProject.values()].map((e) => e.receiptsYen));
+  const contractDeposit = depositShown
+    ? toSafe(BigInt(openSys(CONTRACT_DEPOSIT_KEY)) + BigInt(contractReceiptsBs) - BigInt(sumOf([...depositByProject.values()].map((e) => e.keepYen)))
+      - BigInt(sumOf([...depositByProject.values()].map((e) => e.payoutYen))), CONTRACT_DEPOSIT_LABELS.deposit) : null;
+  const contractExpensesInc = sumOf(contractExpenses.filter((e) => inBs.has(idx(e.month))).map((e) => e.inc), '受託制作の経費の税込額');
   const committeeDeposit = toSafe(BigInt(openSys('committee_deposit')) + BigInt(sumOf(com.map((w) => sumBs(nums(w.receipts, '入金'))))), '委員会の預り金');
   const committeeRows = workBalances.filter((row) => row.kind === 'committee');
   const committeeReceivable = toSafe(BigInt(openSys('committee_receivable')) - BigInt(sumOf(committeeRows.map((row) => openingOf('committee_receivable', row.workId)))) + BigInt(sumOf(committeeRows.map((row) => row.committeeReceivable ?? 0))), '委員会からの未収');
@@ -834,7 +929,8 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
     ['liability', 'committee_deposit', committeeDeposit, sysOrigin(false), '自社が請求して受け取った委員会作品の売上（委員会へ渡すまでの預り）'],
     ['equity', 'retained_earnings', retained, sysOrigin(worksUnverified.length > 0 || manualPlUnverified), `期首残高＋期首の翌月から基準月までの当期純利益（${sumBs(netIncome).toLocaleString('ja-JP')}円）`],
   ];
-  const extraLabels={expense_unready_payable:'締め日未整備分（参考の未払残高）',expense_pending_offset_assets:'相殺の反映待ち（債権の減少）',expense_prepaid:'前払金',expense_refund_receivable:'未収入金',expense_card_payable:'未払金（カード）',expense_withholding:'預り金（源泉）'};
+  if (depositShown) bsSystem.push(['liability', CONTRACT_DEPOSIT_KEY, contractDeposit, 'unverified', CONTRACT_DEPOSIT_LABELS.depositNote]);
+  const extraLabels={[CONTRACT_DEPOSIT_KEY]: CONTRACT_DEPOSIT_LABELS.deposit,expense_unready_payable:'締め日未整備分（参考の未払残高）',expense_pending_offset_assets:'相殺の反映待ち（債権の減少）',expense_prepaid:'前払金',expense_refund_receivable:'未収入金',expense_card_payable:'未払金（カード）',expense_withholding:'預り金（源泉）'};
   for(const [field,key,section] of [['unready_payable','expense_unready_payable','liability'],['pending_offset_assets','expense_pending_offset_assets','asset'],['prepaid','expense_prepaid','asset'],['refund_receivable','expense_refund_receivable','asset'],['card_payable','expense_card_payable','liability'],['withholding','expense_withholding','liability']]){
     if(input.expenseSettlement||openSys(key))bsSystem.push([section,key,openSys(key)+(settlement[field]??0),field==='unready_payable'?'unverified':sysOrigin(false),'基準月末までの事実。取消は取消日から反映']);
   }
@@ -862,21 +958,35 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
     {key: 'nonCashPl', label: '現預金を動かさない手入力の費用−収益（減価償却費など）', value: toSafe(nonCashPl)},
     {key: 'nonCashBalance', label: '現預金を動かさない手入力の残高の増減（固定資産など）', value: toSafe(nonCashBalance)},
   ];
+  // 締めて会社に残る額は預り金から振り替えるので、差額は出ない。実費・取り分の支払で預り金が減る分は額を出せない（0円で埋めない）
+  if (depositShown) hints.push({key: 'contractDepositUnconnected', label: CONTRACT_DEPOSIT_LABELS.unconnectedHint, value: null, state: 'unconnected'});
+  // 受託制作の作品の経費は PL・仕入税額から外したが、未払金と出金は残るので、その税込の額だけ差額が出る
+  if (contractExpenses.length) hints.push({key: 'contractExpenses', label: CONTRACT_DEPOSIT_LABELS.expensesHint, value: -contractExpensesInc});
   const explained = sumOf(hints.map((hint) => hint.value));
   hints.push({key: 'unexplained', label: '手がかりで説明できない残り', value: difference - explained});
   pushBs({key: 'difference', section: 'difference', label: '説明のつかない差額（資産−負債−純資産）', opening: openingGap, value: difference, origin: difference === 0 ? 'system' : 'unverified', emphasis: true, level: 0,
     note: '複式の仕訳を持たない試算のため、一致を保証しません。0でないときは下の手がかりを確かめてください'});
   const reference = [
-    {key:'expense_input_tax',label:'仮払消費税（経費・参考）',value:sumOf((input.expenses??[]).filter(e=>(!e.workId||!workById.get(e.workId)?.committee)&&e.month<=asOf).map(e=>e.tax)),origin:'system',note:'消費税の純額（仮受−仮払）に含めています。資産に重ねて加算しません'},
+    {key:'expense_input_tax',label:'仮払消費税（経費・参考）',value:sumOf((input.expenses??[]).filter(e=>(!e.workId||!workById.get(e.workId)?.committee)&&!contractExpenseOf(e)&&e.month<=asOf).map(e=>e.tax)),origin:'system',note:'消費税の純額（仮受−仮払）に含めています。資産に重ねて加算しません'},
     {key: 'mg_incoming', label: '受取MGの未消化（前受金の見込み・未確定）', value: sumOf(workBalances.map((row) => row.mgIncomingUnconsumed ?? 0)), origin: 'unverified', note: 'MGの受取の記録が無いため、BSの合計に入れていません'},
     {key: 'mg_outgoing', label: '支払MGの未回収（前払金の見込み・未確定）', value: sumOf(workBalances.map((row) => row.mgOutgoingUnrecouped ?? 0)), origin: 'unverified', note: 'MGの支払の記録が無いため、BSの合計に入れていません'},
     {key: 'investment_unpaid', label: '委員会への出資の未払込（約定額−払込額）', value: sumOf(committeeRows.map((row) => row.investmentUnpaid ?? 0)), origin: 'system', note: '約定のうちまだ払っていない額。BSの合計に入れていません'},
     {key: 'committee_unpaid_expense', label: '委員会作品の経費で未払のもの', value: sumOf(committeeRows.map((row) => row.committeeUnpaidExpense ?? 0)), origin: 'system', note: '委員会の口座で払う額。自社のBSの合計に入れていません'},
     {key: 'committee_royalty_paid', label: '委員会作品のロイヤリティの支払額（委員会の口座から）', value: sumOf(committeeRows.map((row) => row.committeeRoyaltyPaid ?? 0)), origin: 'system', note: '委員会の権利処理費の支払。自社の現預金に入れていません'},
     ...(overReceived > 0 ? [{key: 'committee_over_received', label: '委員会からの受取超過（参考・未確定）', value: overReceived, origin: 'unverified', note: '受取が自社の取得額の累計を上回る作品の超過分の合計（委員会からの未収では他の作品と相殺して見えなくなる分）。BSの合計に入れていません'}] : []),
+    ...(depositShown ? [{key: 'contract_invoice_unreceived', label: CONTRACT_DEPOSIT_LABELS.unreceived,
+      value: toSafe(BigInt(sumOf(contractWorks.map((w) => sumBs(nums(w.contractSalesInc, '受託制作の請求'))))) - BigInt(sumOf(contractWorks.map((w) => contractReceiptsOf.get(w.work.id).deposit))), CONTRACT_DEPOSIT_LABELS.unreceived),
+      origin: 'system', note: CONTRACT_DEPOSIT_LABELS.unreceivedNote}] : []),
     ...(advanceRows.length ? [{key: 'royalty_advance_unrecouped', label: 'ロイヤリティの前払金の未充当残（参考・未確定）', value: sumOf(advanceRows.map((row) => row.royaltyAdvanceUnrecouped ?? 0)), origin: 'unverified', note: '前払金−充当の累計。前払金の支払の記録が無いため、BSの合計に入れていません'}] : []),
   ].map((row) => ({...row, originLabel: ORIGIN_LABELS[row.origin]}));
     if (cash < 0) companyNotes.push(`${monthLabel(asOf)}末の現預金がマイナス（${cash.toLocaleString('ja-JP')}円）です。支払（制作費・出資・経費など）に見合う入金・借入・増資・委員会からの受取が記録されていないか、期首残高が足りません。`);
+    if (contractDeposit !== null && contractDeposit < 0) {
+      const short = [...depositByProject].filter(([, e]) => e.receiptsYen < e.keepYen + e.payoutYen)
+        .map(([id, e]) => ({code: contractProjectCode.get(id) ?? `案件${id}`, ...e})).sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+      companyNotes.push(contractDepositNegativeNote(monthLabel(asOf), contractDeposit, short));
+    }
+    if (contractCollected > 0) companyNotes.push(contractOpeningCollectedNote(contractCollected));
+    if (payoutsUnplaced.length) companyNotes.push(payoutUnplacedNote(payoutsUnplaced.length, sumOf(payoutsUnplaced.map((p) => p.inc), '取り分の渡す')));
     if (overReceived > 0) notes.push(`委員会からの受取が自社の取得額の累計を上回る作品があります（計 ${overReceived.toLocaleString('ja-JP')}円。作品別の残高の未確定の理由を確かめてください）。`);
     return {asOf, openingMonth, rows: bsRows, reference, hints, difference, cashFlows, receivable,
       totals: {asset: toSafe(totals.asset), liability: toSafe(totals.liability), equity: toSafe(totals.equity)}, netIncomeSinceOpening: netIncomeBs};
@@ -887,7 +997,7 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
   const classified = new Map();
   for (const row of input.expenses || []) {
     const w = row.workId == null ? null : perWork.get(Number(row.workId));
-    if (w?.work.committee || !(row.month >= from && row.month <= to)) continue;
+    if (w?.work.committee || contractExpenseOf(row) || !(row.month >= from && row.month <= to)) continue;
     const category = String(row.category ?? '').trim() || '（費目なし）';
     const kind = row.systemKey || (row.accountId?`account:${row.accountId}`:'unclassified');
     const key = `${kind}|${category}`;
@@ -913,10 +1023,10 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
     const i = idx(month);
     return toSafe(-BigInt(company.unallocatedDirect.values[i]) - BigInt(company.unallocatedPromotion.values[i]) - BigInt(company.unallocatedOther.values[i]) - BigInt(companyProductionExpensed.values[i])
       + [...company.manualBy.values()].reduce((total, {account, series}) => total + (INCOME_SECTIONS.has(account.section) ? series.values[i] : -series.values[i]), 0n)
-      - [...company.expenseBy?.values()??[]].reduce((total,e)=>total+e.series.values[i],0n));
+      - [...company.expenseBy?.values()??[]].reduce((total,e)=>total+e.series.values[i],0n) + (contractInPl ? contractSeries.keep.values[i] : 0n));
   });
   const monthDiffs = companyNetByMonth.map((value, k) => value - worksNetByMonth[k] - otherByMonth[k]);
-  check('会社PLの当期純利益 ＝ 作品別PLの利益の和 ＋ 作品に付かない経費・手入力（月ごと）', monthDiffs.find((value) => value !== 0) ?? 0,
+  check(contractInPl ? '会社PLの当期純利益 ＝ 作品別PLの利益の和 ＋ 作品に付かない経費・手入力 ＋ 受託制作の締めた額（月ごと）' : '会社PLの当期純利益 ＝ 作品別PLの利益の和 ＋ 作品に付かない経費・手入力（月ごと）', monthDiffs.find((value) => value !== 0) ?? 0,
     monthDiffs.every((value) => value === 0) ? `全${periodMonths.length}か月で一致` : undefined);
   check('月別の当期純利益の和 ＝ 期間計', sumOf(companyNetByMonth) - plRows.find((row) => row.key === 'netIncome').values.period);
   if (companyBs) {
@@ -927,6 +1037,8 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
   }
   check('委員会作品の自社の取得額（作品別PL）＝ 会社PLの委員会作品の自社の取得額', sumOf(workPl.filter((row) => row.kind === 'committee').map((row) => row.period.acq)) - plRows.find((row) => row.key === 'committee_share').values.period);
   if (companyBs) check('手がかりで説明できない残り（差0）', companyBs.hints.at(-1).value, undefined, 'company', 'bs');
+  if (contractInPl) check('会社PLの受託制作（期間計）＝ 締めた案件の PL の会社に残る額の和（締めた月が期間の中）',
+    plRows.find((row) => row.key === 'contract_production').values.period - contractPeriodKeep(contract, {from, to}));
 
   const headingNotes = headingNotesOverride || [
     '計上月・税抜のPL、月末の残高のBS。複式の仕訳は持たない管理会計の試算です。税務・会計上の決算書ではありません。',
@@ -937,7 +1049,20 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
   ];
   if (!fiscal.confirmed) notes.push('年度の解釈（決算月）が未確定です。帳票センターの「年度の設定」で確かめてください。');
   if (!openingMonth) companyNotes.push('期首残高の基準月が未設定のため、期首残高を0として、最初の月からの動きだけでBSを出しています（会社の設定で基準月を入れてください）。');
+  // 報酬の行（フェーズ1 #17）の月の合計を給与手当・旅費交通費に含めたこと、科目が無く載せられなかったこと（src/pl-bs/pl-bs-data.mjs）
+  if (input.compensation?.included) notes.push('給与手当・旅費交通費には、報酬の行（本人が給与明細から入れた額）の月の合計を含みます（働いた月に現預金が動いたものとして扱い、支給日の月との差の未払は出しません）。同じ額を手入力で重ねて入れないでください。');
+  if (input.compensation?.missingAccounts?.length) notes.push(`報酬の行を載せる勘定科目（${input.compensation.missingAccounts.join('・')}）がこの組織に無いか販管費の手入力の科目でないため、その額をPLに入れていません（会社の設定で初期の科目を足してください）。`);
   if (!selfPartnerId) notes.push('自社を表す取引先が未設定のため、委員会作品の自社の取り分を計算していません（会社の設定で選んでください）。');
+  if (contractRows) notes.push(CONTRACT_NOTES[cash ? 'cash' : 'accrual']);
+  // 外した受託制作の作品の売上明細（計上）・入金（入金ベース）・経費（計上）・経費の出金（入金ベース）の件数と額。税抜にできない入金・出金は
+  // pl-bs-cash-model.mjs が contractDepositUnsettled・contractExpenseUnsettled で渡す。件数と額は会社全体を見てよい人の注記（companyNotes）だけに出す
+  const inPeriod = (row) => row.month >= from && row.month <= to;
+  const exclusion = contractExclusionNotes({cash, sales: contractLines.filter(inPeriod), salesUnsettled: (input.contractDepositUnsettled || []).filter(inPeriod),
+    expenses: contractExpenses.filter(inPeriod), expensesUnsettled: (input.contractExpenseUnsettled || []).filter(inPeriod), payouts: contractPayouts.filter(inPeriod)});
+  notes.push(...exclusion.notes);
+  companyNotes.push(...exclusion.companyNotes);
+  const committeeIgnored = works.filter((w) => w.committeeIgnored).length;
+  if (committeeIgnored) notes.push(contractCommitteeNote(committeeIgnored));
   const bsUnavailableReason = bsBeforeOpening
     ? `BSの基準月（${monthLabel(asOf)}末）が期首残高の基準月（${monthLabel(openingMonth)}末）より前のため、作品別の残高と会社BSは出していません。BSの基準月を${monthLabel(openingMonth)}以後にしてください。`
     : null;
@@ -954,8 +1079,10 @@ export function buildPlBs(input = {}, {cash = false, headingNotes: headingNotesO
       ? (({receivable, ...rest}) => rest)(companyBs)
       : {asOf, openingMonth, unavailable: true, reason: bsUnavailableReason, rows: [], hints: [], reference: [], difference: null, totals: null, cashFlows: null, netIncomeSinceOpening: null},
     companyNotes, checks, expenseClassification,
+    ...(contract ? {contractProduction: contractProductionView(contract, {from, to, cash})} : {}), // 会社の受託の段。受託制作の案件が無い組織はキーごと出さない
   };
 }
+
 
 export function checksOk(checks = []) {
   return checks.every((row) => row.value === 0);

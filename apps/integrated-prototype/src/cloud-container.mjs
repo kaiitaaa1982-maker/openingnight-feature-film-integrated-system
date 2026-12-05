@@ -7,5 +7,5 @@ export class WorkbenchExtractContainer extends Container {
   sleepAfter='2m';
   enableInternet=false;
   pingEndpoint='localhost/ready';
-  async fetch(request){const url=new URL(request.url);if(!['/extract','/analytics/build'].includes(url.pathname)||request.method!=='POST')return new Response('Not found',{status:404});const expected=this.bindingEnv?.CONTAINER_SHARED_TOKEN;if(!expected||request.headers.get('x-openingnight-container-token')!==expected)return new Response('Forbidden',{status:403});return this.containerFetch(new Request(`http://localhost:8080${url.pathname}`,{method:'POST',headers:{'content-type':'application/json'},body:request.body}))}
+  async fetch(request){const url=new URL(request.url);if(!['/extract','/analytics/build','/road-use/documents'].includes(url.pathname)||request.method!=='POST')return new Response('Not found',{status:404});const expected=this.bindingEnv?.CONTAINER_SHARED_TOKEN;if(!expected||request.headers.get('x-openingnight-container-token')!==expected)return new Response('Forbidden',{status:403});return this.containerFetch(new Request(`http://localhost:8080${url.pathname}`,{method:'POST',headers:{'content-type':'application/json'},body:request.body}))}
 }

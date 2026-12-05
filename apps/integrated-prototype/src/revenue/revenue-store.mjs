@@ -14,6 +14,8 @@ import {earningTypesWithDefaultRatesStatement, projectRevenueBasesStatement, rev
 import {latestForecastVersionIds, forecastVersionView} from './yojitsu/forecast-model.mjs';
 import {activityRecordView} from './yojitsu/activity-model.mjs';
 import {effectiveMetricVersionId, metricMasterView} from './metrics/metric-master-model.mjs';
+import {readOwnCompensationAmounts} from '../accounting/compensation/compensation-store.mjs';
+import {annualCompensationTotals} from '../accounting/compensation/compensation-model.mjs';
 
 const AUDIT_INSERT = 'INSERT INTO audit_log(org_id,user_id,action,entity_type,entity_id,detail_json) VALUES(?,?,?,?,?,?)';
 const audit = (orgId, userId, entityType, entityId, detail) => ({sql: AUDIT_INSERT, params: [orgId, userId, 'append', entityType, entityId, JSON.stringify(detail)]});
@@ -63,12 +65,16 @@ export async function addTargetVersion(db, orgId, target, {createdBy}) {
   return target.previousVersionNo + 1;
 }
 
-// 1人（ownerUserId）の報酬の行（フェーズ1 #17。会計の報酬の表。月収・家賃補助・交通費の3種類。J-1 (a)）の、期間ごとの12か月の合計
-// （期間の id → 円か null）。報酬の行は登録した本人だけが読むので、呼ぶ側は読む人本人の ID だけを渡す。報酬の表がまだ無いので、どの期間も null
-// （未接続）。#17 が入ったら、ここで本人×期間の合計を1回の問い合わせで読む（期間ごと・目標ごとに読まない）。読み手は目標の読み取り関数
+// 1人（ownerUserId）の報酬の行（フェーズ1 #17。会計の報酬の表。種類は給与・時間外・家賃補助・ほかの手当・通勤費）の、
+// 期間ごとの12か月の合計（期間の id → 円か null。行の無い期間は null＝未接続）。報酬の行は登録した本人だけが読むので、呼ぶ側は読む人本人の ID だけを渡す。
+// 本人の行を1回の問い合わせで読み、期間ごとの和は会計の model（annualCompensationTotals）に任せる。読み手は目標の読み取り関数
 // （readTargets）と本人の倍率の API（行動指標の計画 段B #8。src/revenue/metrics/self-multiplier-routes.mjs）の2つで、ほかに足さない
 export async function readAnnualCompensations(db, orgId, {ownerUserId, periodIds}) {
-  return new Map(periodIds.map((id) => [Number(id), null]));
+  const ids = periodIds.map(Number);
+  if (!ids.length || ownerUserId === null || ownerUserId === undefined) return new Map(ids.map((id) => [id, null]));
+  const [rows, periods] = await Promise.all([readOwnCompensationAmounts(db, orgId, ownerUserId), listPeriods(db, orgId)]);
+  const totals = annualCompensationTotals(rows, periods.filter((p) => ids.includes(Number(p.id))));
+  return new Map(ids.map((id) => [id, totals.get(id) ?? null]));
 }
 
 // 目標の読み取り関数（FR-REV-YOJITSU-009）。有効な目標（期間×種類×範囲ごとの最新の版）を返し、history なら改めた前の版も返す。

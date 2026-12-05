@@ -33,6 +33,7 @@ import {
 import { definitionDiff, definitionSnapshot } from './pg-definition.mjs';
 import { compareReconciliation, failureCause } from '../src/data-platform/pg-export-format.mjs';
 import { PG_FINGERPRINT_TABLE } from '../src/data-platform/pg-fingerprint.mjs';
+import { RECORDED_MIGRATION_NAME } from './migration-names.mjs';
 
 // 照合（check-after.sql）の RAISE の固定の語
 export const CHECK_RAISE_WORDS = Object.freeze(['reconcile_mismatch', 'new_table_rows']);
@@ -76,7 +77,7 @@ export function normalizeFingerprint(input) {
   }
   const shapeOk = row.generator.length > 0 && row.generator.length <= 100
     && ['source_sha256', 'migrations_sha256', 'app_ddl_sha256', 'ddl_sha256'].every((c) => SHA.test(row[c]))
-    && /^\d{4}_[A-Za-z0-9_.-]+\.sql$/.test(row.last_migration)
+    && RECORDED_MIGRATION_NAME.test(row.last_migration)
     && FINGERPRINT_COLUMNS.filter((c) => c.startsWith('expected_')).every((c) => /^\d{1,9}$/.test(row[c]));
   if (!shapeOk) throw migrateError('invalid_fingerprint');
   return row;

@@ -1,8 +1,8 @@
 // 業務ひな型の画面（移行 0057。要件 docs/requirements/production/work-templates.md）。見た目は docs/design/integrated-system-visual.md。
 // フォルダ（業務の種類）の一覧 → フォルダの中のひな型 → 1通（穴を埋める・原本・版・直す）。画面内での Office の編集は作らない
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Notice} from '../../ui/Notice.jsx';
-import {BLOCK_KINDS, VARIABLE_KINDS, blocksToText, missingRequired, resolveBlocks} from './work-templates-model.mjs';
+import {BLOCK_KINDS, VARIABLE_KINDS, blocksToText, definitionToDraft, missingRequired, parseDefinitionText, resolveBlocks} from './work-templates-model.mjs';
 import './work-templates.css';
 
 const BLOCK_LABELS = {heading: '見出し', text: '本文', checklist: 'チェックリスト', fields: '項目の表', table: '表'};
@@ -103,7 +103,7 @@ function Editor({draft, setDraft, isNew, busy, onSubmit, onCancel}) {
   const move = (i, d) => { const j = i + d; if (j < 0 || j >= blocks.length) return; const next = [...blocks]; [next[i], next[j]] = [next[j], next[i]]; set({blocks: next}); };
   return <form className="wt-box" onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
     <h3>{isNew ? 'ひな型を作る' : '新しい版にする'}</h3>
-    <Field label="名前"><input required maxLength={120} value={draft.name} onChange={(e) => set({name: e.target.value})} /></Field>
+    <Field label="名前"><input autoFocus={isNew} required maxLength={120} value={draft.name} onChange={(e) => set({name: e.target.value})} /></Field>
     <Field label="何のためか"><input maxLength={500} value={draft.purpose} onChange={(e) => set({purpose: e.target.value})} /></Field>
     <Field label="使う場面"><input maxLength={500} value={draft.scene} onChange={(e) => set({scene: e.target.value})} /></Field>
     <div className="wt-row">
@@ -268,6 +268,11 @@ function FolderView({request, folder, onBack, onOpen, onChanged, setMessage}) {
   const [draft, setDraft] = useState(emptyDraft());
   const [busy, setBusy] = useState(false);
   const [withRetired, setWithRetired] = useState(false);
+  const [pasting, setPasting] = useState(false);
+  const [pasteText, setPasteText] = useState('');
+  const [pasteError, setPasteError] = useState('');
+  const pasteButton = useRef(null);
+  const closePaste = () => { setPasting(false); setPasteText(''); setPasteError(''); requestAnimationFrame(() => pasteButton.current?.focus()); };
   const load = useCallback(async () => {
     try { const out = await request(`/work-templates/folders/${folder.id}/templates${withRetired ? '?retired=1' : ''}`); setTemplates(out.templates); setRevisions(out.revisions); } catch (error) { setMessage(error.message); }
   }, [request, folder.id, folder.rev_no, withRetired, setMessage]);
@@ -275,6 +280,10 @@ function FolderView({request, folder, onBack, onOpen, onChanged, setMessage}) {
   const create = async () => {
     setBusy(true); setMessage('');
     try { const out = await post(request, `/work-templates/folders/${folder.id}/templates`, tidy(draft)); setCreating(false); setDraft(emptyDraft()); onOpen(out.id); } catch (error) { setMessage(error.message); } finally { setBusy(false); }
+  };
+  const readDefinition = (e) => {
+    e.preventDefault();
+    try { setDraft(definitionToDraft(parseDefinitionText(pasteText))); setPasting(false); setPasteText(''); setPasteError(''); setCreating(true); } catch (error) { setPasteError(error.message); }
   };
   const startRename = () => { setForm({name: folder.name, description: folder.description ?? '', retired: folder.retired, reason: ''}); setRenaming(true); };
   const saveRename = async (e) => {
@@ -287,7 +296,11 @@ function FolderView({request, folder, onBack, onOpen, onChanged, setMessage}) {
   };
   return <>
     <div className="wt-bar"><div><div className="wt-crumb"><button type="button" onClick={onBack}>業務ひな型</button></div><h2>{folder.name}{folder.retired && <> <span className="wt-tag">やめた</span></>}</h2>{folder.description && <div className="wt-sub">{folder.description}</div>}</div>
-      <div className="wt-row"><label><input type="checkbox" checked={withRetired} onChange={(e) => setWithRetired(e.target.checked)} /> やめたものも</label><button type="button" onClick={startRename} disabled={renaming}>名前などを直す</button><button className="on" type="button" onClick={() => setCreating(true)} disabled={creating || folder.retired}>ひな型を作る</button></div></div>
+      <div className="wt-row"><label><input type="checkbox" checked={withRetired} onChange={(e) => setWithRetired(e.target.checked)} /> やめたものも</label><button type="button" onClick={startRename} disabled={renaming}>名前などを直す</button><button ref={pasteButton} type="button" onClick={() => setPasting(true)} disabled={pasting || creating || folder.retired}>定義を貼る</button><button className="on" type="button" onClick={() => setCreating(true)} disabled={creating || pasting || folder.retired}>ひな型を作る</button></div></div>
+    {pasting && <form className="wt-box" onSubmit={readDefinition}><h3>定義を貼る</h3>
+      <Field label="定義（JSON）"><textarea autoFocus rows={12} spellCheck={false} aria-invalid={pasteError ? 'true' : undefined} aria-describedby={pasteError ? 'wt-paste-error' : undefined} value={pasteText} onChange={(e) => { setPasteText(e.target.value); setPasteError(''); }} /></Field>
+      {pasteError && <div id="wt-paste-error" className="wt-stop wt-msg" role="alert">{pasteError}</div>}
+      <div className="wt-row"><button className="on" type="submit" disabled={!pasteText.trim()}>読み込む</button><button type="button" onClick={closePaste}>やめる</button></div></form>}
     {renaming && <form className="wt-box" onSubmit={saveRename}><h3>フォルダを直す</h3>
       <Field label="名前"><input required maxLength={80} value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} /></Field>
       <Field label="説明（任意）"><input maxLength={300} value={form.description} onChange={(e) => setForm({...form, description: e.target.value})} /></Field>

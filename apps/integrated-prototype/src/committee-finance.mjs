@@ -24,11 +24,14 @@ export function normalizeDeductions(input,reports,partners,members,funding,previ
 }
 // A saved window is the contractual calculation grain. Monthly report rows keep
 // raw income; these allocation columns explain that window total without rerounding it.
-function allocateSigned(total,weights){
+export function allocateSigned(total,weights){
  const divisor=weights.reduce((n,w)=>n+BigInt(w),0n);if(!divisor)return weights.map((_,i)=>i===0?total:0);
- const parts=weights.map(w=>Number(BigInt(total)*BigInt(w)/divisor));
- if(parts.some(p=>!Number.isSafeInteger(p)))throw Error('経緯表の照合配賦が整数範囲外です');
- parts[0]+=total-parts.reduce((n,p)=>n+p,0);return parts;
+ // 端数を先頭へ寄せる足し算も BigInt のまま行い、最後に安全な整数か確かめて Number に戻す
+ const big=BigInt(total),parts=weights.map(w=>big*BigInt(w)/divisor);
+ if(parts.length)parts[0]+=big-parts.reduce((n,p)=>n+p,0n);
+ const out=parts.map(Number);
+ if(out.some(p=>!Number.isSafeInteger(p)))throw Error('経緯表の照合配賦が整数範囲外です');
+ return out;
 }
 export function committeeHistory(rows){
  return rows.flatMap(snapshot=>snapshot.calculation.windows.flatMap(window=>{

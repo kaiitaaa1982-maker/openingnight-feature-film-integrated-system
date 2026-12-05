@@ -1,0 +1,42 @@
+/* ロケハン香盤（ScoutSchedule.jsx・ScoutMap.jsx）。見た目の決まり: core の docs/design/integrated-system-visual.md
+   （色7つ・赤は止まっている印だけ・角丸0・影なし・§7 の表）。トークンはこの部品の中だけに置く。iPad の縦・スマホを先に考える（帯と地図は狭いと縦に積む） */
+.ls{--ink:#111111;--paper:#ffffff;--soft:#f3f1ec;--sub:#5e5850;--faint:#6b655c;--rule:#cfc8ba;--red:#b3261e;
+  --jp:"Noto Sans JP","Yu Gothic","Hiragino Sans","Meiryo",sans-serif;
+  position:relative;display:grid;gap:12px;min-width:0;color:var(--ink);font-family:var(--jp)}
+.ls *{border-radius:0;box-shadow:none}
+.ls-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.ls-head h3{margin:0;font-size:16px;font-weight:800}
+.ls-pick{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.ls-add{margin-left:auto}
+.ls button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.ls button:hover:not(:disabled),.ls button:focus-visible{background:var(--soft);color:var(--ink);border-color:var(--ink)}
+.ls button[aria-pressed="true"],.ls button.ls-main{background:var(--ink);color:var(--paper)}
+.ls button.ls-main:hover:not(:disabled),.ls button[aria-pressed="true"]:hover:not(:disabled),.ls button[aria-pressed="true"]:focus-visible{background:var(--ink);color:var(--paper)}
+.ls button[aria-pressed="true"]:focus-visible{outline:2px solid var(--sub);outline-offset:-4px}
+.ls button.ls-danger{border-color:var(--red);color:var(--red)}
+.ls button:disabled{border-color:var(--rule);background:var(--paper);color:var(--faint);cursor:default}
+.ls-empty,.ls-faint{margin:0;color:var(--faint);font-size:13px}
+.ls-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;min-width:0}
+.ls-meta label{display:grid;gap:2px;min-width:0;font-size:12px;color:var(--sub);font-weight:700}
+.ls-meta .ls-wide{grid-column:span 2}
+.ls-meta input{display:block;width:100%;min-width:0;min-height:40px;padding:0 6px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);font:inherit;font-size:14px;font-weight:400}
+.ls-meta input:focus{outline:2px solid var(--ink);outline-offset:-2px;border-color:var(--ink)}
+.ls-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;min-width:0}
+/* 時刻は帯の左の外（li の左から -84px・幅 64px）。帯を部品の左から 72px＋li の 12px に置き、時刻が部品の枠の中に収まるようにする */
+.ls-band{list-style:none;margin:0 0 0 72px;padding:0;border-left:2px solid var(--ink);min-width:0}
+.ls-band li{position:relative;display:block;margin:0 0 8px 12px;padding:6px 8px;min-width:0;overflow-wrap:anywhere;font-size:13px}
+.ls-stop{border:1px solid var(--ink);background:var(--paper)}
+.ls-road{display:block;margin-top:4px}
+.ls-stop.is-depart,.ls-stop.is-end{background:var(--soft)}
+.ls-move{border:1px dashed var(--rule);color:var(--faint)}
+.ls-time{position:absolute;left:-84px;top:6px;width:64px;text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
+.ls-tag{display:inline-block;padding:0 4px;border:1px solid var(--ink);color:var(--ink);font-size:12px;white-space:nowrap}
+.ls-tag.is-alert{border-color:var(--red);color:var(--red)}
+.ls-map{width:100%;height:clamp(240px,45vw,420px);border:1px solid var(--ink);background:var(--soft)}
+.ls-route{min-width:0;border:1px solid var(--rule);padding:8px;background:var(--paper)}
+.ls-route-list{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px}
+.ls-route-list b{display:inline-block;min-width:24px;text-align:center;background:var(--ink);color:var(--paper)}
+.ls-tools{display:flex;flex-wrap:wrap;gap:8px}
+.ls-problem{margin:0;color:var(--red);font-size:12px;font-weight:700}
+.ls .ls-hide{position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:600px){.ls-meta .ls-wide{grid-column:auto}}

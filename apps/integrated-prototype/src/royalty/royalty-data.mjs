@@ -171,13 +171,16 @@ export async function loadStatements(db, orgId, holderIds, {includeVoided = fals
   return statements;
 }
 
-// 契約の発生額（締め月・保留つき）。売上は作品の配賦済み明細、経費は作品の経費、本委員会収入は委員会の担当の読み出し口。
-export async function loadItems(db, identity, agreements, entries, manual, {toMonth, fromMonth = null}, ctx = {}) {
-  if (!agreements.length || !isMonth(toMonth)) return [];
+// 契約の発生額の材料（accrueAgreement に渡す売上・経費・本委員会収入）。売上は作品の配賦済み明細、経費は作品の経費、
+// 本委員会収入は委員会の担当の読み出し口。期間は契約の最初の条件版の月（fromMonth が後ならその月）から toMonth まで。
+// 返り値は契約ごとの材料を返す関数（agreement → {sales, expenses, committee}）。読む月が無ければ null。
+// 発生額（loadItems）と条件書の予行（royalty-deal-routes.mjs）が同じ読み方で読む。
+export async function loadAccrualSources(db, identity, agreements, {toMonth, fromMonth = null}, ctx = {}) {
+  if (!agreements.length || !isMonth(toMonth)) return null;
   const workIds = [...new Set(agreements.map((agreement) => agreement.workId))];
   const firstMonth = agreements.flatMap((agreement) => agreement.terms.map((term) => term.effectiveFrom)).sort()[0] || toMonth;
   const from = fromMonth && fromMonth > firstMonth ? fromMonth : firstMonth;
-  if (from > toMonth) return [];
+  if (from > toMonth) return null;
   const sales = await workSaleLines(db, identity.org_id, workIds, {from, to: toMonth});
   const expenses = await allIn(db, `SELECT id, work_id, accounting_month, category, description, actual_ex_tax FROM ${expenseSource()}
     WHERE org_id=? AND work_id IN (:in) AND accounting_month BETWEEN ? AND ?`, {before: [identity.org_id], ids: workIds, after: [from, toMonth], sortBy: (a, b) => a.id - b.id});
@@ -204,11 +207,18 @@ export async function loadItems(db, identity, agreements, entries, manual, {toMo
     if (!expensesByWork.has(row.work_id)) expensesByWork.set(row.work_id, []);
     expensesByWork.get(row.work_id).push({id: row.id, month: row.accounting_month, category: row.category, description: row.description, amount: row.actual_ex_tax});
   }
+  return (agreement) => ({sales: salesByWork.get(agreement.workId) || [], expenses: expensesByWork.get(agreement.workId) || [],
+    committee: committeeByWork.get(agreement.workId) || null});
+}
+
+// 契約の発生額（締め月・保留つき）。材料は loadAccrualSources。
+export async function loadItems(db, identity, agreements, entries, manual, {toMonth, fromMonth = null}, ctx = {}) {
+  const sourcesOf = await loadAccrualSources(db, identity, agreements, {toMonth, fromMonth}, ctx);
+  if (!sourcesOf) return [];
   const items = [];
   for (const agreement of agreements) {
     const accruals = accrueAgreement({
-      agreement, toMonth, fromMonth, sales: salesByWork.get(agreement.workId) || [], expenses: expensesByWork.get(agreement.workId) || [],
-      committee: committeeByWork.get(agreement.workId) || null, manual: manual.filter((row) => row.agreementId === agreement.id),
+      agreement, toMonth, fromMonth, ...sourcesOf(agreement), manual: manual.filter((row) => row.agreementId === agreement.id),
     });
     items.push(...resolveItems({agreement, accruals, entries: entries.filter((entry) => entry.holderId === agreement.holderId)}));
   }

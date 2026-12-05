@@ -162,3 +162,9 @@
 .iw-multi{margin-top:12px}
 .iw-results tr[aria-current] td{background:var(--accent-soft)}
 .iw-total-row th,.iw-total-row td{font-weight:700}
+
+/* 流通区分の読み替え（列の値ごとの区分） */
+.iw-lookup { margin-top: 8px; border-collapse: collapse; font-size: 13px; }
+.iw-lookup th, .iw-lookup td { padding: 4px 8px; border-bottom: 1px solid var(--rule, #cfc8ba); text-align: left; }
+.iw-lookup thead th { font-weight: 600; color: var(--sub, #5e5850); }
+.iw-lookup tbody tr:last-child th, .iw-lookup tbody tr:last-child td { border-bottom: 0; }

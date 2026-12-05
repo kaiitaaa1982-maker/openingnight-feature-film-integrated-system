@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // staging 専用。空の移行済み DB で既存の売上デモを記録し、同じ記録から D1・PostgreSQL の SQL を作る。
 // 外部へ接続しない。data/staging-seed/ は生成物で git に入れない。代表の在籍は別に入れる（runbook 13）。
-import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { LocalDatabase } from '../src/db.mjs';
@@ -9,6 +9,7 @@ import { recordingDatabase, businessBatches, recordLines, databaseFingerprint } 
 import { seedSalesDemo, SALES_DEMO } from './seed-sales-demo.mjs';
 import { recordToSql, sqlValue } from './seed-record-to-sql.mjs';
 import { convertMigrations, MIGRATIONS_DIR, pgType } from './pg-ddl.mjs';
+import { listMigrationFiles } from './migration-names.mjs';
 import { rewriteLite, lexSql, insertTarget, jsonInsertItems } from '../src/data-platform/pg-db.mjs';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
@@ -19,7 +20,7 @@ const guard = condition => `INSERT INTO transaction_guards(value) SELECT 0 WHERE
 export async function stagingRecord() {
   const db = new LocalDatabase(':memory:', { init: false });
   try {
-    for (const name of readdirSync(MIGRATIONS_DIR).filter(x => /^\d{4}_.*\.sql$/.test(x)).sort()) db.raw.exec(readFileSync(resolve(MIGRATIONS_DIR, name), 'utf8'));
+    for (const name of listMigrationFiles(MIGRATIONS_DIR)) db.raw.exec(readFileSync(resolve(MIGRATIONS_DIR, name), 'utf8'));
     const fingerprint = await databaseFingerprint(db);
     const recorder = recordingDatabase(db);
     recorder.step = 'sales';

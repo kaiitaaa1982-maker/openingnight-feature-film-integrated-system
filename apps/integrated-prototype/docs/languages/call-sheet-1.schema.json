@@ -1,0 +1,749 @@
+{
+  "$id": "call-sheet/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "note": {
+      "description": "この JSON についての覚え書き。取り込みでは使わない",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "work": {
+      "type": "object",
+      "properties": {
+        "projectCode": {
+          "type": "string",
+          "minLength": 1,
+          "description": "案件のコード。統合システムの案件と同じコードにする（無ければ取り込みが作る）。例 DEMO-CS"
+        },
+        "projectTitle": {
+          "type": "string",
+          "minLength": 1,
+          "description": "案件の名前"
+        },
+        "workCode": {
+          "type": "string",
+          "minLength": 1,
+          "description": "作品のコード。案件の中で一意。例 DEMO-CS-1"
+        },
+        "workTitle": {
+          "type": "string",
+          "minLength": 1,
+          "description": "作品の名前"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "description": "撮影の班の名前（例 本隊）。同じ日付でも班が違えば別の撮影日になる"
+        }
+      },
+      "required": [
+        "projectCode",
+        "projectTitle",
+        "workCode",
+        "workTitle",
+        "unit"
+      ],
+      "additionalProperties": false,
+      "description": "どの案件・作品・班の日々スケか"
+    },
+    "characters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "description": "役の識別子。英小文字・数字・_ で短く（例 aoi）。cast・who・groups はこの key で役を指す。ほかの役と重ねない"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "役名（例 葵）。いまある役と同じ名前なら、取り込みはいまの役に寄せる"
+          },
+          "short": {
+            "description": "香盤に出す短い呼び名。無ければ null",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actor": {
+            "description": "演じる人の名前。日々スケに書いてなければ null（推測で埋めない）",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "group": {
+            "description": "属するグループの名前（例 架空バンド）。役の備考に入る。@グループで呼ぶには groups にも書く",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "description": "役の備考",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "extra": {
+            "description": "エキストラなら true。取り込みでは使わない印",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "役1人"
+      },
+      "description": "この日々スケに出る役。cast・who が指す役は全部ここに書く"
+    },
+    "groups": {
+      "description": "グループ名ごとの役の key の並び（例 {\"架空バンド\": [\"kaede\", \"sora\"]}）。cast・who で「@架空バンド」と書ける",
+      "anyOf": [
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "locations": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "description": "ロケ地の識別子（例 park）。calls の place とシーンの行の loc はこの key で指す。ほかのロケ地と重ねない"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "ロケ地の名前。作品の中で一意。いまあるロケ地と同じ名前なら、取り込みはいまのロケ地に寄せる"
+          },
+          "address": {
+            "description": "住所",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "green_room": {
+            "description": "控え室・支度場所",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parking": {
+            "description": "駐車場の案内。いまの取り込みは新しいロケ地にこの欄を入れない（入れるなら香盤で人が入れる）",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "description": "ロケ地の備考（例 集合場所）",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "ロケ地1つ"
+      },
+      "description": "ロケ地。1つ以上。シーンの行に loc が無ければ、最初のロケ地がシーンのロケ地の既定になる"
+    },
+    "sheets": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\.pdf$",
+            "title": ".pdf で終わるファイル名",
+            "description": "原本の PDF のファイル名（.pdf で終える）。ほかの枚と重ねない"
+          },
+          "originPath": {
+            "description": "原本の元の置き場（例 current/ORG/…/day1.pdf）",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stamp": {
+            "type": "string",
+            "minLength": 1,
+            "description": "版の印（例 仮・決）。同じ日付に同じ印の枚を2つ書かない"
+          },
+          "state": {
+            "description": "原本の状態のメモ（例 review・fixed）。取り込みでは使わない",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+            "title": "暦に実在する YYYY-MM-DD（例 \"2026-11-02\"）",
+            "examples": [
+              "2026-11-02"
+            ],
+            "description": "撮影日 YYYY-MM-DD（暦に実在する日）"
+          },
+          "weekday": {
+            "type": "string",
+            "enum": [
+              "日",
+              "月",
+              "火",
+              "水",
+              "木",
+              "金",
+              "土"
+            ],
+            "description": "曜日を1字で。date の曜日と合わせる"
+          },
+          "weather": {
+            "description": "天候",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sunrise": {
+            "description": "日の出 HH:MM。日の入りとそろえて書く（片方だけにしない）",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "title": "時刻 HH:MM（00:00〜23:59。例 \"09:00\"）",
+                "examples": [
+                  "09:00",
+                  "17:30"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sunset": {
+            "description": "日の入り HH:MM",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "title": "時刻 HH:MM（00:00〜23:59。例 \"09:00\"）",
+                "examples": [
+                  "09:00",
+                  "17:30"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "crew": {
+            "type": "string",
+            "minLength": 1,
+            "description": "この枚の班の表示（例 本隊・先発）"
+          },
+          "departure": {
+            "description": "出発の案内（例 6:30 架空駅前発）",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "description": "連絡事項を1つずつ文字で",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "s": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "description": "この行で撮る S#（シーン番号）を文字で並べる（例 [\"2\", \"3\"]）。数ではなく文字"
+                    },
+                    "dn": {
+                      "description": "昼夜。D・N・DN のどれか（シーンの表が受ける値）。紙面の「作りD」は D にして dnLabel に「作りD」、「E?」など D・N・DN に当てられない書き方は null にして dnLabel に紙面のまま書く",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "D",
+                            "N",
+                            "DN"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "dnLabel": {
+                      "description": "昼夜の補足。紙面の昼夜の書き方のまま（例 作りD・E?）",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "pages": {
+                      "description": "頁数（例 1.5）。数で書く。複数の S# の行は合計を書く。分からなければ null",
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "head": {
+                      "description": "柱（場所の見出し。例 ステージ/客席）",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "loc": {
+                      "description": "このシーンを撮るロケ地。locations の key（例 park）。日々スケで撮る場所が分かるときだけ書く。分からなければ書かないか null（取り込みはいまのロケ地か最初のロケ地のままにする。柱の文字から推し量らない）。ロケ地が変わると、撮影の切り替えの確かめが移動の時間を見る",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "continuous": {
+                      "description": "前のシーンから続く流れで撮るなら true（シーン替えの時間を取らない）。日々スケに「連続」「つながり」などと書いてあるときだけ書く。分からなければ書かないか null",
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "prep": {
+                      "description": "このシーンの前に準備（衣装替え・メイク直しなど）が要る役。characters の key か「@グループ名」で、この行の cast に出る役だけ。日々スケに書いてあるときだけ書く。衣装が変わるだけなら書かなくてよい（衣装の違いは取り込みのあとで香盤が見る）",
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "synopsis": {
+                      "description": "内容の要約",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "start": {
+                      "description": "始まりの時刻 HH:MM（24時間・2桁。例 09:00）。書いてなければ書かない",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                          "title": "時刻 HH:MM（00:00〜23:59。例 \"09:00\"）",
+                          "examples": [
+                            "09:00",
+                            "17:30"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "end": {
+                      "description": "終わりの時刻 HH:MM。始まりより後にする",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                          "title": "時刻 HH:MM（00:00〜23:59。例 \"09:00\"）",
+                          "examples": [
+                            "09:00",
+                            "17:30"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cast": {
+                      "description": "出る役。characters の key か「@グループ名」",
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "team": {
+                      "description": "撮る班がこの日の班と違うとき（例 ドローン班）",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "description": "行の備考（例 追加S#5）",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "slot": {
+                      "description": "シーンの行では書かない（書くなら null）",
+                      "type": "null"
+                    },
+                    "again": {
+                      "description": "シーンの行では書かない（書くなら null）",
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "s"
+                  ],
+                  "additionalProperties": false,
+                  "description": "シーンの行（撮影する S#）。s を書く"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "slot": {
+                      "type": "string",
+                      "enum": [
+                        "move",
+                        "meal",
+                        "wrap",
+                        "prep",
+                        "other"
+                      ],
+                      "description": "帯の種類。move＝移動、meal＝食事・休憩、wrap＝片付け、prep＝準備、other＝そのほか"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "帯の名前（例 昼食休憩）"
+                    },
+                    "start": {
+                      "description": "始まりの時刻 HH:MM",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                          "title": "時刻 HH:MM（00:00〜23:59。例 \"09:00\"）",
+                          "examples": [
+                            "09:00",
+                            "17:30"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "end": {
+                      "description": "終わりの時刻 HH:MM。始まりより後にする",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                          "title": "時刻 HH:MM（00:00〜23:59。例 \"09:00\"）",
+                          "examples": [
+                            "09:00",
+                            "17:30"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "s": {
+                      "description": "帯の行では書かない（書くなら null）",
+                      "type": "null"
+                    },
+                    "again": {
+                      "description": "帯の行では書かない（書くなら null）",
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "slot",
+                    "label"
+                  ],
+                  "additionalProperties": false,
+                  "description": "帯の行（移動・食事・準備など、シーンでない時間）。slot と label を書く"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "s": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "description": "この行で撮る S#（シーン番号）を文字で並べる（例 [\"2\", \"3\"]）。数ではなく文字"
+                    },
+                    "again": {
+                      "type": "boolean",
+                      "const": true,
+                      "description": "同じ日に同じ S# を2回目に撮る行の印。いつも true"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "2回目の帯の名前（例 S#1 再会の入れ込み（本隊））"
+                    },
+                    "start": {
+                      "description": "始まりの時刻 HH:MM",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                          "title": "時刻 HH:MM（00:00〜23:59。例 \"09:00\"）",
+                          "examples": [
+                            "09:00",
+                            "17:30"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "end": {
+                      "description": "終わりの時刻 HH:MM。始まりより後にする",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                          "title": "時刻 HH:MM（00:00〜23:59。例 \"09:00\"）",
+                          "examples": [
+                            "09:00",
+                            "17:30"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cast": {
+                      "description": "2回目に出る役。characters の key か「@グループ名」",
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "team": {
+                      "description": "撮る班（例 本隊）",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "slot": {
+                      "description": "2回目の行では書かない（書くなら null）",
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "s",
+                    "again",
+                    "label"
+                  ],
+                  "additionalProperties": false,
+                  "description": "2回目の行（その日にすでに出た S# をもう一度撮る）。again: true と s と label を書く"
+                }
+              ]
+            },
+            "description": "上から順の行。1行は シーンの行・帯の行・2回目の行 のどれか1つ"
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "who": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "入る役。characters の key か「@グループ名」を1つ以上"
+                },
+                "label": {
+                  "description": "呼び名（例 架空バンド全員）",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "time": {
+                  "description": "入りの時刻 HH:MM。書いてなければ null（「開場から」などは note に書く）",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                      "title": "時刻 HH:MM（00:00〜23:59。例 \"09:00\"）",
+                      "examples": [
+                        "09:00",
+                        "17:30"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "ready": {
+                  "description": "支度を済ませて入るなら true",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "place": {
+                  "description": "入る場所。locations の key",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "placeNote": {
+                  "description": "場所の補足（例 支度テント）",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "note": {
+                  "description": "入りの備考",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "who"
+              ],
+              "additionalProperties": false,
+              "description": "入り時間1件"
+            },
+            "description": "入り時間。無ければ []"
+          }
+        },
+        "required": [
+          "file",
+          "stamp",
+          "date",
+          "weekday",
+          "crew",
+          "rows",
+          "calls"
+        ],
+        "additionalProperties": false,
+        "description": "日々スケ1枚（PDF 1つ）"
+      },
+      "description": "日々スケの枚。古い版から順に並べる（同じ日の仮のあとに決）"
+    }
+  },
+  "required": [
+    "work",
+    "characters",
+    "locations",
+    "sheets"
+  ],
+  "additionalProperties": false,
+  "description": "台本の無い作品の日々スケ（撮影スケジュール）を表に起こした JSON。PDF 1枚が sheets の1つ"
+}

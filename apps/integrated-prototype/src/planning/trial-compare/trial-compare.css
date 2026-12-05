@@ -1,0 +1,33 @@
+/* 作品ごとのシナリオの比較。色・形・書体は core の docs/design/integrated-system-visual.md（黒・白・灰＋赤1色、角丸0・影なし） */
+.tc{--ink:#111111;--paper:#ffffff;--soft:#f3f1ec;--sub:#5e5850;--faint:#6b655c;--rule:#cfc8ba;--red:#b3261e;
+  display:grid;gap:14px;color:var(--ink);font-family:var(--jp)}
+.tc :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tc p{margin:0}
+.tc-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;padding-bottom:12px;border-bottom:2px solid var(--ink)}
+.tc-field{display:grid;gap:4px;font-size:12px;color:var(--sub);margin:0}
+.tc-field select,.tc-field input{min-height:36px;padding:4px 8px;border:1px solid var(--ink);border-radius:0;background:var(--paper);color:var(--ink);font:inherit;font-size:14px}
+.tc-field select{max-width:min(520px,100%)}
+.tc-field input{width:7em;text-align:right;font-variant-numeric:tabular-nums}
+.tc-inline{display:flex;gap:6px}
+.tc-ghost,.tc-primary{min-height:36px;padding:0 14px;border:1px solid var(--ink);border-radius:0;font:inherit;font-size:14px;cursor:pointer}
+.tc-ghost{background:var(--paper);color:var(--ink)}
+.tc-primary{margin-left:auto;background:var(--ink);color:var(--paper);font-weight:700}
+.tc-primary:disabled{opacity:.7;cursor:progress}
+.tc-message{font-size:13px;padding:6px 10px;border:1px solid var(--ink)}
+.tc-message.tc-error{border-color:var(--red);color:var(--red)}
+.tc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.tc-chip{padding:2px 8px;border:1px solid var(--rule);font-size:12px;color:var(--sub)}
+.tc-notes{margin:0;padding-left:1.2em;font-size:12px;color:var(--sub);display:grid;gap:2px}
+.tc-table-wrap{overflow-x:auto;border:1px solid var(--ink)}
+.tc-table{width:100%;border-collapse:collapse;font-size:13px}
+.tc-table th,.tc-table td{padding:6px 10px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.tc-table thead th{background:var(--soft);border-bottom:1px solid var(--ink);text-align:right;font-weight:700}
+.tc-table thead th:first-child,.tc-table tbody th{text-align:left}
+.tc-table td{text-align:right;font-variant-numeric:tabular-nums}
+.tc-table tr.tc-head th,.tc-table tr.tc-head td{font-weight:700}
+.tc-table tr.tc-sub th{padding-left:24px;font-weight:400;color:var(--sub)}
+.tc-table tr.tc-sub td{color:var(--sub)}
+.tc-table td.tc-stop{color:var(--red);font-weight:700}
+.tc-empty{color:var(--sub)}
+.tc .is-stale{opacity:.6}
+@media (max-width:640px){.tc-primary{margin-left:0}}

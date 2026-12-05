@@ -1,6 +1,7 @@
 // 営業基幹「取引先別の配信・販売リスト」。設計: docs/platform/team-development/eigyo-sales-sheet-design.md §3。
 // タブ: 取引先別リスト（取引先 → リスト → 明細・版の履歴・新しい版・共通テンプレートの取込）／作品×取引先（重なり）／確認（終了間近・再契約の空白・
-// 契約中の取引先が無い流通・期間外の売上）／追加の列（管理者が定義）。状態は基準日から計算する（保存しない）。条件は URL（pl*）に残す。
+// 契約中の取引先が無い流通・期間外の売上）／取引先とサービス（取引先 → サービス → 流通ID → 販売方式 → 並び順。PartnerServicesTab.jsx）／
+// 追加の列（管理者が定義）。状態は基準日から計算する（保存しない）。条件は URL（pl*）に残す。
 import React, {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {useShell} from '../shell/context.mjs';
 import {DataGrid} from '../ui/DataGrid.jsx';
@@ -16,6 +17,7 @@ import {
   tableFromPartnerListSheets, failedPartnerListRows, todayJst,
 } from './partner-list-model.mjs';
 import {BroadcastTermsEditor} from '../broadcast/BroadcastTerms.jsx';
+import {PartnerServicesTab} from './PartnerServicesTab.jsx';
 import '../reports/reports.css';
 import './sales-ops.css';
 import './release-windows.css';
@@ -790,10 +792,12 @@ export function PartnerListsPage({request: requestProp}) {
           {id: 'lists', label: '取引先別リスト', badge: meta.lists.length},
           {id: 'matrix', label: '作品×取引先'},
           {id: 'checks', label: '確認'},
+          {id: 'services', label: '取引先とサービス'},
           {id: 'fields', label: '追加の列', badge: meta.fields.filter((f) => f.active).length || undefined},
         ]}>
           {(active) => (active === 'matrix' ? <MatrixTab request={request} meta={meta} asOf={asOf} soonDays={soonDays} />
             : active === 'checks' ? <ChecksTab request={request} asOf={asOf} />
+              : active === 'services' ? <PartnerServicesTab request={request} />
               : active === 'fields' ? <FieldsTab request={request} meta={meta} onChanged={reload} />
                 : <ListsTab request={request} meta={meta} asOf={asOf} soonDays={soonDays} onChanged={reload} />)}
         </Tabs>

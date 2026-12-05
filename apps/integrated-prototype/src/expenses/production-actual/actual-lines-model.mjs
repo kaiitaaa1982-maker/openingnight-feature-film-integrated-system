@@ -6,6 +6,7 @@
 import {BUDGET_CATEGORIES, CATEGORY_CODES} from '../../planning/budget/budget-model.mjs';
 import {isCalendarDate} from '../production-cost/production-cost-model.mjs';
 import {sumYen, taxSplitMatches} from './money-actual.mjs';
+import {unknownFieldErrors} from '../../core/request-fields.mjs';
 
 // 1回で足せる行の数と、1回で確かめられる行の数（D1 の1回の batch の文の数 500 に収まる大きさ）
 export const MAX_LINES_PER_POST = 50;
@@ -85,11 +86,15 @@ function aiReadOf(errors, raw, line) {
   return value;
 }
 
+// 1行の本文で受け付ける欄（行の値の欄と、入れ方・読みの記録・取り込みの鍵）。ほかの欄は誤りにする
+const LINE_INPUT_FIELDS = Object.freeze([...LINE_FIELDS, 'entryMethod', 'aiRead', 'entryKey']);
+
 // 実費の行1つの入力（FR-EXP-PCOST-033・015・045。取り込みの鍵は要件の要確認14）。返り値の value は store が書く形（aiReadJson は保存する JSON の文字）
 export function normalizeActualLineInput(raw) {
   const errors = [];
   const src = isObject(raw) ? raw : {};
   if (!isObject(raw)) errors.push({field: 'line', message: '行はオブジェクトで送ってください'});
+  errors.push(...unknownFieldErrors(src, LINE_INPUT_FIELDS));
   const spentOn = src.spentOn ?? null;
   if (!isCalendarDate(spentOn)) errors.push({field: 'spentOn', message: '日付を YYYY-MM-DD で入れてください'});
   const categoryCode = CATEGORY_CODES.includes(src.categoryCode) ? src.categoryCode : null;
@@ -134,7 +139,7 @@ export function normalizeActualLinesBatch(raw) {
     return {ok: false, values: [], errors: [{line: null, field: 'lines', message: `行は1〜${MAX_LINES_PER_POST}行の配列で送ってください`}]};
   }
   const values = [];
-  const errors = [];
+  const errors = unknownFieldErrors(raw, ['lines']).map((error) => ({line: null, ...error}));
   for (const [index, item] of list.entries()) {
     const n = normalizeActualLineInput(item);
     values.push(n.value);
@@ -153,6 +158,7 @@ export function normalizeActualLinesBatch(raw) {
 export function normalizeVoidInput(raw) {
   const errors = [];
   const src = isObject(raw) ? raw : {};
+  errors.push(...unknownFieldErrors(src, ['reason', 'replacement']));
   const reason = text(errors, 'reason', src.reason, {max: 1000, label: '取消の理由', required: true});
   let replacement = null;
   if (src.replacement !== undefined && src.replacement !== null) {
@@ -169,6 +175,8 @@ export function normalizeCheckInput(raw) {
   if (!Array.isArray(list) || list.length < 1 || list.length > MAX_CHECK_IDS || list.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
     return {ok: false, value: null, errors: [{field: 'lineIds', message: `確かめる行の番号を1〜${MAX_CHECK_IDS}件の配列で送ってください`}]};
   }
+  const extra = unknownFieldErrors(raw, ['lineIds']);
+  if (extra.length) return {ok: false, value: null, errors: extra};
   return {ok: true, value: {lineIds: [...new Set(list)]}, errors: []};
 }
 

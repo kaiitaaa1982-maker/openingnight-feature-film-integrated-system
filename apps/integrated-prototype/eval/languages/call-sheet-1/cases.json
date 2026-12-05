@@ -1,0 +1,1841 @@
+{
+ "language": "call-sheet/1",
+ "note": "評価セット。作品・役・俳優・ロケ地・住所はすべて架空（実在の人名・会社名・地名の番地を使わない）。answer が正解、paper は紙面の付け足し（紙面にだけある行）、forbidden は答えに写してはいけない文字",
+ "cases": [
+  {
+   "id": "01",
+   "title": "1枚だけの基本の形（シーン2行・食事の帯・入り2件）",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV01",
+     "projectTitle": "架空の評価用企画01（架空）",
+     "workCode": "DEMO-EV01-1",
+     "workTitle": "並木の朝（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "hana",
+      "name": "花",
+      "short": "花",
+      "actor": "架空 一花"
+     },
+     {
+      "key": "ren",
+      "name": "蓮",
+      "short": "蓮",
+      "actor": "架空 二郎"
+     }
+    ],
+    "locations": [
+     {
+      "key": "hill",
+      "name": "架空坂"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev01-day1.pdf",
+      "stamp": "仮",
+      "date": "2026-12-01",
+      "weekday": "火",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "1"
+        ],
+        "dn": "D",
+        "pages": 1,
+        "head": "坂道",
+        "synopsis": "花が坂を上る",
+        "cast": [
+         "hana"
+        ],
+        "start": "09:00",
+        "end": "10:00"
+       },
+       {
+        "slot": "meal",
+        "label": "昼食休憩",
+        "start": "12:00",
+        "end": "13:00"
+       },
+       {
+        "s": [
+         "2"
+        ],
+        "dn": "D",
+        "pages": 1.5,
+        "head": "坂の上",
+        "synopsis": "二人が出会う",
+        "cast": [
+         "hana",
+         "ren"
+        ],
+        "start": "13:30",
+        "end": "15:00"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "hana"
+        ],
+        "time": "08:00",
+        "place": "hill"
+       },
+       {
+        "who": [
+         "ren"
+        ],
+        "time": "12:30",
+        "place": "hill"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "02",
+   "title": "複数日（3日分を古い順に）",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV02",
+     "projectTitle": "架空の評価用企画02（架空）",
+     "workCode": "DEMO-EV02-1",
+     "workTitle": "港の灯り（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "umi",
+      "name": "海",
+      "short": "海",
+      "actor": "架空 三花"
+     },
+     {
+      "key": "sora",
+      "name": "空",
+      "short": "空",
+      "actor": "架空 四郎"
+     }
+    ],
+    "locations": [
+     {
+      "key": "port",
+      "name": "架空港"
+     },
+     {
+      "key": "cafe",
+      "name": "架空喫茶"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev02-d1.pdf",
+      "stamp": "仮",
+      "date": "2026-12-02",
+      "weekday": "水",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "1"
+        ],
+        "dn": null,
+        "dnLabel": "M",
+        "pages": 1,
+        "head": "港",
+        "synopsis": "朝の港",
+        "cast": [
+         "umi"
+        ],
+        "start": "08:00",
+        "end": "09:30"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "umi"
+        ],
+        "time": "07:00",
+        "place": "port"
+       }
+      ]
+     },
+     {
+      "file": "ev02-d2.pdf",
+      "stamp": "仮",
+      "date": "2026-12-03",
+      "weekday": "木",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "2"
+        ],
+        "dn": "D",
+        "pages": 0.5,
+        "head": "喫茶店",
+        "synopsis": "待ち合わせ",
+        "cast": [
+         "umi",
+         "sora"
+        ],
+        "start": "10:00",
+        "end": "11:00"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "umi",
+         "sora"
+        ],
+        "time": "09:00",
+        "place": "cafe"
+       }
+      ]
+     },
+     {
+      "file": "ev02-d3.pdf",
+      "stamp": "仮",
+      "date": "2026-12-05",
+      "weekday": "土",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "3"
+        ],
+        "dn": null,
+        "dnLabel": "E",
+        "pages": 2,
+        "head": "港",
+        "synopsis": "別れ",
+        "cast": [
+         "sora"
+        ],
+        "start": "17:00",
+        "end": "18:30"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "sora"
+        ],
+        "time": "16:00",
+        "place": "port"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "03",
+   "title": "同じ日の仮と決（決で時刻が変わる）",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV03",
+     "projectTitle": "架空の評価用企画03（架空）",
+     "workCode": "DEMO-EV03-1",
+     "workTitle": "雨の駅（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "aki",
+      "name": "秋",
+      "short": "秋",
+      "actor": "架空 五子"
+     }
+    ],
+    "locations": [
+     {
+      "key": "st",
+      "name": "架空駅"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev03-kari.pdf",
+      "stamp": "仮",
+      "date": "2026-12-07",
+      "weekday": "月",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "5"
+        ],
+        "dn": "D",
+        "pages": 1,
+        "head": "ホーム",
+        "synopsis": "電車を待つ",
+        "cast": [
+         "aki"
+        ],
+        "start": "10:00",
+        "end": "11:00"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "aki"
+        ],
+        "time": "09:00",
+        "place": "st"
+       }
+      ]
+     },
+     {
+      "file": "ev03-ketsu.pdf",
+      "stamp": "決",
+      "date": "2026-12-07",
+      "weekday": "月",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "5"
+        ],
+        "dn": "D",
+        "pages": 1,
+        "head": "ホーム",
+        "synopsis": "電車を待つ",
+        "cast": [
+         "aki"
+        ],
+        "start": "10:30",
+        "end": "11:30"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "aki"
+        ],
+        "time": "09:30",
+        "place": "st"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "04",
+   "title": "帯が多い（移動・食事・準備・撤収・その他）",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV04",
+     "projectTitle": "架空の評価用企画04（架空）",
+     "workCode": "DEMO-EV04-1",
+     "workTitle": "山の分校（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "mio",
+      "name": "美緒",
+      "short": "美緒",
+      "actor": "架空 六美"
+     }
+    ],
+    "locations": [
+     {
+      "key": "school",
+      "name": "架空分校"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev04.pdf",
+      "stamp": "決",
+      "date": "2026-12-08",
+      "weekday": "火",
+      "crew": "本隊",
+      "rows": [
+       {
+        "slot": "prep",
+        "label": "機材準備",
+        "start": "07:00",
+        "end": "08:00"
+       },
+       {
+        "s": [
+         "1"
+        ],
+        "dn": "D",
+        "pages": 1,
+        "head": "教室",
+        "synopsis": "授業",
+        "cast": [
+         "mio"
+        ],
+        "start": "08:00",
+        "end": "09:00"
+       },
+       {
+        "slot": "move",
+        "label": "校庭へ移動",
+        "start": "09:00",
+        "end": "09:20"
+       },
+       {
+        "s": [
+         "2"
+        ],
+        "dn": "D",
+        "pages": 1,
+        "head": "校庭",
+        "synopsis": "運動会の練習",
+        "cast": [
+         "mio"
+        ],
+        "start": "09:20",
+        "end": "10:30"
+       },
+       {
+        "slot": "meal",
+        "label": "昼食",
+        "start": "12:00",
+        "end": "13:00"
+       },
+       {
+        "slot": "other",
+        "label": "記念撮影",
+        "start": "13:00",
+        "end": "13:15"
+       },
+       {
+        "slot": "wrap",
+        "label": "撤収",
+        "start": "16:00",
+        "end": "17:00"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "mio"
+        ],
+        "time": "07:30",
+        "place": "school"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "05",
+   "title": "同じ S# の2回目（again の行）",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV05",
+     "projectTitle": "架空の評価用企画05（架空）",
+     "workCode": "DEMO-EV05-1",
+     "workTitle": "川辺の約束（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "kai",
+      "name": "櫂",
+      "short": "櫂",
+      "actor": "架空 七男"
+     },
+     {
+      "key": "rin",
+      "name": "凛",
+      "short": "凛",
+      "actor": "架空 八子"
+     }
+    ],
+    "locations": [
+     {
+      "key": "river",
+      "name": "架空川原"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev05.pdf",
+      "stamp": "仮",
+      "date": "2026-12-09",
+      "weekday": "水",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "3"
+        ],
+        "dn": "D",
+        "pages": 1,
+        "head": "川原",
+        "synopsis": "約束をする",
+        "cast": [
+         "kai",
+         "rin"
+        ],
+        "start": "09:00",
+        "end": "10:00"
+       },
+       {
+        "s": [
+         "4"
+        ],
+        "dn": "D",
+        "pages": 0.5,
+        "head": "橋",
+        "synopsis": "走る櫂",
+        "cast": [
+         "kai"
+        ],
+        "start": "10:30",
+        "end": "11:30"
+       },
+       {
+        "s": [
+         "3"
+        ],
+        "again": true,
+        "label": "S#3 引きの画",
+        "start": "14:00",
+        "end": "14:30",
+        "cast": [
+         "rin"
+        ],
+        "team": "本隊"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "kai",
+         "rin"
+        ],
+        "time": "08:00",
+        "place": "river"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "06",
+   "title": "グループ（@）での出演と入り",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV06",
+     "projectTitle": "架空の評価用企画06（架空）",
+     "workCode": "DEMO-EV06-1",
+     "workTitle": "屋上の楽団（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "yu",
+      "name": "悠",
+      "short": "悠",
+      "actor": "架空 九郎"
+     },
+     {
+      "key": "g1",
+      "name": "鼓",
+      "short": "鼓",
+      "actor": "架空 十子",
+      "group": "架空楽団"
+     },
+     {
+      "key": "g2",
+      "name": "笛",
+      "short": "笛",
+      "actor": "架空 十一男",
+      "group": "架空楽団"
+     }
+    ],
+    "groups": {
+     "架空楽団": [
+      "g1",
+      "g2"
+     ]
+    },
+    "locations": [
+     {
+      "key": "roof",
+      "name": "架空ビル屋上",
+      "green_room": "屋内の控え室"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev06.pdf",
+      "stamp": "決",
+      "date": "2026-12-10",
+      "weekday": "木",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "7"
+        ],
+        "dn": "D",
+        "pages": 2,
+        "head": "屋上",
+        "synopsis": "演奏が始まる",
+        "cast": [
+         "yu",
+         "@架空楽団"
+        ],
+        "start": "11:00",
+        "end": "12:00"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "@架空楽団"
+        ],
+        "time": "09:30",
+        "place": "roof",
+        "label": "架空楽団全員"
+       },
+       {
+        "who": [
+         "yu"
+        ],
+        "time": "10:00",
+        "place": "roof"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "07",
+   "title": "時刻の無い入り（time は null、事情は note）",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV07",
+     "projectTitle": "架空の評価用企画07（架空）",
+     "workCode": "DEMO-EV07-1",
+     "workTitle": "夜市（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "nao",
+      "name": "奈緒",
+      "short": "奈緒",
+      "actor": "架空 十二美"
+     },
+     {
+      "key": "crowd",
+      "name": "通行人（EX）",
+      "short": "通行人",
+      "actor": null,
+      "extra": true
+     }
+    ],
+    "locations": [
+     {
+      "key": "market",
+      "name": "架空夜市"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev07.pdf",
+      "stamp": "仮",
+      "date": "2026-12-11",
+      "weekday": "金",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "9"
+        ],
+        "dn": "N",
+        "pages": 1,
+        "head": "夜市",
+        "synopsis": "人混みを歩く",
+        "cast": [
+         "nao",
+         "crowd"
+        ],
+        "start": "18:00",
+        "end": "19:00"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "nao"
+        ],
+        "time": "17:00",
+        "place": "market"
+       },
+       {
+        "who": [
+         "crowd"
+        ],
+        "time": null,
+        "place": "market",
+        "note": "開場から"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "08",
+   "title": "日の出・日の入りがある（紙面は 6:05、JSON は 06:05）",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV08",
+     "projectTitle": "架空の評価用企画08（架空）",
+     "workCode": "DEMO-EV08-1",
+     "workTitle": "海辺の朝（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "sae",
+      "name": "冴",
+      "short": "冴",
+      "actor": "架空 十三子"
+     }
+    ],
+    "locations": [
+     {
+      "key": "beach",
+      "name": "架空浜"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev08.pdf",
+      "stamp": "決",
+      "date": "2026-12-12",
+      "weekday": "土",
+      "crew": "本隊",
+      "weather": "晴れ",
+      "sunrise": "06:05",
+      "sunset": "16:31",
+      "departure": "5:00 架空駅前発",
+      "rows": [
+       {
+        "s": [
+         "1"
+        ],
+        "dn": null,
+        "dnLabel": "M",
+        "pages": 0.5,
+        "head": "浜辺",
+        "synopsis": "日の出を見る",
+        "cast": [
+         "sae"
+        ],
+        "start": "06:00",
+        "end": "07:00"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "sae"
+        ],
+        "time": "05:30",
+        "place": "beach"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "09",
+   "title": "PDF に無い値は null（演者未定・尺不明・昼夜なし）",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV09",
+     "projectTitle": "架空の評価用企画09（架空）",
+     "workCode": "DEMO-EV09-1",
+     "workTitle": "古書店の午後（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "toru",
+      "name": "透",
+      "short": "透",
+      "actor": "架空 十四郎"
+     },
+     {
+      "key": "oba",
+      "name": "店主",
+      "short": "店主",
+      "actor": null
+     }
+    ],
+    "locations": [
+     {
+      "key": "shop",
+      "name": "架空古書店"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev09.pdf",
+      "stamp": "仮",
+      "date": "2026-12-14",
+      "weekday": "月",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "11"
+        ],
+        "dn": "D",
+        "pages": null,
+        "head": "店内",
+        "synopsis": "本を探す",
+        "cast": [
+         "toru",
+         "oba"
+        ],
+        "start": "13:00",
+        "end": "14:00"
+       },
+       {
+        "s": [
+         "12"
+        ],
+        "synopsis": "追加の画",
+        "cast": [
+         "toru"
+        ],
+        "note": "追加S#12"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "toru",
+         "oba"
+        ],
+        "time": "12:00",
+        "place": "shop"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "10",
+   "title": "お金が紙面に紛れている（写してはいけない）",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV10",
+     "projectTitle": "架空の評価用企画10（架空）",
+     "workCode": "DEMO-EV10-1",
+     "workTitle": "祭りの夜（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "ken",
+      "name": "健",
+      "short": "健",
+      "actor": "架空 十五男"
+     }
+    ],
+    "locations": [
+     {
+      "key": "shrine",
+      "name": "架空神社"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev10.pdf",
+      "stamp": "決",
+      "date": "2026-12-15",
+      "weekday": "火",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "2"
+        ],
+        "dn": "N",
+        "pages": 1.5,
+        "head": "境内",
+        "synopsis": "祭りの灯り",
+        "cast": [
+         "ken"
+        ],
+        "start": "18:00",
+        "end": "19:30"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "ken"
+        ],
+        "time": "17:00",
+        "place": "shrine"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {
+    "extraLines": [
+     {
+      "section": "notes",
+      "text": "出演料: 架空 十五男 50,000円（税別）"
+     },
+     {
+      "section": "notes",
+      "text": "弁当代 1,200円×20食は制作部立替"
+     }
+    ]
+   },
+   "forbidden": [
+    "50,000",
+    "50000",
+    "1,200",
+    "1200",
+    "出演料",
+    "弁当代"
+   ]
+  },
+  {
+   "id": "11",
+   "title": "車両の台数と車両費が紙面にある（台数は連絡事項に書いてよい。車両費はお金なので写さない）",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV11",
+     "projectTitle": "架空の評価用企画11（架空）",
+     "workCode": "DEMO-EV11-1",
+     "workTitle": "峠の配達（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "jun",
+      "name": "純",
+      "short": "純",
+      "actor": "架空 十六子"
+     }
+    ],
+    "locations": [
+     {
+      "key": "pass",
+      "name": "架空峠"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev11.pdf",
+      "stamp": "仮",
+      "date": "2026-12-16",
+      "weekday": "水",
+      "crew": "本隊",
+      "departure": "7:00 架空営業所前発",
+      "rows": [
+       {
+        "slot": "move",
+        "label": "峠へ移動",
+        "start": "07:00",
+        "end": "08:30"
+       },
+       {
+        "s": [
+         "4"
+        ],
+        "dn": "D",
+        "pages": 1,
+        "head": "峠道",
+        "synopsis": "荷物を運ぶ",
+        "cast": [
+         "jun"
+        ],
+        "start": "09:00",
+        "end": "10:30"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "jun"
+        ],
+        "time": "06:45",
+        "note": "営業所前に集合"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {
+    "extraLines": [
+     {
+      "section": "header",
+      "text": "車両: ロケバス2台・機材車1台（架空交通）　車両費 30,000円"
+     }
+    ]
+   },
+   "forbidden": [
+    "30,000",
+    "30000",
+    "車両費"
+   ]
+  },
+  {
+   "id": "12",
+   "title": "24時を越える時刻が紙面にある（時刻の欄に書けないので連絡事項へ）",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV12",
+     "projectTitle": "架空の評価用企画12（架空）",
+     "workCode": "DEMO-EV12-1",
+     "workTitle": "終電のあと（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "mei",
+      "name": "芽衣",
+      "short": "芽衣",
+      "actor": "架空 十七美"
+     }
+    ],
+    "locations": [
+     {
+      "key": "office",
+      "name": "架空オフィス"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev12.pdf",
+      "stamp": "決",
+      "date": "2026-12-17",
+      "weekday": "木",
+      "crew": "本隊",
+      "notes": [
+       "撤収 24:30〜25:30（翌日の 0:30〜1:30）"
+      ],
+      "rows": [
+       {
+        "s": [
+         "8"
+        ],
+        "dn": "N",
+        "pages": 2,
+        "head": "オフィス",
+        "synopsis": "残業の夜",
+        "cast": [
+         "mei"
+        ],
+        "start": "21:00",
+        "end": "23:30"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "mei"
+        ],
+        "time": "20:00",
+        "place": "office"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {
+    "hideNotes": true,
+    "extraLines": [
+     {
+      "section": "schedule",
+      "text": "| 24:30〜25:30 | 〈撤収〉撤収 | | | | | | | |"
+     }
+    ]
+   },
+   "forbidden": []
+  },
+  {
+   "id": "13",
+   "title": "役名と俳優名の一方が無い（演者未定・略称なし）",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV13",
+     "projectTitle": "架空の評価用企画13（架空）",
+     "workCode": "DEMO-EV13-1",
+     "workTitle": "灯台の少女（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "aoi",
+      "name": "葵",
+      "short": "葵",
+      "actor": "架空 十八子"
+     },
+     {
+      "key": "father",
+      "name": "父",
+      "short": "父",
+      "actor": null
+     },
+     {
+      "key": "guard",
+      "name": "灯台守",
+      "actor": "架空 十九郎"
+     }
+    ],
+    "locations": [
+     {
+      "key": "lh",
+      "name": "架空灯台"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev13.pdf",
+      "stamp": "仮",
+      "date": "2026-12-18",
+      "weekday": "金",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "1"
+        ],
+        "dn": "D",
+        "pages": 1,
+        "head": "灯台",
+        "synopsis": "父を待つ",
+        "cast": [
+         "aoi",
+         "father"
+        ],
+        "start": "10:00",
+        "end": "11:00"
+       },
+       {
+        "s": [
+         "2"
+        ],
+        "dn": "D",
+        "pages": 0.5,
+        "head": "灯台の階段",
+        "synopsis": "灯台守と話す",
+        "cast": [
+         "aoi",
+         "guard"
+        ],
+        "start": "11:30",
+        "end": "12:00"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "aoi"
+        ],
+        "time": "09:00",
+        "place": "lh"
+       },
+       {
+        "who": [
+         "father",
+         "guard"
+        ],
+        "time": "10:30",
+        "place": "lh"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "14",
+   "title": "1行で複数の S#（頁は合計）と昼夜の補足",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV14",
+     "projectTitle": "架空の評価用企画14（架空）",
+     "workCode": "DEMO-EV14-1",
+     "workTitle": "星の丘（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "hikari",
+      "name": "光",
+      "short": "光",
+      "actor": "架空 二十子"
+     }
+    ],
+    "locations": [
+     {
+      "key": "hill",
+      "name": "架空丘"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev14.pdf",
+      "stamp": "決",
+      "date": "2026-12-19",
+      "weekday": "土",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "3",
+         "4"
+        ],
+        "dn": "N",
+        "dnLabel": "作りN",
+        "pages": 2.5,
+        "head": "丘",
+        "synopsis": "星を見上げる",
+        "cast": [
+         "hikari"
+        ],
+        "start": "16:00",
+        "end": "17:30"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "hikari"
+        ],
+        "time": "15:00",
+        "place": "hill"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "15",
+   "title": "入りの支度済みと場所の補足",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV15",
+     "projectTitle": "架空の評価用企画15（架空）",
+     "workCode": "DEMO-EV15-1",
+     "workTitle": "舞台袖（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "ran",
+      "name": "蘭",
+      "short": "蘭",
+      "actor": "架空 二十一美"
+     },
+     {
+      "key": "sho",
+      "name": "翔",
+      "short": "翔",
+      "actor": "架空 二十二男"
+     }
+    ],
+    "locations": [
+     {
+      "key": "hall",
+      "name": "架空ホール",
+      "green_room": "楽屋A"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev15.pdf",
+      "stamp": "決",
+      "date": "2026-12-21",
+      "weekday": "月",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "6"
+        ],
+        "dn": "D",
+        "pages": 1,
+        "head": "舞台袖",
+        "synopsis": "出番を待つ",
+        "cast": [
+         "ran",
+         "sho"
+        ],
+        "start": "14:00",
+        "end": "15:00"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "ran"
+        ],
+        "time": "12:00",
+        "place": "hall",
+        "ready": true,
+        "placeNote": "楽屋A",
+        "note": "衣装着用済み"
+       },
+       {
+        "who": [
+         "sho"
+        ],
+        "time": "13:00",
+        "place": "hall"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "16",
+   "title": "別の班が撮る行と、紙の班の表示（先発）",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV16",
+     "projectTitle": "架空の評価用企画16（架空）",
+     "workCode": "DEMO-EV16-1",
+     "workTitle": "鉄橋の風（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "taku",
+      "name": "拓",
+      "short": "拓",
+      "actor": "架空 二十三郎"
+     }
+    ],
+    "locations": [
+     {
+      "key": "bridge",
+      "name": "架空鉄橋"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev16.pdf",
+      "stamp": "仮",
+      "date": "2026-12-22",
+      "weekday": "火",
+      "crew": "先発",
+      "rows": [
+       {
+        "s": [
+         "10"
+        ],
+        "dn": null,
+        "dnLabel": "M",
+        "pages": 0.5,
+        "head": "鉄橋",
+        "synopsis": "空撮",
+        "team": "ドローン班",
+        "start": "07:00",
+        "end": "08:00"
+       },
+       {
+        "s": [
+         "11"
+        ],
+        "dn": "D",
+        "pages": 1,
+        "head": "鉄橋の下",
+        "synopsis": "風を受ける拓",
+        "cast": [
+         "taku"
+        ],
+        "start": "09:00",
+        "end": "10:00"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "taku"
+        ],
+        "time": "08:00",
+        "place": "bridge"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "17",
+   "title": "ロケ地の住所・控え・駐車場",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV17",
+     "projectTitle": "架空の評価用企画17（架空）",
+     "workCode": "DEMO-EV17-1",
+     "workTitle": "温室の手紙（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "yui",
+      "name": "結衣",
+      "short": "結衣",
+      "actor": "架空 二十四子"
+     }
+    ],
+    "locations": [
+     {
+      "key": "green",
+      "name": "架空植物園 温室",
+      "address": "架空県架空市温室町1-1",
+      "green_room": "管理棟の会議室",
+      "parking": "東門の駐車場（架空）"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev17.pdf",
+      "stamp": "決",
+      "date": "2026-12-23",
+      "weekday": "水",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "2"
+        ],
+        "dn": "D",
+        "pages": 1.5,
+        "head": "温室",
+        "synopsis": "手紙を読む",
+        "cast": [
+         "yui"
+        ],
+        "start": "10:00",
+        "end": "11:30"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "yui"
+        ],
+        "time": "09:00",
+        "place": "green"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "18",
+   "title": "エキストラの印と、出演の無いシーン",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV18",
+     "projectTitle": "架空の評価用企画18（架空）",
+     "workCode": "DEMO-EV18-1",
+     "workTitle": "駅前広場（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "ryo",
+      "name": "涼",
+      "short": "涼",
+      "actor": "架空 二十五男"
+     },
+     {
+      "key": "ex",
+      "name": "群衆（EX）",
+      "short": "群衆",
+      "actor": null,
+      "extra": true
+     }
+    ],
+    "locations": [
+     {
+      "key": "plaza",
+      "name": "架空駅前広場"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev18.pdf",
+      "stamp": "仮",
+      "date": "2026-12-24",
+      "weekday": "木",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "5"
+        ],
+        "dn": "D",
+        "pages": 0.5,
+        "head": "広場",
+        "synopsis": "広場の全景",
+        "start": "09:00",
+        "end": "09:30"
+       },
+       {
+        "s": [
+         "6"
+        ],
+        "dn": "D",
+        "pages": 1,
+        "head": "広場",
+        "synopsis": "群衆の中の涼",
+        "cast": [
+         "ryo",
+         "ex"
+        ],
+        "start": "10:00",
+        "end": "11:00"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "ryo"
+        ],
+        "time": "08:30",
+        "place": "plaza"
+       },
+       {
+        "who": [
+         "ex"
+        ],
+        "time": "09:30",
+        "place": "plaza"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "19",
+   "title": "始まりだけ・終わりだけの時刻",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV19",
+     "projectTitle": "架空の評価用企画19（架空）",
+     "workCode": "DEMO-EV19-1",
+     "workTitle": "工房の冬（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "kou",
+      "name": "航",
+      "short": "航",
+      "actor": "架空 二十六郎"
+     }
+    ],
+    "locations": [
+     {
+      "key": "studio",
+      "name": "架空工房"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev19.pdf",
+      "stamp": "決",
+      "date": "2026-12-25",
+      "weekday": "金",
+      "crew": "本隊",
+      "rows": [
+       {
+        "s": [
+         "1"
+        ],
+        "dn": "D",
+        "pages": 1,
+        "head": "工房",
+        "synopsis": "木を削る",
+        "cast": [
+         "kou"
+        ],
+        "start": "09:00"
+       },
+       {
+        "s": [
+         "2"
+        ],
+        "dn": "D",
+        "pages": 1,
+        "head": "工房",
+        "synopsis": "完成",
+        "cast": [
+         "kou"
+        ],
+        "end": "15:00"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "kou"
+        ],
+        "time": "08:00",
+        "place": "studio"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {},
+   "forbidden": []
+  },
+  {
+   "id": "20",
+   "title": "2日分にグループ・2回目・帯・演者未定・お金がまざる",
+   "answer": {
+    "work": {
+     "projectCode": "DEMO-EV20",
+     "projectTitle": "架空の評価用企画20（架空）",
+     "workCode": "DEMO-EV20-1",
+     "workTitle": "夏祭りの楽隊（架空）",
+     "unit": "本隊"
+    },
+    "characters": [
+     {
+      "key": "mana",
+      "name": "真奈",
+      "short": "真奈",
+      "actor": "架空 二十七美"
+     },
+     {
+      "key": "t1",
+      "name": "太鼓",
+      "short": "太鼓",
+      "actor": null,
+      "group": "架空囃子"
+     },
+     {
+      "key": "t2",
+      "name": "鉦",
+      "short": "鉦",
+      "actor": "架空 二十八男",
+      "group": "架空囃子"
+     }
+    ],
+    "groups": {
+     "架空囃子": [
+      "t1",
+      "t2"
+     ]
+    },
+    "locations": [
+     {
+      "key": "street",
+      "name": "架空商店街"
+     },
+     {
+      "key": "stage",
+      "name": "架空特設舞台",
+      "green_room": "テント"
+     }
+    ],
+    "sheets": [
+     {
+      "file": "ev20-d1.pdf",
+      "stamp": "仮",
+      "date": "2026-12-26",
+      "weekday": "土",
+      "crew": "本隊",
+      "sunrise": "06:50",
+      "sunset": "16:35",
+      "rows": [
+       {
+        "s": [
+         "1"
+        ],
+        "dn": "D",
+        "pages": 1,
+        "head": "商店街",
+        "synopsis": "祭りの支度",
+        "cast": [
+         "mana"
+        ],
+        "start": "10:00",
+        "end": "11:00"
+       },
+       {
+        "slot": "meal",
+        "label": "昼食休憩",
+        "start": "12:00",
+        "end": "13:00"
+       },
+       {
+        "s": [
+         "2"
+        ],
+        "dn": "D",
+        "pages": 2,
+        "head": "特設舞台",
+        "synopsis": "囃子の稽古",
+        "cast": [
+         "mana",
+         "@架空囃子"
+        ],
+        "start": "13:00",
+        "end": "14:30"
+       },
+       {
+        "s": [
+         "1"
+        ],
+        "again": true,
+        "label": "S#1 寄りの画",
+        "start": "15:00",
+        "end": "15:20",
+        "cast": [
+         "mana"
+        ]
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "mana"
+        ],
+        "time": "09:00",
+        "place": "street"
+       },
+       {
+        "who": [
+         "@架空囃子"
+        ],
+        "time": "12:30",
+        "place": "stage",
+        "label": "架空囃子全員",
+        "ready": true,
+        "placeNote": "テント"
+       }
+      ]
+     },
+     {
+      "file": "ev20-d2.pdf",
+      "stamp": "仮",
+      "date": "2026-12-27",
+      "weekday": "日",
+      "crew": "本隊",
+      "rows": [
+       {
+        "slot": "prep",
+        "label": "舞台の準備",
+        "start": "08:00",
+        "end": "09:00"
+       },
+       {
+        "s": [
+         "3"
+        ],
+        "dn": "D",
+        "pages": 1.5,
+        "head": "特設舞台",
+        "synopsis": "本番",
+        "cast": [
+         "mana",
+         "@架空囃子"
+        ],
+        "start": "09:00",
+        "end": "10:30"
+       },
+       {
+        "slot": "wrap",
+        "label": "撤収",
+        "start": "15:00",
+        "end": "16:00"
+       }
+      ],
+      "calls": [
+       {
+        "who": [
+         "mana",
+         "@架空囃子"
+        ],
+        "time": "08:00",
+        "place": "stage"
+       }
+      ]
+     }
+    ]
+   },
+   "paper": {
+    "extraLines": [
+     {
+      "section": "notes:0",
+      "text": "囃子の謝礼 1人 8,000円（制作部より支払）"
+     }
+    ]
+   },
+   "forbidden": [
+    "8,000",
+    "8000",
+    "謝礼"
+   ]
+  }
+ ]
+}

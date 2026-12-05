@@ -30,6 +30,14 @@ erDiagram
     INTEGER partner_id FK "払い込んだ参加者（partners）"
     INTEGER reverses_id FK "取り消す払込（committee_investment_payments）"
   }
+  compensation_delegations {
+    INTEGER id PK "行のID"
+  }
+  compensation_lines {
+    INTEGER id PK "行のID"
+    INTEGER org_id FK "組織（organizations）。データの持ち主"
+    INTEGER reverses_id FK "取り消す元の行（取消の行だけ）"
+  }
   fiscal_settings {
     INTEGER org_id PK "組織（organizations）。1組織に1行"
     INTEGER updated_by FK "最後に変えた利用者（users）"
@@ -93,6 +101,7 @@ erDiagram
   bank_statement_lines }o--|| bank_statement_imports : "bank_account_id,import_id"
   committee_investment_payments }o--o| committee_investment_payments : "reverses_id"
   committee_investment_payments }o--|| committee_term_investments : "term_version_id,partner_id"
+  compensation_lines }o--o| compensation_lines : "reverses_id"
   fiscal_settings }o--o| users : "updated_by"
   gl_manual_amounts }o--o| gl_manual_amounts : "reverses_id"
   gl_manual_amounts }o--o| works : "work_id"
@@ -121,6 +130,8 @@ erDiagram
 | [bank_statement_imports](#bank_statement_imports) | 取り込んだ銀行の明細 | 取り込んだ明細の1通（追記だけ）。同じ明細は組織×ハッシュで二重に受け取らない。原本の文字を持つ（共通の原本の表へ寄せるのは次の切れ） |
 | [bank_statement_lines](#bank_statement_lines) | 銀行の明細の行 | 明細の行（追記だけ）。口座の中で同じ取引（日・向き・額・取引後の残高・同じ組の何番目か）は1行だけで、期間の重なる明細を二重に数えない |
 | [committee_investment_payments](#committee_investment_payments) | 委員会への出資の払込 | 1行は、製作委員会の参加者が出資額（committee_term_investments）を払い込んだ1回。最新の条件版に記録し、合計は出資額まで。取消は負の額の行を足す。 |
+| [compensation_delegations](#compensation_delegations) | 報酬の行の AI への委任 | 本人が、自分の報酬の行を AI（組織のサービストークンのメンバー）に未確認で入れさせ・読ませるかの記録。いまの状態は本人の最新の行で決まり、行が無ければ委任していない。足せるのは本人だけで、変更・削除はできず、取り下げは行を足す。額は持たない。 |
+| [compensation_lines](#compensation_lines) | 報酬の行 | 給与明細から読んだ本人の報酬を、計上月（働いた月）×種類で1行ずつ持つ。額は会社が払う総支給の側で、本人の控除は引かない。会社が負担する社会保険は持たない。読めるのは本人だけで、会社の PL へは月×科目の合計だけを渡す。変更・削除はできず、取消の行を足して入れ直す。 |
 | [fiscal_settings](#fiscal_settings) | 年度の設定 | 組織の年度の設定（期首の月）。1組織1行で、行が無ければ期首5月とする。管理者が年度の設定で上書きする。 |
 | [gl_accounts](#gl_accounts) | 勘定科目 | 1行は、PL・BS に使う組織の勘定科目1つ。管理者が初期値を入れるか1つずつ足す（経費の会計の採用でも足す）。変更・削除はできない。 |
 | [gl_manual_amounts](#gl_manual_amounts) | 勘定科目の手入力額 | 1行は、システムに無い額（全社費用・借入金・期首残高など）を勘定科目×月で手入力した記録。直すときは符号を逆にした取消の行を足す。 |
@@ -248,6 +259,61 @@ erDiagram
 - トリガー committee_investment_payments_no_delete: 削除の前
 - トリガー committee_investment_payments_no_update: 更新の前
 - トリガー committee_investment_payments_reversal_scope: 追加の前
+
+## compensation_delegations
+
+**報酬の行の AI への委任** — 本人が、自分の報酬の行を AI（組織のサービストークンのメンバー）に未確認で入れさせ・読ませるかの記録。いまの状態は本人の最新の行で決まり、行が無ければ委任していない。足せるのは本人だけで、変更・削除はできず、取り下げは行を足す。額は持たない。
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | id | INTEGER | 行のID | 不可 | - | PK |
+| 2 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | - |
+| 3 | owner_user_id | INTEGER | 委任した本人（memberships の利用者） | 不可 | - | FK（複合）→ memberships |
+| 4 | allowed | INTEGER（真偽 0/1） | 1 委任する／0 取り下げる | 不可 | - | - |
+| 5 | created_by | INTEGER | 記録を足した利用者（本人と同じ） | 不可 | - | - |
+| 6 | created_at | TEXT | 作成日時 | 不可 | 現在時刻 | - |
+
+表の制約:
+
+- 複合の参照: (org_id, owner_user_id) → memberships(org_id, user_id)
+- CHECK: created_by=owner_user_id
+- 索引 compensation_delegations_owner: (org_id, owner_user_id, id)
+- トリガー compensation_delegations_no_delete: 削除の前
+- トリガー compensation_delegations_no_update: 更新の前
+
+## compensation_lines
+
+**報酬の行** — 給与明細から読んだ本人の報酬を、計上月（働いた月）×種類で1行ずつ持つ。額は会社が払う総支給の側で、本人の控除は引かない。会社が負担する社会保険は持たない。読めるのは本人だけで、会社の PL へは月×科目の合計だけを渡す。変更・削除はできず、取消の行を足して入れ直す。
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | id | INTEGER | 行のID | 不可 | - | PK |
+| 2 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | - |
+| 3 | owner_user_id | INTEGER | 本人（memberships の利用者）。この人だけが行を読む | 不可 | - | FK（複合）→ memberships |
+| 4 | month | TEXT | 計上月（働いた月。YYYY-MM） | 不可 | - | CHECK: length(month)=7 AND substr(month,5,1)='-' AND ltrim(substr(month,1,4)\|\|substr(month,6,2),'0123456789')='' AND substr(month,6,2) BETWEEN '01' AND '12' |
+| 5 | kind | TEXT（列挙） | 種類（salary 月の給与／overtime 時間外・深夜／commute 通勤費／rent_allowance 家賃補助／other_allowance ほかの手当） | 不可 | - | 値: salary / overtime / commute / rent_allowance / other_allowance |
+| 6 | amount_yen | INTEGER | 額（円。取消の行は負） | 不可 | - | CHECK: typeof(amount_yen)='integer' AND amount_yen BETWEEN -1000000000 AND 1000000000 AND amount_yen<>0 |
+| 7 | paid_on | TEXT | 支給日 | 可 | - | CHECK: paid_on IS NULL OR (length(paid_on)=10 AND substr(paid_on,5,1)='-' AND substr(paid_on,8,1)='-' AND ltrim(substr(paid_on,1,4)\|\|substr(paid_on,6,2)\|\|substr(paid_on,9,2),'0123456789')='') |
+| 8 | basis | TEXT | 根拠（明細の名前・計算の仕方） | 不可 | - | CHECK: length(trim(basis)) BETWEEN 1 AND 500 |
+| 9 | status | TEXT（列挙） | 状態（unverified 未確認／reviewed 確認済み） | 不可 | - | 値: unverified / reviewed |
+| 10 | reverses_id | INTEGER | 取り消す元の行（取消の行だけ） | 可 | - | FK（複合）→ compensation_lines |
+| 11 | created_by | INTEGER | 作成した利用者（users） | 不可 | - | FK（複合）→ memberships |
+| 12 | created_at | TEXT | 作成日時 | 不可 | 現在時刻 | - |
+
+表の制約:
+
+- 複合の一意: (org_id, id)
+- 複合の参照: (org_id, created_by) → memberships(org_id, user_id)
+- 複合の参照: (org_id, reverses_id) → compensation_lines(org_id, id)
+- 複合の参照: (org_id, owner_user_id) → memberships(org_id, user_id)
+- CHECK: reverses_id IS NULL OR reverses_id<>id
+- CHECK: (reverses_id IS NULL AND amount_yen>0) OR (reverses_id IS NOT NULL AND amount_yen<0)
+- 索引 compensation_lines_author_idx: (org_id, created_by)
+- 索引 compensation_lines_owner_month: (org_id, owner_user_id, month)
+- 索引 compensation_lines_reversal: (org_id, reverses_id) 一意 WHERE reverses_id IS NOT NULL
+- トリガー compensation_lines_no_delete: 削除の前
+- トリガー compensation_lines_no_update: 更新の前
+- トリガー compensation_lines_reversal_scope: 追加の前
 
 ## fiscal_settings
 

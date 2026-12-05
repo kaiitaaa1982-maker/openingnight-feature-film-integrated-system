@@ -4,6 +4,18 @@ import {leftoverQueueItem} from './production/shoot-records/shoot-records-routes
 import {scenePendingQueueItem} from './production/shoot-records/ai-results-routes.mjs';
 import {canContractVersion} from './mg.mjs';
 import {royaltyPeriods} from './royalty/royalty-data.mjs';
+import {readRegisteredScripts} from './production/script-register/script-register-store.mjs';
+import {remainingMarks} from './production/script-register/script-marks-model.mjs';
+import {readCommittedUnassignedScenes} from './production/schedule-issues/unassigned-store.mjs';
+import {unassignedIssues} from './production/schedule-issues/unassigned-model.mjs';
+import {activeRoles} from './production/work-roles/work-roles-model.mjs';
+import {readOrgWorkRoleRows} from './production/work-roles/work-roles-store.mjs';
+import {agreementStatus, latestReviews} from './production/script-agreements/script-agreements-model.mjs';
+import {readAgreementRows, readScriptReviews} from './production/script-agreements/script-agreements-store.mjs';
+import {activeLinks} from './production/cast/cast-model.mjs';
+import {activeNgDays, ngOverlaps} from './production/cast/cast-ng-model.mjs';
+import {readCastRows, readLinkRows} from './production/cast/cast-store.mjs';
+import {readNgDayRows, readScheduleRows} from './production/cast/cast-ng-store.mjs';
 
 const TOP = 5;
 const BROADCAST_LABELS = {pending_first: '一次承認待ち', pending_final: '最終承認待ち'};
@@ -45,14 +57,46 @@ export function registerWorkQueueRoutes(app, {db, permittedProjects, settlementW
     push({id: 'prep-tasks', title: '撮影準備のタスク（期限7日以内・保留）', page: '制作', params: {tab: 'prep'}, tone: tasks.some((t) => t.status === 'blocked' || t.due_on < today) ? 'bad' : 'warn',
       rows: tasks.map((t) => ({label: t.title, detail: `${workTitle.get(t.work_id)}・${t.status === 'blocked' ? '保留中' : t.due_on < today ? `期限切れ（${ymd(t.due_on)}）` : `期限 ${ymd(t.due_on)}`}${t.owner_label ? `・担当 ${t.owner_label}` : ''}`, workId: t.work_id}))});
 
-    // 撮影日に割り当てていないシーン（全役割）: 撮影日を1日以上登録した作品で、撮影済みでないのにどの撮影日にも入っていないシーン
+    // 日程案の確定で撮影日に入らなかったシーン（全役割）: 撮影の重大な課題として理由つきで出し、撮影日に割り当てるまで出し続ける（FR-PROD-SCHED-025）
+    const issues = unassignedIssues(await readCommittedUnassignedScenes(db, i.org_id)).filter((issue) => visible(issue.workId));
+    const issueScenes = new Set(issues.map((issue) => issue.sceneId));
+    push({id: 'schedule-unassigned', title: '撮影日に入らなかったシーン（日程案の未割当）', page: '制作', params: {tab: 'kouban'}, tone: 'bad',
+      rows: issues.map((issue) => ({label: `S#${issue.sceneNo}${issue.location ? `・${issue.location}` : ''}`, detail: `${workTitle.get(issue.workId)}・${issue.reason}`, workId: issue.workId}))});
+
+    // 撮影日に割り当てていないシーン（全役割）。日程案の未割当（上の項目）に出したシーンは除く: 撮影日を1日以上登録した作品で、撮影済みでないのにどの撮影日にも入っていないシーン
     const unassigned = (await db.all(`SELECT s.id, s.work_id, s.scene_no, s.location FROM scenes s
       WHERE s.org_id=? AND s.status<>'shot'
         AND EXISTS (SELECT 1 FROM shooting_days d WHERE d.org_id=s.org_id AND d.work_id=s.work_id)
         AND NOT EXISTS (SELECT 1 FROM day_scene_assignments a WHERE a.org_id=s.org_id AND a.scene_id=s.id)
-      ORDER BY s.work_id, s.scene_no`, [i.org_id])).filter((scene) => visible(scene.work_id));
+      ORDER BY s.work_id, s.scene_no`, [i.org_id])).filter((scene) => visible(scene.work_id) && !issueScenes.has(scene.id));
     push({id: 'unassigned-scenes', title: '撮影日に割り当てていないシーン', page: '制作', params: {tab: 'day'}, tone: 'warn',
       rows: unassigned.map((scene) => ({label: `S#${scene.scene_no}${scene.location ? `・${scene.location}` : ''}`, detail: workTitle.get(scene.work_id), workId: scene.work_id}))});
+
+    // 台本の確かめていない印（全役割）: 「まず登録」で残し、まだ確かめていない補った値・読めない値。行を押すとその原本の台本の取込を開く（FR-PROD-STRUCT-015）
+    const marks = remainingMarks(await readRegisteredScripts(db, i.org_id)).filter((mark) => visible(mark.workId));
+    push({id: 'script-marks', title: '台本の確かめていない印（登録済み）', page: '台本・香盤', tone: 'warn',
+      rows: marks.map((mark) => ({label: `S#${mark.sceneNo}の${mark.label}`, detail: `${workTitle.get(mark.workId)}・${mark.fileName}`, workId: mark.workId, params: {artifact: String(mark.artifactId)}}))});
+
+    // 台本の確認版の合意（全役割。FR-PROD-SCHED-065・066）: 役目を持つ人がいない役目があれば「合意できない」で赤、そろっていなければ黄
+    const reviews = latestReviews((await readScriptReviews(db, i.org_id)).filter((r) => visible(Number(r.work_id))));
+    if (reviews.length) {
+      const [agreements, roleRows] = await Promise.all([readAgreementRows(db, i.org_id), readOrgWorkRoleRows(db, i.org_id)]);
+      const statuses = reviews.map((review) => ({review, status: agreementStatus({review, agreements, userId: i.user_id,
+        roles: activeRoles(roleRows.filter((g) => Number(g.work_id) === Number(review.work_id)))})})).filter(({status}) => !status.complete);
+      push({id: 'script-agreements', title: '台本の確認版の合意', page: '制作', params: {tab: 'roles'}, tone: statuses.some(({status}) => status.missingRoles.length) ? 'bad' : 'warn',
+        rows: statuses.map(({review, status}) => ({label: `${status.fileName ?? '台本'}・第${status.versionNo}版`,
+          detail: `${workTitle.get(Number(review.work_id))}・${status.missingRoles.length ? `合意できない（${status.missingRoles.join('・')}の役目の人がいない）` : `合意待ち（${status.waitingRoles.join('・')}）`}`,
+          workId: Number(review.work_id)}))});
+    }
+
+    // キャストの NG 日と組んだ撮影日の重なり（全役割。FR-PROD-CAST-014）: 確定の NG があれば赤、調整できるかもしれない NG だけなら黄
+    const ngDays = activeNgDays(await readNgDayRows(db, i.org_id));
+    if (ngDays.length) {
+      const [castLinks, schedule, casts] = await Promise.all([readLinkRows(db, i.org_id), readScheduleRows(db, i.org_id, {from: today}), readCastRows(db, i.org_id)]);
+      const overlaps = ngOverlaps({ngDays, links: activeLinks(castLinks).filter((l) => visible(l.workId)), schedule, castNames: new Map(casts.map((r) => [Number(r.id), r.name])), today});
+      push({id: 'cast-ng-overlaps', title: 'キャストの NG 日と重なる撮影日', page: '制作', params: {tab: 'cast'}, tone: overlaps.some((o) => o.certainty === 'firm') ? 'bad' : 'warn',
+        rows: overlaps.map((o) => ({label: `${ymd(o.date)}・${o.castName ?? 'キャスト'}`, detail: `${workTitle.get(o.workId)}・S#${o.sceneNos.join('・')}・${o.timeBandLabel}・${o.certaintyLabel}`, workId: o.workId}))});
+    }
 
     if (finance) {
       const slots = await db.all(`SELECT v.work_id, v.slot_id, v.station_name, v.broadcast_month, v.status FROM broadcast_slot_versions v

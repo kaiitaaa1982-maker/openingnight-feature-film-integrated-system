@@ -66,10 +66,19 @@ src/<領域>/
 - 営業は `sales`、売上は `revenue`。いまの `src/sales/`（売上の明細）は移すときに `revenue/` へ入れる
 - DB の役の名前は `-store` にそろえる。いまの `-read`・`-service`・`-data`・`-loader` は移すときに直す
 
+## 受け口の本文の知らない欄
+
+- 書き込みの受け口は、本文の知らない欄を黙って捨てず、何も書かずに 400 で返す。誤りには欄の名前と受け付ける欄を載せる。
+  捨てると、送った側（人の画面・AI）は書いたつもりの値が入っていないことに気づけない（画面の欄の名前の取り違え・AI の打ち間違い）
+- 部品は `src/core/request-fields.mjs` の `unknownFieldErrors`。入力の検査関数（`*-model.mjs` の normalize…）が自分の誤りの一覧に足す。受け口で入力を読む工程は、受け付ける欄の一覧を1か所に持つ（例 `src/royalty/royalty-input-fields.mjs`）
+- 画面が送る本文を作る関数がある工程は、その関数の結果が受け付ける欄だけでできていることを試験で確かめる（例 `test/royalty-input-fields.test.mjs`）
+- AI が書いて入れる形を言語として定義した所（brain の D-052）は、言語の定義が同じ役をする（知らない欄は誤り）
+
 ## 検査が見ていること
 
 | 検査 | 見ていること |
 |---|---|
 | `dependency-rules.test.mjs` | 禁じた import（計算と画面は、SQL 文を持つファイルと本番の実行の部品も）、DB の役と土台の外の SQL 文と DB の呼び出し、model の時刻・乱数・環境変数、`src/` 直下の新しいファイル |
+| `request-fields-rules.test.mjs` | 書き込みの受け口のファイルが、本文の知らない欄を誤りにしているか。まだのファイルは `test/request-fields-debt.json`（増えたら落ちる。`--write` は減らすだけ） |
 
 いまの違反は `test/dependency-debt.json` に「返すべき借り」として記録してある。増えたら落ち、直して減ったのに一覧を減らさなくても落ちる。

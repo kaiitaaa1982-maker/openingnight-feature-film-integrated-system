@@ -45,7 +45,7 @@ export function sceneSpecs(sheets) {
   const specs = new Map();
   for (const sheet of sheets) for (const row of sheet.rows) {
     if (row.slot || row.again) continue;
-    row.s.forEach((sceneNo, index) => specs.set(sceneNo, {sceneNo, dayNight: row.dn ?? null, location: row.head ?? null, synopsis: row.synopsis || '',
+    row.s.forEach((sceneNo, index) => specs.set(sceneNo, {sceneNo, dayNight: row.dn ?? null, location: row.head ?? null, loc: row.loc ?? null, synopsis: row.synopsis || '',
       pages: index === 0 ? row.pages ?? null : null, dnLabel: row.dnLabel || null, shared: row.s.length > 1 ? row.s : null, cast: row.cast || []}));
   }
   return specs;
@@ -60,7 +60,8 @@ export function dayNotes(sheet) {
     sheet.departure, ...(sheet.notes || [])].filter(Boolean).join('\n');
 }
 
-export async function importCallSheets(call, source, {work: target = null, readPdf, log = () => {}} = {}) {
+// reapply: 登録済みの版（同じファイル名・日付の原本が保管庫にある）も、行・帯・入り・出演を JSON から入れ直す。原本は置き直さない（FR-PROD-SCHED-128）
+export async function importCallSheets(call, source, {work: target = null, readPdf, log = () => {}, reapply = false} = {}) {
   // 形と中の食い違いがあれば、受け口を1つも呼ばずに投げる（問題の一覧を全部メッセージに入れる）
   assertCallSheetJson(source);
   const {work: spec} = source;
@@ -76,8 +77,9 @@ export async function importCallSheets(call, source, {work: target = null, readP
   const workId = work.id;
 
   const placed = (await call('GET', `/preprod/works/${workId}/documents`)).documents;
-  const done = (sheet) => isRegisteredSheet(placed, sheet);
-  const result = {workId, applied: [], skipped: []};
+  const registered = (sheet) => isRegisteredSheet(placed, sheet);
+  const done = (sheet) => !reapply && registered(sheet);
+  const result = {workId, applied: [], skipped: [], reapplied: []};
   const applied = source.sheets.filter(done);
   result.skipped = applied.map((sheet) => sheet.file);
 
@@ -110,7 +112,8 @@ export async function importCallSheets(call, source, {work: target = null, readP
     production = await call('GET', `/production?workId=${workId}`);
     await call('PUT', `/production/${workId}`, productionGraph(source, applied, production), {'if-match': String(production.version)});
 
-    // 5. 原本
+    // 5. 原本（入れ直しの版は保管庫にあるので置き直さない）
+    if (registered(sheet)) { result.reapplied.push(sheet.file); log(`${sheet.file}: ${dayLabel(sheet)}・シーン ${assignments.length}行（入れ直し）`); continue; }
     const dayId = production.days.find((row) => row.shoot_date === sheet.date && row.unit === spec.unit).id;
     const bytes = await readPdf(sheet.file);
     await call('POST', `/preprod/works/${workId}/documents`, {category: 'daily', datedOn: sheet.date, shootingDayId: dayId, originPath: sheet.originPath,
@@ -148,7 +151,8 @@ export function productionGraph(source, applied, production) {
     const id = idOf.get(scene.sceneNo), current = detailOf.get(id);
     const note = [scene.dnLabel, scene.shared && `S#${scene.shared.join(',')} を1行で撮る（頁数は先頭の S# に計上）`].filter(Boolean).join('・') || null;
     sceneDetails.push({scene_id: id, page_eighths: eighths(scene.pages), estimated_minutes: current?.estimated_minutes ?? null,
-      location_key: current?.location_key || locationKeyOf.get(source.locations[0].key), note: note ?? current?.note ?? null});
+      // 行に loc があればそれ（新しい日々スケの方を採る）、無ければいまのロケ地、それも無ければ最初のロケ地
+      location_key: (scene.loc && locationKeyOf.get(scene.loc)) || current?.location_key || locationKeyOf.get(source.locations[0].key), note: note ?? current?.note ?? null});
   }
   const importedDays = new Set(latest.map((sheet) => dayOf.get(sheet.date).id));
   const daySlots = (production.daySlots || []).filter((slot) => !importedDays.has(slot.day_id)).map(pickSlot);
@@ -183,7 +187,28 @@ export function productionGraph(source, applied, production) {
   const appearing = new Set(appearances.map((a) => `${a.scene_id}\u0000${a.character_key}`));
   const lookOf = new Map((production.looks || []).map((l) => [l.key, l]));
   const sceneLooks = (production.sceneLooks || []).filter((sl) => appearing.has(`${sl.scene_id}\u0000${lookOf.get(sl.look_key)?.character_key}`)).map((sl) => ({scene_id: sl.scene_id, look_key: sl.look_key}));
-  return {characters, locations, sceneDetails, appearances, looks: (production.looks || []).map(pickLook), sceneLooks, daySlots, calls};
+  // 切り替えの印（連続・準備が要る役）: 取り込んだ日の分は日々スケの行から作り直し、ほかの日の印はそのまま残す
+  const transitionMarks = (production.transitionMarks || []).filter((m) => !importedDays.has(m.day_id)).map((m) => ({day_id: m.day_id, scene_id: m.scene_id, continuous: Boolean(m.continuous), prep_keys: [...(m.prep_keys || [])]}));
+  for (const sheet of latest) {
+    const day = dayOf.get(sheet.date);
+    for (const row of sheet.rows) {
+      if (row.slot || row.again || !row.s) continue;
+      const prepKeys = [...new Set(cast(row.prep || []))];
+      if (row.continuous !== true && !prepKeys.length) continue;
+      for (const sceneNo of row.s) transitionMarks.push({day_id: day.id, scene_id: idOf.get(sceneNo), continuous: row.continuous === true, prep_keys: prepKeys});
+    }
+  }
+  return {characters, locations, sceneDetails, appearances, looks: (production.looks || []).map(pickLook), sceneLooks, daySlots, calls, transitionMarks};
+}
+
+// いまの制作情報（GET /api/production の返り値）を、そのまま保存し直す本文にする。ロケ地の駐車場・地点・見取り図は送らない（受け口がいまの行を残す）。
+// 架空データの道具（scripts/seed-road-use-demo.mjs）が、ロケ地1つにだけ points を足して送るために使う
+export function currentProductionBody(production) {
+  return {characters: (production.characters || []).map(pickCharacter), locations: (production.locations || []).map(pickLocation),
+    sceneDetails: (production.sceneDetails || []).map(pickDetail), appearances: (production.appearances || []).map((a) => ({scene_id: a.scene_id, character_key: a.character_key})),
+    looks: (production.looks || []).map(pickLook), sceneLooks: (production.sceneLooks || []).map((sl) => ({scene_id: sl.scene_id, look_key: sl.look_key})),
+    daySlots: (production.daySlots || []).map(pickSlot), calls: (production.calls || []).map(pickCall),
+    transitionMarks: (production.transitionMarks || []).map((m) => ({day_id: m.day_id, scene_id: m.scene_id, continuous: Boolean(m.continuous), prep_keys: [...(m.prep_keys || [])]}))};
 }
 
 const pick = (keys) => (row) => Object.fromEntries(keys.map((key) => [key, row[key] ?? null]));

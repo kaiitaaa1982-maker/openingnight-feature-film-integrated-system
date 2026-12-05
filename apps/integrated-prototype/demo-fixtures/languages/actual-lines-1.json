@@ -1,0 +1,16 @@
+{
+  "lines": [
+    {
+      "spentOn": "2026-12-01",
+      "categoryCode": "E",
+      "payeeName": "架空商店",
+      "description": "撮影用の飲み物（架空）",
+      "incTaxYen": 1100,
+      "exTaxYen": 1000,
+      "taxYen": 100,
+      "entryMethod": "ai",
+      "aiRead": {"model": "fictional-model-a", "readFields": ["spentOn", "payeeName", "incTaxYen", "exTaxYen", "taxYen"], "unreadFields": ["payeePartnerId", "sourceDocumentId", "shootingDayId"]},
+      "entryKey": "demo-receipt-001"
+    }
+  ]
+}

@@ -363,3 +363,31 @@ export async function siblingPartitions(ctx, identity, plan, currentPartitionId)
       reportId: row.commit && visible ? row.commit.report_id : null, committed: Boolean(row.commit), current: Number(row.id) === Number(currentPartitionId)};
   });
 }
+
+// 書式の自動判定の手本。列対応（取引先×報告の種類×名前）ごとに、最後に登録した取込の
+// ファイル名・シート名・見出しの列名・シートの組みを返す（format-detect-model.mjs の detectFormat に渡す形）。
+// 見出しは保存した表の選択の canonical_csv の1行目だけを読む。シートの組みは抽出結果から読むので、手本は最大 limit 件にする。
+export async function formatSamples(db, orgId, {limit = 30, headLength = 4000} = {}) {
+  const latest = await db.all(`SELECT MAX(c.id) AS id FROM sales_source_commits c
+    JOIN report_mapping_versions v ON v.org_id=c.org_id AND v.id=c.mapping_version_id
+    WHERE c.org_id=? GROUP BY v.profile_id ORDER BY MAX(c.id) DESC LIMIT ?`, [orgId, Number(limit)]);
+  const ids = latest.map((row) => Number(row.id));
+  if (!ids.length) return [];
+  const rows = await allIn(db, `SELECT c.id, c.mapping_version_id, f.id AS file_id, f.storage, f.legacy_artifact_id, f.file_name, s.sheet_name,
+      substr(s.canonical_csv, 1, ${Number(headLength)}) AS head_csv, p.id AS profile_id, p.name AS profile_name, p.partner_id, p.kind, pa.name AS partner_name
+    FROM sales_source_commits c
+    JOIN sales_source_files f ON f.org_id=c.org_id AND f.id=c.file_id
+    JOIN sales_source_selections s ON s.org_id=c.org_id AND s.id=c.selection_id
+    JOIN report_mapping_versions v ON v.org_id=c.org_id AND v.id=c.mapping_version_id
+    JOIN report_mapping_profiles p ON p.org_id=v.org_id AND p.id=v.profile_id
+    JOIN partners pa ON pa.org_id=p.org_id AND pa.id=p.partner_id
+    WHERE c.org_id=? AND c.id IN (:in)`, {before: [orgId], ids, sortBy: (a, b) => Number(b.id) - Number(a.id)});
+  const out = [];
+  for (const row of rows) {
+    const extraction = await fileExtraction(db, orgId, {id: row.file_id, storage: row.storage, legacy_artifact_id: row.legacy_artifact_id});
+    out.push({partnerId: Number(row.partner_id), partnerName: row.partner_name, kind: row.kind, profileId: Number(row.profile_id), profileName: row.profile_name,
+      mappingVersionId: Number(row.mapping_version_id), fileName: row.file_name, sheetName: row.sheet_name, head: row.head_csv,
+      sheetNames: (extraction?.sheets || []).map((sheet) => String(sheet?.name ?? '').trim())});
+  }
+  return out;
+}

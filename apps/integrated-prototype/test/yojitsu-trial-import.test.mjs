@@ -337,3 +337,50 @@ test('FR-REV-YOJITSU-005 試算の取り込みは財務の権限のある案件�
   assert.deepEqual([outsider.status, outsider.body.error], [403, '試算を取り込む案件への権限がありません']);
   assert.equal(Number((await db.get('SELECT COUNT(*) AS n FROM yojitsu_forecast_versions')).n), 0);
 });
+
+test('FR-REV-YOJITSU-046 予測の版の読み戻しは、取り込んだ写しの行を版ごとに返し、history=1 で前の版（used は偽）も返す。引数の誤りは 400', async (t) => {
+  const db = await openTestDb({t});
+  const {projects, login, post} = await setup(db);
+  const admin = await login('admin@openingnight.invalid');
+  assert.equal((await post(admin, payload(snapshot))).status, 201);
+  assert.equal((await post(admin, payload(revised))).status, 201);
+  const app = createApp({db, mode: 'local'});
+  const get = async (query, cookie = admin) => {
+    const response = await app.request(`/api/revenue/forecast-versions${query}`, {headers: {cookie}});
+    return {status: response.status, body: await response.json()};
+  };
+  const id = projects['TR-P01'];
+  const latest = await get(`?projectId=${id}`);
+  assert.equal(latest.status, 200, JSON.stringify(latest.body));
+  assert.deepEqual(latest.body.versions.map((v) => [v.projectId, v.versionNo, v.effective, v.lineCount, v.lines.length]),
+    [[id, 2, true, expected['2回目'].行.length, expected['2回目'].行.length]]);
+  // 行は取り込んだ写しの期待値（build_yojitsu.py の2回目の行）と同じ
+  const expectLines = expected['2回目'].行.map((r) => [SCENARIO[r.シナリオ], r.月, r.項目, r['金額（円・税別）']]);
+  assert.deepEqual(latest.body.versions[0].lines.map((l) => [l.scenario, l.month, l.item, l.amountYen]), expectLines);
+  const history = await get(`?projectId=${id}&history=1`);
+  assert.deepEqual(history.body.versions.map((v) => [v.versionNo, v.effective, v.lines.every((l) => !l.used)]), [[1, false, true], [2, true, false]]);
+  // 別の案件の版は混ざらない
+  assert.deepEqual((await get(`?projectId=${projects['TR-P02']}`)).body.versions.map((v) => [v.projectId, v.versionNo]), [[projects['TR-P02'], 1]]);
+  for (const query of ['', '?projectId=0', '?projectId=abc', '?projectId=1.5', `?projectId=${id}&history=2`]) {
+    assert.equal((await get(query)).status, 400, query);
+  }
+});
+
+test('FR-REV-YOJITSU-046 FR-REV-YOJITSU-005 予測の版の読み戻しは財務の権限のある案件だけで、制作担当・権限の無い案件・別の組織・無い案件には同じ 403', async (t) => {
+  const db = await openTestDb({t});
+  const {projects, login, post} = await setup(db);
+  assert.equal((await post(await login('admin@openingnight.invalid'), payload(snapshot))).status, 201);
+  const app = createApp({db, mode: 'local'});
+  const get = async (email, projectId) => {
+    const response = await app.request(`/api/revenue/forecast-versions?projectId=${projectId}`, {headers: {cookie: await login(email)}});
+    return {status: response.status, body: await response.json()};
+  };
+  const id = projects['TR-P01'];
+  assert.equal((await get('production@openingnight.invalid', id)).status, 403);
+  // 編集担当は試作の案件1にだけ edit を持つ。架空の企画の案件は権限が無い
+  assert.deepEqual([(await get('editor@openingnight.invalid', id)).status, (await get('editor@openingnight.invalid', id)).body.error], [403, '予測を読む案件への権限がありません']);
+  const outsider = await get('outsider@other.invalid', id);
+  assert.deepEqual([outsider.status, outsider.body.error], [403, '予測を読む案件への権限がありません']);
+  const missing = await get('admin@openingnight.invalid', 999999);
+  assert.deepEqual([missing.status, missing.body.error], [403, '予測を読む案件への権限がありません']);
+});

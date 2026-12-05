@@ -1,0 +1,40 @@
+/* ロケ地の下の駐車場の表（LocationParkings.jsx）。見た目の決まり: core の docs/design/integrated-system-visual.md
+   （色7つ・赤は止まっている印だけ・角丸0・影なし・§7 の表の見た目）。トークンはこの表の中だけに置く */
+.pk{--ink:#111111;--paper:#ffffff;--soft:#f3f1ec;--sub:#5e5850;--faint:#6b655c;--rule:#cfc8ba;--red:#b3261e;
+  --jp:"Noto Sans JP","Yu Gothic","Hiragino Sans","Meiryo",sans-serif;
+  display:grid;gap:8px;min-width:0;margin-top:16px;color:var(--ink);font-family:var(--jp)}
+.pk *{border-radius:0;box-shadow:none}
+.pk-head{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px 12px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.pk-head h4{margin:0;font-size:14px;font-weight:800}
+.pk-count{color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums}
+.pk-head>button:first-of-type{margin-left:auto}
+.pk button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.pk button:hover:not(:disabled),.pk button:focus-visible{background:var(--soft);color:var(--ink);border-color:var(--ink)}
+.pk button:disabled{border-color:var(--rule);background:var(--paper);color:var(--faint);cursor:default}
+.pk-wrap{max-width:100%;min-width:0;overflow-x:auto;container-type:inline-size}
+.pk-table{width:100%;min-width:560px;table-layout:fixed;border-collapse:collapse;background:var(--paper);font-size:13px}
+.pk-table.is-edit{min-width:640px}
+.pk-no-col{width:48px}.pk-map-col{width:22%}.pk-op-col{width:160px}
+.pk-table th,.pk-table td{border:1px solid var(--rule);padding:4px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.pk-table thead th{background:var(--soft);color:var(--ink);font-weight:700;white-space:nowrap}
+.pk-table th.pk-no{background:var(--soft);text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.pk-table input{display:block;width:100%;min-width:0;min-height:40px;padding:0 6px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);font:inherit}
+.pk-table input:focus{outline:2px solid var(--ink);outline-offset:-2px;border-color:var(--ink)}
+.pk-table input:disabled{color:var(--faint)}
+.pk-table td.is-bad input{border:2px solid var(--red)}
+/* 誤りのある欄は、入力中も赤い枠が見えるようにする（選んだ印の黒い線は外側に出す） */
+.pk-table td.is-bad input:focus{outline-offset:1px;border-color:var(--red)}
+.pk-bad-text{display:block;margin-top:2px;color:var(--red);font-size:12px;font-weight:700}
+.pk-map{display:inline-block;min-height:32px;line-height:32px;margin-top:2px;color:var(--ink);font-weight:700;text-decoration:underline}
+.pk-ops{white-space:nowrap}
+.pk-ops button{padding:0 8px;margin-right:4px}
+.pk-ops button:last-child{margin-right:0}
+.pk-hide{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 枠が狭いとき（iPad 第9世代の縦横）は欄を押しつぶさず、表を枠の中で横に送る（欄は約150px を保つ） */
+@container (max-width:820px){
+  .pk-table.is-edit{min-width:860px}
+  /* 横に送っても、上・下・削除は右端に残す */
+  .pk-table.is-edit thead th:last-child,.pk-table.is-edit td.pk-ops{position:sticky;right:0}
+  .pk-table.is-edit td.pk-ops{background:var(--paper)}
+  .pk-table.is-edit thead th:last-child::before,.pk-table.is-edit td.pk-ops::before{content:"";position:absolute;left:-1px;top:0;bottom:0;border-left:1px solid var(--rule)}
+}

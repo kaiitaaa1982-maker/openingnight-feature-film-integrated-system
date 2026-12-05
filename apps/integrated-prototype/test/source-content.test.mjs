@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {openTestDb} from './test-db.mjs';
 import {createApp} from '../src/app.mjs';
 import {registerSourceDocument, sha256Hex} from '../src/source-documents/source-documents-store.mjs';
-import {businessDataKeyAllowed, contentDisposition} from '../src/source-documents/source-content.mjs';
+import {businessDataKeyAllowed} from '../src/source-documents/source-content.mjs';
+import {contentDisposition} from '../src/source-documents/source-media-model.mjs';
 
 const enc = (text) => new TextEncoder().encode(text);
 async function login(app, email) {
@@ -69,4 +70,32 @@ test('外の置き場の原本は記録したキーで1回だけ読み、中身�
 
   const unbound = createApp({db, mode: 'local'});
   assert.equal((await get(await login(unbound, 'admin@openingnight.invalid'), externalId, unbound)).status, 501, '置き場につながっていなければ 501');
+});
+
+test('FR-CORE-DATA-069 文書・スクリプトとして動く形式で記録した原本は、元の形式で返さず application/octet-stream の attachment で返す。中身は変えない。PDF・画像・文字・Office は元の形式で inline', async (t) => {
+  const db = await openTestDb({t});
+  const app = createApp({db, mode: 'local'});
+  const admin = await login(app, 'admin@openingnight.invalid');
+  // 過去に記録した行（形式は上げた人が決めた文字のまま。source_documents は書き換えられない）
+  const put = async (fileName, mediaType, text) => (await registerSourceDocument(db, {orgId: 1, userId: 1, kind: 'other', fileName, mediaType, receivedOn: '2026-11-06', bytes: enc(text)})).id;
+  for (const [mediaType, fileName] of [['text/html', '架空.html'], ['text/javascript', '架空.js'], ['image/svg+xml', '架空.svg'], ['application/xhtml+xml', '架空.xhtml'], ['text/xml', '架空.xml']]) {
+    const text = `<script>/* 架空 ${mediaType} */</script>`;
+    const id = await put(fileName, mediaType, text);
+    for (const query of ['', '?download=1']) {
+      const response = await app.request(`/api/source-documents/${id}/content${query}`, {headers: {cookie: admin}});
+      assert.equal(response.status, 200, mediaType);
+      assert.equal(response.headers.get('content-type'), 'application/octet-stream', mediaType);
+      assert.match(response.headers.get('content-disposition'), /^attachment; /, mediaType);
+      assert.equal(response.headers.get('x-content-type-options'), 'nosniff', mediaType);
+      assert.equal(new TextDecoder().decode(await response.arrayBuffer()), text, `${mediaType} の中身はそのまま`);
+    }
+  }
+  const pptx = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  for (const [mediaType, fileName] of [['application/pdf', '架空.pdf'], ['image/jpeg', '架空.jpg'], ['text/plain', '架空.txt'], [pptx, '架空.pptx']]) {
+    const id = await put(fileName, mediaType, `架空の ${mediaType}`);
+    const response = await app.request(`/api/source-documents/${id}/content`, {headers: {cookie: admin}});
+    assert.equal(response.headers.get('content-type'), mediaType);
+    assert.match(response.headers.get('content-disposition'), /^inline; /, mediaType);
+    assert.equal(new TextDecoder().decode(await response.arrayBuffer()), `架空の ${mediaType}`);
+  }
 });

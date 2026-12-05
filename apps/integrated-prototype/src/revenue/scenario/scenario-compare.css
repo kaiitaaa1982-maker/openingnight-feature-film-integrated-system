@@ -163,3 +163,10 @@
 .sc-unit{position:absolute;right:8px;color:var(--ink-2);font-size:12px;pointer-events:none}
 .sc-table .sc-field-box{min-width:90px}
 .sc-table select{min-width:120px}
+/* 作品ごと・会社全体の切り替え（選んだものは黒く塗る。integrated-system-visual.md §3） */
+.sc-views{display:grid;gap:14px}
+.sc-view-tabs{display:flex;gap:0}
+.sc-view-tabs button{min-height:36px;padding:0 16px;border:1px solid var(--ink);border-radius:0;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.sc-view-tabs button+button{border-left:0}
+.sc-view-tabs button.is-on{background:var(--ink);color:var(--paper);font-weight:700}
+.sc-view-tabs button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}

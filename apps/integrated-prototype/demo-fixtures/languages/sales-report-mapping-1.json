@@ -1,0 +1,12 @@
+{
+  "ignoredColumns": ["備考"],
+  "mappings": [
+    {"target": "report_key", "mode": "source", "source": "報告番号"},
+    {"target": "partner_id", "mode": "literal", "valueType": "integer", "value": "1"},
+    {"target": "period_from", "mode": "source", "source": "販売開始"},
+    {"target": "period_to", "mode": "source", "source": "販売終了"},
+    {"target": "amount_ex_tax", "mode": "source", "source": "税抜売上"},
+    {"target": "tax_amount", "mode": "source", "source": "消費税"},
+    {"target": "amount_inc_tax", "mode": "add", "operands": ["税抜売上", "消費税"]}
+  ]
+}

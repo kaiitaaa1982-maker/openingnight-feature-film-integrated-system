@@ -4,8 +4,10 @@
 import {CONTRACT_DELIVERABLE_TEMPLATE, CUT_KINDS, DELIVERABLE_STATUSES, NOTE_RESULTS, PHASES, VIEWPOINTS, FROM_ROLES, ASSIGNEES,
   deliverableState, homeNumbers, isOpenNote, jstToday, normalizeCut, normalizeDeliverable, normalizeDeliverableEvent, normalizeNote, normalizeNoteAction,
   normalizeTask, normalizeTaskEvent, noteState, phaseSummaries, postFolderStatus, taskState, vimeoEmbed} from './post-model.mjs';
-import {addCut, addDeliverableEvent, addDeliverables, addNote, addNoteAction, addTask, addTaskEvent, readCutForWork, readItemForWork, readNoteForWork,
+import {readSchedule, appendSchedule, addCut, addDeliverableEvent, addDeliverables, addNote, addNoteAction, addTask, addTaskEvent, readCutForWork, readItemForWork, readNoteForWork,
   readPostDetail, readPostSummaries, readPostWork, readPostWorks, readSalesDeliverableForWork, readTaskForWork} from './post-store.mjs';
+
+import {validSchedule} from './schedule-model.mjs';
 
 const FORBIDDEN = 'この作品のポスプロへの権限がありません';
 const byKey = (rows, key) => {
@@ -115,6 +117,23 @@ export function registerPostRoutes(app, {db, bad, body, permittedProjects}) {
     return c.json({ok: true, today, work: {id: found.work.id, code: found.work.code, title: found.work.title, projectTitle: found.work.project_title},
       ...buildPostDetail(raw, today), vocabulary});
   });
+
+  app.get('/api/post/works/:workId/schedule', async c => {
+    const found = await workAccess(c);
+    if (found.error) return found.error;
+    const rows = await readSchedule(db,found.identity.org_id,found.work.id);
+    return c.json({ok: true, events: rows.map(row => {
+      const details = JSON.parse(row.day_details);
+      const fields = details.days ? {day_details: details.days, participants: details.participants} : {day_details: details};
+      return {...row, version: Number(row.version), ...fields};
+    })});
+  });
+  app.post('/api/post/works/:workId/schedule', c => guarded(c, async ({identity, work}, input) => {
+    if (!validSchedule(input) || !Number.isSafeInteger(input.version) || input.version < 0 ||
+        !/^[0-9a-f-]{36}$/.test(input.event_key)) return bad(c, '予定名・期間・日別の備考を確認してください', 400);
+    const result = await appendSchedule(db,identity,work,input);
+    return result ? c.json({ok:true}, 201) : bad(c, '予定が更新されています。予定表を読み直してください', 409);
+  }));
 
   app.post('/api/post/works/:workId/cuts', (c) => guarded(c, async ({identity, work}, input) => {
     const n = normalizeCut(input);

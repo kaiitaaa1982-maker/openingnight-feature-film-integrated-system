@@ -368,7 +368,7 @@ test('9: クラウドでは、拡張属性の一括登録が1値の上限（約1
   assert.equal((await admin.post('/imports/commit', {token: preview.body.token})).status, 200);
   const saleIds = (await db.all("SELECT s.id FROM sale_lines s JOIN report_imports r ON r.id=s.report_id WHERE r.report_key='W10-BIG' ORDER BY s.id")).map((r) => r.id);
   assert.equal(saleIds.length, 100);
-  const identity = {org_id: 1, user_id: 1, role: 'admin', email: 'admin@openingnight.invalid', expires_at: null};
+  const identity = {org_id: 1, user_id: 1, role: 'admin', email: 'admin@openingnight.invalid', expires_at: null, auth_kind: 'person'};
   const worker = createApp({db, mode: 'worker', authenticate: async () => identity});
   const post = async (payload) => {
     const response = await worker.request('/api/sales-sheet/values', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(payload)});

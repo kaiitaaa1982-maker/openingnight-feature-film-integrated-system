@@ -4,6 +4,7 @@ import {
   DAY_NIGHT_LABELS, FIELD_LABELS, STATUS_LABELS, approvalState, appliedRules, cardPage, editCard, extractedScene,
   hasProvenance, markCounts, markKind, markState, pageBoxes, pageSummary, setChecked,
 } from './script-structuring-model.mjs';
+import {pdfOpenOptions} from '../../source-documents/source-viewer-model.mjs';
 import './script-structuring.css';
 
 // 台本の構造化画面（FR-PROD-STRUCT-001・010）。左に保存した原本の頁と柱の枠、右に読み取ったシーンを並べ、
@@ -27,7 +28,7 @@ const bytesOf = (base64) => Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(
 const isPdf = (original) => /pdf/i.test(original?.mediaType || '') || /\.pdf$/i.test(original?.fileName || '');
 const STATE_LABELS = {checked: '確かめた', edited: '直した'};
 const TONE_LABELS = {open: '要確認あり', done: '確かめ済み', read: 'そのまま読めた'};
-// 登録済み（読むだけ）の台本では、確かめていない印を「確かめずに登録」と出す（読むだけでは確かめられないので、要確認とは言わない）
+// 登録済み（読むだけ）の台本で、確かめられない印を「確かめずに登録」と出す（登録のときに残した印を確かめられるときは要確認と出す。FR-PROD-STRUCT-014）
 const READONLY_TONE_LABELS = {...TONE_LABELS, open: '確かめずに登録'};
 const BOX_WORDS = {open: ' 要確認', done: ' 確認済', read: ''};
 
@@ -128,8 +129,9 @@ function OriginalPane({artifactId, extraction, cards, selected, page, setPage, o
       const pdfjs = await loadPdfjs();
       // 原本は利用者が上げたファイルなので、描くのに要る機能だけを使う。WebAssembly の復号は使わない（CSP に 'wasm-unsafe-eval' を足さない）。
       // JPEG 2000・JBIG2 の画像は、WebAssembly を使わない JavaScript の復号（pdfjs/wasm/ の *_nowasm_fallback.js）で描く。
-      // 文字の対応表・書体・復号は同じオリジンから読む。画像は1枚2,500万画素まで（大きすぎる画像でタブを固めない）
-      task = pdfjs.getDocument({data: bytesOf(x.base64), cMapUrl: `${BASE}pdfjs/cmaps/`, cMapPacked: true, standardFontDataUrl: `${BASE}pdfjs/standard_fonts/`, wasmUrl: `${BASE}pdfjs/wasm/`, useWasm: false, enableXfa: false, maxImageSize: 25000000});
+      // 文字の対応表・書体・復号は同じオリジンから読む。画像は1枚2,500万画素まで（大きすぎる画像でタブを固めない）。
+      // 設定は見る画面と同じ pdfOpenOptions（共通の原本の見る画面の決まり。スクリプトと eval を切ったまま）
+      task = pdfjs.getDocument({data: bytesOf(x.base64), ...pdfOpenOptions(BASE)});
       const loaded = await task.promise;
       if (cancelled) {
         loaded.destroy();
@@ -228,19 +230,21 @@ function Reason({card, field, extraction}) {
   return <span className={`ss-reason${state === 'open' ? '' : ' is-done'}`}>{state === 'none' ? '読み方' : '理由'}: {info.reason}</span>;
 }
 
-function CheckBox({card, field, extraction, readOnly, onChange}) {
+// 登録済みの原本では値は読むだけで、登録のときに残した印（savedCard でまだ開いている印）だけを確かめられる
+function CheckBox({card, field, extraction, readOnly, checkable, savedCard, onChange}) {
   const state = markState(card, field, extraction);
+  const locked = readOnly && !(checkable && markState(savedCard || card, field, extraction) === 'open');
   if (state === 'none' || state === 'edited') return null;
   return (
     <label className="ss-check">
-      <input type="checkbox" disabled={readOnly} checked={state === 'checked'} onChange={(e) => onChange(setChecked(card, field, e.target.checked))} aria-label={`S#${card.sceneNo}の${FIELD_LABELS[field]}を確かめた`} />
+      <input type="checkbox" disabled={locked} checked={state === 'checked'} onChange={(e) => onChange(setChecked(card, field, e.target.checked))} aria-label={`S#${card.sceneNo}の${FIELD_LABELS[field]}を確かめた`} />
       確かめた
     </label>
   );
 }
 
-function SceneCard({card, index, extraction, selected, readOnly, onSelect, onChange, onRemove, cardRef}) {
-  const toneLabels = readOnly ? READONLY_TONE_LABELS : TONE_LABELS;
+function SceneCard({card, savedCard, index, extraction, selected, readOnly, checkable, onSelect, onChange, onRemove, cardRef}) {
+  const toneLabels = readOnly && !checkable ? READONLY_TONE_LABELS : TONE_LABELS;
   const edit = (key, value) => onChange(editCard(card, key, value));
   const page = cardPage(card, extraction);
   const states = ['sceneNo', 'location', 'dayNight', 'cast', 'pageEighths'].map((key) => markState(card, key, extraction));
@@ -250,7 +254,7 @@ function SceneCard({card, index, extraction, selected, readOnly, onSelect, onCha
       <span className="ss-field-name">{FIELD_LABELS[key]}</span>
       <span className="ss-field-value">{control}</span>
       <Mark card={card} field={key} extraction={extraction} />
-      <CheckBox card={card} field={key} extraction={extraction} readOnly={readOnly} onChange={onChange} />
+      <CheckBox card={card} field={key} extraction={extraction} readOnly={readOnly} checkable={checkable} savedCard={savedCard} onChange={onChange} />
       <Reason card={card} field={key} extraction={extraction} />
     </div>
   );
@@ -288,13 +292,17 @@ function SceneCard({card, index, extraction, selected, readOnly, onSelect, onCha
   );
 }
 
-export function ScriptStructuring({artifactId, extraction, cards, onChange, onApprove, onReset, onAdd, readOnly, busy, request, savedVersion}) {
+export function ScriptStructuring({artifactId, extraction, cards, onChange, onApprove, onRegister, onSaveChecks, savedCards, onReset, onAdd, readOnly, busy, request, savedVersion}) {
   const [selected, setSelected] = useState(null);
   const [page, setPage] = useState(1);
   const cardRefs = useRef([]);
   const counts = useMemo(() => markCounts(cards, extraction), [cards, extraction]);
   const approval = useMemo(() => approvalState(cards, extraction), [cards, extraction]);
   const rules = appliedRules(extraction);
+  // 登録済みの原本で、残った印を確かめられるとき（値は読むだけ）
+  const checkable = Boolean(readOnly && onSaveChecks);
+  const savedOpen = useMemo(() => (checkable ? approvalState(savedCards || cards, extraction).open.length : 0), [checkable, savedCards, cards, extraction]);
+  const newlyChecked = savedOpen - approval.open.length;
   // 出どころの無い前の読み取り（シーンはあるが項目ごとの状態が無い）。シーンを読めなかった読み取りは前の読み取りと言わない
   const legacy = (extraction?.scenes || []).length > 0 && !hasProvenance(extraction);
   useEffect(() => {
@@ -315,7 +323,13 @@ export function ScriptStructuring({artifactId, extraction, cards, onChange, onAp
     <div className="ss-root">
       <div className="ss-summary" role="status">
         <span>シーン <strong>{cards.length}</strong>件</span>
-        {readOnly
+        {checkable && savedOpen > 0
+          ? <>
+            <span className={`ss-summary-open${approval.open.length ? '' : ' is-clear'}`}>要確認 <strong>{approval.open.length}</strong>件</span>
+            <span className="ss-summary-detail">登録済みの版{savedVersion ? `（第${savedVersion}版）` : ''}。値は読むだけで、登録のときに残した印を確かめられます。値を直すときは制作の香盤で直してください</span>
+            {approval.open.length > 0 && <button type="button" className="text" onClick={jumpToNextMark}>次の要確認へ</button>}
+          </>
+          : readOnly
           ? <span className="ss-summary-detail">登録済みの版{savedVersion ? `（第${savedVersion}版）` : ''}を読むだけで開いています。読み取りが付けた印: 補った {counts.inferred}・読めない {counts.missing}（確かめずに登録 {counts.open}）</span>
           : <>
             <span className={`ss-summary-open${approval.open.length ? '' : ' is-clear'}`}>要確認 <strong>{approval.open.length}</strong>件</span>
@@ -345,6 +359,8 @@ export function ScriptStructuring({artifactId, extraction, cards, onChange, onAp
                 extraction={extraction}
                 selected={selected === index}
                 readOnly={readOnly}
+                checkable={checkable}
+                savedCard={savedCards?.[index]}
                 cardRef={(node) => { cardRefs.current[index] = node; }}
                 onSelect={(i) => select(i)}
                 onChange={(next) => onChange(cards.map((c, n) => (n === index ? next : c)))}
@@ -360,15 +376,24 @@ export function ScriptStructuring({artifactId, extraction, cards, onChange, onAp
           )}
         </section>
       </div>
+      {checkable && savedOpen > 0 && (
+        <div className="ss-actions">
+          <span className="ss-actions-note">{newlyChecked > 0 ? `${newlyChecked}件に「確かめた」を付けました。保存すると版を1つ足します。` : '原本と見比べて、確かめた印に「確かめた」を付けてください。'}</span>
+          <button type="button" className="ss-register" disabled={newlyChecked <= 0 || busy} aria-busy={busy ? 'true' : undefined} onClick={onSaveChecks}>
+            確かめた印を保存（残り{approval.open.length}件）</button>
+        </div>
+      )}
       {!readOnly && (
         <div className="ss-actions">
           <button type="button" className="text" onClick={onReset}>読み取り結果に戻す</button>
           <button type="button" className="text" onClick={onAdd}>シーンを足す</button>
           <span className="ss-actions-note">
-            {approval.canApprove ? '承認すると、確認済みの版として保存し、香盤の日程づくりへ進みます。' : approval.open.length ? `要確認があと${approval.open.length}件あります。確かめるか直すと承認できます。` : 'シーンを1件以上入れてください。'}
+            {cards.length === 0 ? 'シーンを1件以上入れてください。' : approval.open.length ? `「まず登録」でシーン・役・出演を香盤に入れ、要確認${approval.open.length}件はあとで確かめられます。` : '「まず登録」でシーン・役・出演を香盤に入れます。撮影日はあとで決めます。'}
             {savedVersion ? `（第${savedVersion}版を保存済み）` : ''}
           </span>
-          <button type="button" disabled={!approval.canApprove || busy} aria-busy={busy ? 'true' : undefined} onClick={onApprove}>承認して香盤へ進む</button>
+          {onRegister && <button type="button" className="ss-register" disabled={cards.length === 0 || busy} aria-busy={busy ? 'true' : undefined} onClick={onRegister}>
+            {approval.open.length ? `要確認${approval.open.length}件を残して、まず登録` : 'まず登録（日程はあとで）'}</button>}
+          <button type="button" className="text" disabled={!approval.canApprove || busy} onClick={onApprove}>承認して日程づくりへ</button>
         </div>
       )}
     </div>

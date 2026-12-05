@@ -1,6 +1,7 @@
 // プリプロダクション（フォルダ原案 F03）の画面とオールスタッフの資料を、既存の制作の表から導く純関数。
 // 正本は会社ルートの plans/2026-10-22-folder-preprod.md。状態の列は持たず、読むたびに導く。
 // 入力は GET /api/production・GET /api/workflow/scripts・GET /api/field の返り値（新しい表は使わない第一切れ）。
+import {parkingView} from '../production/location-parkings-model.mjs';
 
 export const PREPROD_FOLDERS = Object.freeze([
   Object.freeze({id: 'F03-01', label: '脚本'}),
@@ -119,7 +120,7 @@ export function preprodSummary({production, scripts, field, plans, today}) {
     {id: 'F03-03', ...(!scenes.length ? {state: 'not_started', text: '未'} : unassigned.length ? {state: 'needs_review', text: `未割当 ${unassigned.length}`} : {state: 'done', text: '済'}), page: '制作', tab: 'kouban'},
     {id: 'F03-04', ...(!days.length ? {state: 'not_started', text: '未'} : timedDays.length < days.length ? {state: 'in_progress', text: `${timedDays.length}/${days.length}`} : {state: 'done', text: '済'}), page: '制作', tab: 'day'},
     {id: 'F03-05', ...(!(production?.appearances || []).length ? {state: 'not_started', text: '未'} : gap.scenes ? {state: 'needs_review', text: `不足 ${gap.scenes}`} : {state: 'done', text: '済'}), page: '制作', tab: 'costume'},
-    {id: 'F03-06', ...(!scenes.length ? {state: 'not_started', text: '未'} : (noLocation.length || locNoAddress.length) ? {state: 'needs_review', text: `未設定 ${noLocation.length + locNoAddress.length}`} : {state: 'done', text: '済'}), page: '制作', tab: 'location'},
+    {id: 'F03-06', ...(!scenes.length ? {state: 'not_started', text: '未'} : (noLocation.length || locNoAddress.length) ? {state: 'needs_review', text: `未設定 ${noLocation.length + locNoAddress.length}`} : {state: 'done', text: '済'}), page: 'ロケハン', params: {step: 'points'}},
     {id: 'F03-07', ...(!characters.length ? {state: 'not_started', text: '未'} : noActor.length ? {state: 'needs_review', text: `未入力 ${noActor.length}`} : {state: 'done', text: '済'}), page: '制作', tab: 'kouban'},
   ].map((f) => ({...f, label: PREPROD_FOLDERS.find((x) => x.id === f.id).label}));
 
@@ -128,8 +129,8 @@ export function preprodSummary({production, scripts, field, plans, today}) {
   if (unassigned.length) todos.push({key: 'unassigned', text: '撮影日に入っていないシーン', count: unassigned.length, detail: unassigned.slice(0, 8).map((s) => `S#${s.scene_no}`).join('・'), page: '制作', tab: 'kouban'});
   if (noMinutes.length) todos.push({key: 'minutes', text: '予定分が未入力のシーン', count: noMinutes.length, page: '制作', tab: 'kouban'});
   if (gap.scenes) todos.push({key: 'costume', text: '衣装が割り当たっていないシーン', count: gap.scenes, page: '制作', tab: 'costume'});
-  if (noLocation.length) todos.push({key: 'location', text: 'ロケ地が未設定のシーン', count: noLocation.length, page: '制作', tab: 'location'});
-  if (locNoAddress.length) todos.push({key: 'address', text: '住所が未入力のロケ地', count: locNoAddress.length, detail: locNoAddress.map((l) => l.name).join('・'), page: '制作', tab: 'location'});
+  if (noLocation.length) todos.push({key: 'location', text: 'ロケ地が未設定のシーン', count: noLocation.length, page: '制作', tab: 'kouban'});
+  if (locNoAddress.length) todos.push({key: 'address', text: '住所が未入力のロケ地', count: locNoAddress.length, detail: locNoAddress.map((l) => l.name).join('・'), page: 'ロケハン', params: {step: 'points'}});
   if (noActor.length) todos.push({key: 'actor', text: '俳優が未入力の役', count: noActor.length, detail: noActor.map((c) => c.name).join('・'), page: '制作', tab: 'kouban'});
   if (overdueTasks.length) todos.push({key: 'tasks', text: '期限を過ぎた準備タスク', count: overdueTasks.length, page: '制作', tab: 'prep'});
   todos.push(...planChecks({production, plans, today}));
@@ -174,7 +175,7 @@ export function meetingDocument({production, scripts, field, plans, today}) {
     decisions: summary.todos,
     schedule: dayRows,
     scenes: scenes.map((s) => ({id: s.id, methods: shootPlans.get(s.id)?.methods || '', equipment: shootPlans.get(s.id)?.equipment || '', no: s.scene_no, location: locs.get(s.location_key)?.name || s.location || '', dayNight: s.day_night || '', cast: castOf(s.id), looks: looksOf(s.id), pages: Number(s.page_eighths) || 0, minutes: Number(s.estimated_minutes) || 0, synopsis: s.synopsis || '', note: s.note || '', days: dayRows.filter((d) => d.scenes.includes(s.scene_no)).map((d) => d.date)})),
-    locations: (production?.locations || []).map((l) => ({name: l.name, address: l.address || '', greenRoom: l.green_room || '', parking: l.parking || '', facilities: l.facilities || '', contact: l.contact ? '有' : '', days: dayRows.filter((d) => d.locations.includes(l.name)).map((d) => d.date)})),
+    locations: (production?.locations || []).map((l) => ({name: l.name, address: l.address || '', greenRoom: l.green_room || '', parking: l.parking || '', parkings: parkingView(l), facilities: l.facilities || '', contact: l.contact ? '有' : '', days: dayRows.filter((d) => d.locations.includes(l.name)).map((d) => d.date)})),
     cast: (production?.characters || []).map((c) => ({role: c.name, actor: c.actor_name || '', days: cd.get(c.key) || 0, looks: (production?.looks || []).filter((l) => l.character_key === c.key).map((l) => l.label)})),
     tasks: (field?.tasks || []).filter((t) => t.status !== 'ready').map((t) => ({title: t.title, owner: t.owner_label || '', due: t.due_on || '', status: t.status})),
     arrangements: (plans?.arrangements || []).slice().sort((a, b) => String(a.starts_on || '9999').localeCompare(String(b.starts_on || '9999')) || a.kind.localeCompare(b.kind)),

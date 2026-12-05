@@ -1,0 +1,163 @@
+{
+  "kind": "budget",
+  "name": "科目・金額(税抜)の区画",
+  "read": {
+    "layout": "category_blocks",
+    "subtotal": "marker_row",
+    "category": "letter_prefix_then_order"
+  },
+  "header": {
+    "roles": {
+      "name": [
+        "科目",
+        "費目"
+      ],
+      "unitPrice": [
+        "単価"
+      ],
+      "qty": [
+        "数量"
+      ],
+      "unit": [
+        "単位"
+      ],
+      "amount": [
+        "金額(税抜)",
+        "金額",
+        "税抜"
+      ],
+      "amountIncTax": [
+        "金額(税込)"
+      ],
+      "actual": [
+        "実費"
+      ]
+    }
+  },
+  "subtotalMarkers": [
+    "小計"
+  ],
+  "totals": [
+    {
+      "to": "direct",
+      "equals": [
+        "直接制作費",
+        "直接制作費合計",
+        "直接制作費小計",
+        "直接制作費計"
+      ]
+    },
+    {
+      "to": "managementFee",
+      "equals": [
+        "制作管理費"
+      ]
+    },
+    {
+      "to": "contingency",
+      "equals": [
+        "予備費"
+      ]
+    },
+    {
+      "to": "total",
+      "equals": [
+        "総合計",
+        "総合計税抜",
+        "総合計税抜き"
+      ]
+    },
+    {
+      "to": "subtotalWithFee",
+      "equals": [
+        "小計"
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "to": "estimate",
+      "equals": [
+        "制作費見積",
+        "制作費見積り",
+        "制作費見積税抜",
+        "制作費見積税抜き",
+        "制作費見積り税抜",
+        "制作費見積り税抜き"
+      ]
+    },
+    {
+      "to": "tax",
+      "prefix": [
+        "消費税"
+      ]
+    },
+    {
+      "to": "totalIncTax",
+      "equals": [
+        "合計金額",
+        "合計金額税込"
+      ]
+    }
+  ],
+  "headerFields": [
+    {
+      "to": "createdOn",
+      "equals": [
+        "作成日"
+      ]
+    }
+  ],
+  "notes": {
+    "contains": [
+      "準備期間",
+      "撮影日数",
+      "完成",
+      "人数",
+      "スタッフ数"
+    ]
+  },
+  "ignore": [
+    {
+      "to": "cast_table",
+      "contains": [
+        "役名",
+        "役者名",
+        "所属"
+      ]
+    }
+  ],
+  "confirmedFills": [
+    "FFFF00"
+  ],
+  "breakdown": {
+    "amountHeader": {
+      "contains": [
+        "金額",
+        "合計"
+      ]
+    },
+    "label": {
+      "contains": [
+        "役名",
+        "名目",
+        "氏名",
+        "項目",
+        "内容"
+      ]
+    },
+    "qty": {
+      "prefix": [
+        "数量",
+        "日数",
+        "人数"
+      ]
+    },
+    "unitPrice": {
+      "prefix": [
+        "単価",
+        "日額"
+      ]
+    }
+  }
+}

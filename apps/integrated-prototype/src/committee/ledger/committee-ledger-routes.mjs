@@ -10,6 +10,7 @@
 // 制作担当は 403。契約の作品の財務の権限（settlementWork）が要り、権限の無い契約と別の組織の契約は同じ 403 にする。
 // 金額の計算は純関数（committee-*-model.mjs）、DB は store（committee-ledger-store.mjs）。問い合わせはすべて組織（identity.org_id）で絞る。
 import {dbErrorKind} from '../../data-platform/db-errors.mjs';
+import {unknownFieldErrors} from '../../core/request-fields.mjs';
 import {roundsFor} from './committee-schedule-model.mjs';
 import {statement, cumulativeBy, checkReportedPrior, entriesFromReport} from './committee-ledger-model.mjs';
 import {addTemplateVersion, readTemplates, saveTermFormula, readTermFormula, addScheduleVersion, addRoundOverride, readSchedule,
@@ -20,6 +21,10 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIERS = ['to_manager', 'to_members'];
 const today = () => new Date().toISOString().slice(0, 10);
 const addYears = (date, n) => `${Number(date.slice(0, 4)) + n}${date.slice(4)}`;
+
+// 本文の外側の知らない欄は、何も書かずに 400 にする（FR-SETL-COMM-027。型の中身・式・報告の中は、それぞれの検査が見る）
+// 画面（CommitteeLedger.jsx）は message だけを出すので、欄の名前を message にも載せる
+const unknownFieldsMessage = (errors) => `受け付けない欄があります: ${errors.map((e) => e.field).join('・')}`;
 
 export function registerCommitteeLedgerRoutes(app, {db, bad, body, settlementWork}) {
   if (!app || !db || typeof bad !== 'function' || typeof body !== 'function' || typeof settlementWork !== 'function') {
@@ -52,6 +57,8 @@ export function registerCommitteeLedgerRoutes(app, {db, bad, body, settlementWor
     const identity = c.get('identity');
     if (!identity || identity.role === 'production') return bad(c, '製作委員会の契約の型は財務担当の情報です', 403);
     const input = await body(c);
+    const unknown = unknownFieldErrors(input, ['code', 'name', 'body', 'reason']);
+    if (unknown.length) return bad(c, unknownFieldsMessage(unknown), 400, unknown);
     const code = String(input.code ?? '').trim();
     const name = String(input.name ?? '').trim();
     const reason = String(input.reason ?? '').trim();
@@ -107,6 +114,8 @@ export function registerCommitteeLedgerRoutes(app, {db, bad, body, settlementWor
     if (access.error) return access.error;
     const {identity, contract} = access;
     const input = await body(c);
+    const unknown = unknownFieldErrors(input, ['termVersionId', 'templateId', 'businesses', 'committeeSteps', 'budgetLines']);
+    if (unknown.length) return bad(c, unknownFieldsMessage(unknown), 400, unknown);
     const termVersionId = Number(input.termVersionId);
     if (!await termVersionOfContract(db, identity.org_id, contract.id, termVersionId)) {
       return bad(c, 'この契約の条件版がありません', 409);
@@ -124,6 +133,8 @@ export function registerCommitteeLedgerRoutes(app, {db, bad, body, settlementWor
     if (access.error) return access.error;
     const {identity, contract} = access;
     const input = await body(c);
+    const unknown = unknownFieldErrors(input, ['effectiveFrom', 'baseKind', 'baseDate', 'reason', 'sourceReference', 'phases']);
+    if (unknown.length) return bad(c, unknownFieldsMessage(unknown), 400, unknown);
     if (!Array.isArray(input.phases) || !input.phases.length) return bad(c, 'フェーズを1つ以上入れてください');
     try {
       // 式で回を導けることを、書く前に確かめる（読めない日程の版を残さない）
@@ -141,6 +152,8 @@ export function registerCommitteeLedgerRoutes(app, {db, bad, body, settlementWor
     if (access.error) return access.error;
     const {identity, contract} = access;
     const input = await body(c);
+    const unknown = unknownFieldErrors(input, ['tier', 'closeOn', 'field', 'valueOn', 'reason', 'sourceReference']);
+    if (unknown.length) return bad(c, unknownFieldsMessage(unknown), 400, unknown);
     if (!String(input.reason ?? '').trim()) return bad(c, '回だけの変更には理由を書いてください');
     try {
       await addRoundOverride(db, {orgId: identity.org_id, userId: identity.user_id, contractId: contract.id, tier: input.tier, closeOn: input.closeOn,
@@ -154,6 +167,8 @@ export function registerCommitteeLedgerRoutes(app, {db, bad, body, settlementWor
     if (access.error) return access.error;
     const {identity, contract} = access;
     const input = await body(c);
+    const unknown = unknownFieldErrors(input, ['tier', 'closeOn', 'report', 'reportedPrior', 'sourceReference']);
+    if (unknown.length) return bad(c, unknownFieldsMessage(unknown), 400, unknown);
     const tier = tierOf(c, input.tier);
     if (!tier || !DATE.test(String(input.closeOn ?? ''))) return bad(c, '段と締め日（YYYY-MM-DD）を入れてください');
     let rows;
@@ -178,6 +193,8 @@ export function registerCommitteeLedgerRoutes(app, {db, bad, body, settlementWor
     if (access.error) return access.error;
     const {identity, contract} = access;
     const input = await body(c);
+    const unknown = unknownFieldErrors(input, ['tier', 'closeOn', 'reason']);
+    if (unknown.length) return bad(c, unknownFieldsMessage(unknown), 400, unknown);
     const tier = tierOf(c, input.tier);
     if (!tier || !DATE.test(String(input.closeOn ?? '')) || !String(input.reason ?? '').trim()) return bad(c, '段・締め日と、取り消す理由を入れてください');
     try {

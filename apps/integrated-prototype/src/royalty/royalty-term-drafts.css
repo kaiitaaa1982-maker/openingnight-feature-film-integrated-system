@@ -1,0 +1,98 @@
+/* ロイヤリティの条件版の下書き（一覧と承認の画面）。見た目の決まり: core の docs/design/integrated-system-visual.md
+   （色は7つのトークンだけ・赤は「! 要確認」の面と、要確認の行・入力のセル・誤りの細い枠と文字だけ・角丸0・影なし）。
+   画面の決まり: core の docs/design/ui-guidelines.md、会社ルートの .agents/skills/ui-design-basics/ */
+.rtd{display:grid;gap:14px;min-width:0;color:var(--ink);background:var(--paper);font-family:var(--jp);font-size:15px;line-height:1.6}
+.rtd *{border-radius:0;box-shadow:none}
+.rtd button,.rtd input,.rtd select,.rtd textarea{font:inherit;color:inherit}
+.rtd :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.rtd input[type="checkbox"]{accent-color:var(--ink)}
+.rtd-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rtd-sub,.rtd-muted{color:var(--faint)}
+
+/* 状態の切り替え（選んだものは黒く塗る） */
+.rtd-filter{display:flex;flex-wrap:wrap;align-items:center;gap:0}
+.rtd-filter button{min-height:44px;padding:0 16px;border:1px solid var(--ink);border-left-width:0;background:var(--paper);cursor:pointer}
+.rtd-filter button:first-child{border-left-width:1px}
+.rtd-filter button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:800}
+.rtd-count{margin-left:14px;color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
+
+/* 空の状態 */
+.rtd-empty{display:grid;gap:6px;padding:18px;border:1px solid var(--rule);background:var(--soft)}
+.rtd-empty p{margin:0}
+.rtd-empty-state b{font-weight:800}
+.rtd-empty-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+
+/* 見出し */
+.rtd-link{justify-self:start;min-height:44px;padding:0;border:0;background:none;color:var(--sub);text-decoration:underline;cursor:pointer;font-size:13px}
+.rtd-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px;padding-bottom:10px;border-bottom:2px solid var(--ink)}
+.rtd-head h2{margin:0;font-size:22px;font-weight:800}
+.rtd-tag{display:inline-block;padding:0 6px;border:1px solid var(--ink);font-size:13px;line-height:22px;white-space:nowrap}
+.rtd-meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0;color:var(--sub);font-size:13px}
+.rtd-meta>div{display:flex;align-items:baseline;gap:6px}
+.rtd-meta dt{margin:0}
+.rtd-meta dd{margin:0;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+
+/* 要確認（赤の面はここだけ） */
+.rtd-alert{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;padding:10px 14px;background:var(--red);color:var(--paper)}
+.rtd-alert strong{font-size:16px;font-weight:800}
+
+/* 塊 */
+.rtd-block{display:grid;gap:8px;min-width:0}
+.rtd-block>h3{margin:0;padding-bottom:4px;border-bottom:1px solid var(--ink);font-size:15px;font-weight:800}
+
+/* 表（表計算の見た目: 行番号・細い罫線・見出しの地。§7） */
+.rtd-scroll{position:relative;overflow-x:auto;max-width:100%}
+.rtd-sheet{width:100%;min-width:46rem;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.rtd-sheet.rtd-num{min-width:34rem}
+.rtd-sheet th,.rtd-sheet td{padding:6px 8px;border:1px solid var(--rule);vertical-align:top;text-align:left;white-space:normal;overflow-wrap:break-word}
+.rtd-sheet tbody tr:last-child td,.rtd-sheet tbody tr:last-child th{border-bottom:1px solid var(--rule)}
+.rtd-sheet thead th{position:sticky;top:0;background:var(--soft);font-size:13px;font-weight:600}
+.rtd-sheet .rtd-n{width:2.6em;background:var(--soft);color:var(--faint);font-size:12px;text-align:right}
+.rtd-sheet th.rtd-k{background:var(--paper);font-weight:600;white-space:nowrap}
+.rtd-sheet .rtd-value-col{width:32%;min-width:14em}
+.rtd-sheet tr.is-need td,.rtd-sheet tr.is-need th{border-top-color:var(--red);border-bottom-color:var(--red)}
+.rtd-sheet tr.is-need .rtd-n{color:var(--red);font-weight:700}
+.rtd-sheet tfoot td{background:var(--soft);font-weight:700}
+.rtd-num td:nth-child(n+3){text-align:right}
+.rtd-src{color:var(--sub);font-size:13px}
+
+/* 人が埋める入力のセル（赤の細い枠） */
+.rtd-cell{display:grid;gap:4px}
+.rtd-in{width:100%;min-height:40px;padding:4px 6px;border:1px solid var(--red);background:var(--paper)}
+.rtd-in:focus{outline:2px solid var(--ink);outline-offset:0}
+.rtd-in:disabled{border-color:var(--rule);color:var(--faint)}
+textarea.rtd-in{min-height:64px;resize:vertical}
+.rtd-checks{display:flex;flex-wrap:wrap;gap:2px 12px;margin:0;padding:4px 6px}
+.rtd-checks label,.rtd-none{display:inline-flex;align-items:center;gap:6px;min-height:36px;cursor:pointer}
+.rtd-none{color:var(--sub);font-size:13px}
+.rtd-checks input,.rtd-none input,.rtd-check input{width:20px;height:20px;margin:0}
+.rtd-why{display:grid;gap:2px;margin:0;color:var(--red);font-size:12px}
+
+/* 条項・頁（押すと原本を開く） */
+.rtd-clause{display:inline-flex;align-items:center;min-height:32px;margin-right:8px;padding:0;border:0;background:none;color:var(--ink);text-decoration:underline;cursor:pointer;font-size:13px;white-space:nowrap}
+.rtd-clause-text{display:inline-block;margin-right:8px;white-space:nowrap}
+.rtd-meta .rtd-clause{min-height:auto;font-size:13px;font-weight:600;white-space:normal;text-align:left}
+
+/* 書けない条件の扱い */
+.rtd-check{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+
+/* 承認する（主）と差し戻す（離して枠だけ） */
+.rtd-actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:16px 32px;padding-top:14px;border-top:2px solid var(--ink)}
+.rtd-approve{display:grid;gap:8px;flex:1 1 360px;min-width:0}
+.rtd-return{display:grid;gap:8px;justify-items:end;flex:0 1 420px;min-width:0}
+.rtd-field{font-size:13px;font-weight:600}
+.rtd-actions textarea{width:100%;min-height:64px;padding:6px 8px;border:1px solid var(--ink);background:var(--paper);resize:vertical}
+.rtd-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.rtd-btn{min-height:44px;padding:0 22px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer}
+.rtd-btn:hover{background:var(--soft)}
+.rtd-btn.rtd-primary{background:var(--ink);color:var(--paper);font-weight:800}
+.rtd-btn:disabled,.rtd-btn.rtd-primary:disabled{border-color:var(--rule);background:var(--paper);color:var(--faint);cursor:not-allowed}
+.rtd-return-box{display:grid;gap:6px;width:min(420px,100%);justify-items:end}
+.rtd-status{min-height:1.6em;margin:0;color:var(--sub);font-size:13px}
+.rtd-fail{display:grid;gap:2px;padding:8px 12px;border:1px solid var(--red);color:var(--red);font-weight:700}
+.rtd-fail p{margin:0}
+
+@media (max-width:640px){
+  .rtd-return{justify-items:stretch}
+  .rtd-return-box{justify-items:stretch}
+}

@@ -17,7 +17,7 @@ async function appWithLogin(db) {
   const call = async (cookie, path, {method = 'GET', payload} = {}) => {
     const response = await app.request(`/api${path}`, {method, headers: {cookie, ...(payload ? {'content-type': 'application/json'} : {})}, body: payload ? JSON.stringify(payload) : undefined});
     const type = response.headers.get('content-type') || '';
-    return {status: response.status, body: type.includes('json') ? await response.json() : await response.arrayBuffer()};
+    return {status: response.status, headers: response.headers, body: type.includes('json') ? await response.json() : await response.arrayBuffer()};
   };
   return {login, call};
 }
@@ -153,4 +153,29 @@ test('見送りで閉じた案件には書けず、取消で戻せる。原本�
   detail = (await call(admin, path())).body;
   assert.equal(detail.closed, null);
   assert.equal(detail.stages.estimate, 'now');
+});
+
+test('FR-CORE-DATA-069 調達の原本は、置いた形式が文書・スクリプトとして動く形式（text/html・text/javascript）なら application/octet-stream で返し、どの形式も保存させて nosniff を付ける。中身は変えない', async (t) => {
+  const db = await openTestDb({t});
+  const {holderId} = await fixtures(db);
+  const {login, call} = await appWithLogin(db);
+  const admin = await login('admin@openingnight.invalid');
+  const created = await call(admin, '/chotatsu/cases', {method: 'POST', payload: {title: '架空の灯台', holderPartnerId: holderId, mediaFamily: 'videogram'}});
+  const path = (entry = '') => `/chotatsu/cases/${created.body.caseId}${entry}`;
+  const cases = [
+    {mediaType: 'text/html', fileName: '架空の見積.html', text: '<script>document.title="架空"</script>', served: 'application/octet-stream'},
+    {mediaType: 'text/javascript', fileName: '架空の見積.js', text: 'document.title="架空";', served: 'application/octet-stream'},
+    {mediaType: 'application/pdf', fileName: '架空の見積.pdf', text: '架空の見積書', served: 'application/pdf'},
+  ];
+  for (const item of cases) {
+    const placed = await call(admin, path('/documents'), {method: 'POST', payload: {docKind: 'estimate', fileName: item.fileName, mediaType: item.mediaType,
+      base64: Buffer.from(item.text).toString('base64')}});
+    assert.equal(placed.status, 201, JSON.stringify(placed.body));
+    const download = await call(admin, path(`/documents/${placed.body.sourceDocumentId}`));
+    assert.equal(download.status, 200, item.mediaType);
+    assert.equal(download.headers.get('content-type'), item.served, item.mediaType);
+    assert.match(download.headers.get('content-disposition'), /^attachment; /, item.mediaType);
+    assert.equal(download.headers.get('x-content-type-options'), 'nosniff', item.mediaType);
+    assert.equal(Buffer.from(download.body).toString(), item.text, item.mediaType);
+  }
 });

@@ -1,0 +1,227 @@
+{
+  "description": "渡す（個人へ払う残金の取り分を経費の行に結ぶ）の正解表。要件 docs/requirements/expenses/remainder-share.md の FR-EXP-REMAIN-035・036・049・050 と project-plbs.md の FR-EXP-PLBS-013・019・021 の文から、src を読まずに手で出した。数字・名前はすべて架空。受け取り手は取引先の ID（11＝個人L・12＝個人M）、経費は ID（101〜）。渡した額＝出金の額＋控除した源泉（取消の出金は負の額）。状態は、経費の請求書の明細か会計の版が無い＝unready、源泉が未確認＝withholding、確認済みで渡した額0＝scheduled、0より多く税込より少ない＝partial、税込と同じ＝paid、生きている渡すが無く前の締めに同じ受け取り手の生きている渡すがある＝blocked、ほか todo。前の締めの差＝いまの締めの額−前の締めで渡した額−前の締めの出金予定の残り（過払い: 渡した額がいまの額より多い／予定が多い／不足／同じ）。案件の BS の渡した額は、いまの締めに結びが無ければ null、前の締めに生きている渡すがあれば unresolved（理由 reclose）。結んだ経費が置き換えの取消でたどられるときは、たどった先の経費で読み、鎖のどこかに置き換えなしの取消があれば渡すは生きていない（行は渡す前に戻る）。たどった先の経費の税抜（ex。省くと inc と同じ）か支払先が締めの行と違えば、出金によらず mismatch で、渡す の段を止め、BS は unresolved（理由 mismatch）",
+  "cases": [
+    {
+      "name": "締め1 の個人L 48万円をまだ渡していない",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [], "expenses": [],
+      "expected": {"lines": [[2, 11, 480000, "todo", 0, 0, null, null, null, 1]], "earlier": [], "pool": [], "progress": [0, 1], "complete": false, "step": "todo", "bs": null}
+    },
+    {
+      "name": "渡したが経費の請求書の明細も会計の版も無い（未整備）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": false, "due": null, "accounting": null, "payments": []}],
+      "expected": {"lines": [[2, 11, 480000, "unready", 0, 480000, 1, 101, null, 2]], "earlier": [], "pool": [], "progress": [0, 1], "complete": false, "step": "todo", "bs": [0, false]}
+    },
+    {
+      "name": "請求書を整えたが源泉が未確認（確定前）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "unverified", "payments": []}],
+      "expected": {"lines": [[2, 11, 480000, "withholding", 0, 480000, 1, 101, "2026-12-25", 2]], "earlier": [], "pool": [], "progress": [0, 1], "complete": false, "step": "todo", "bs": [0, false]}
+    },
+    {
+      "name": "源泉を確かめて出金予定（出金はまだ）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": []}],
+      "expected": {"lines": [[2, 11, 480000, "scheduled", 0, 480000, 1, 101, "2026-12-25", 2]], "earlier": [], "pool": [], "progress": [0, 1], "complete": false, "step": "todo", "bs": [0, false]}
+    },
+    {
+      "name": "源泉 49,008円を控除する形で、出金 200,000円と控除 20,420円（渡した額 220,420円）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": [[200000, 20420, 1, null]]}],
+      "expected": {"lines": [[2, 11, 480000, "partial", 220420, 259580, 1, 101, "2026-12-25", 2]], "earlier": [], "pool": [], "progress": [0, 1], "complete": false, "step": "todo", "bs": [220420, false]}
+    },
+    {
+      "name": "残りも出金して渡し終わった（出金 430,992円＋控除 49,008円＝48万円）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": [[200000, 20420, 1, null], [230992, 28588, 2, null]]}],
+      "expected": {"lines": [[2, 11, 480000, "paid", 480000, 0, 1, 101, "2026-12-25", 2]], "earlier": [], "pool": [], "progress": [1, 1], "complete": true, "step": "done", "bs": [480000, false]}
+    },
+    {
+      "name": "全額を出金したあと出金を取り消した（渡した額 0円に戻る）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": [[480000, 0, 1, null], [-480000, 0, 2, 1]]}],
+      "expected": {"lines": [[2, 11, 480000, "scheduled", 0, 480000, 1, 101, "2026-12-25", 2]], "earlier": [], "pool": [], "progress": [0, 1], "complete": false, "step": "todo", "bs": [0, false]}
+    },
+    {
+      "name": "渡すを取り消した（経費の行を置き換えなしで取消）。行は渡す前に戻り、次の結びの番号は2",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": false, "due": null, "accounting": null, "payments": [], "void": {"replacement": null}}],
+      "expected": {"lines": [[2, 11, 480000, "todo", 0, 0, null, null, null, 2]], "earlier": [], "pool": [], "progress": [0, 1], "complete": false, "step": "todo", "bs": [0, false]}
+    },
+    {
+      "name": "経費を取消と置き換えで直し、置き換えた経費で全額を出金した（置き換えの先を読む）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-20", "accounting": "confirmed", "payments": [], "void": {"replacement": 102}},
+        {"id": 102, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-28", "accounting": "confirmed", "payments": [[480000, 0, 1, null]]}],
+      "expected": {"lines": [[2, 11, 480000, "paid", 480000, 0, 1, 102, "2026-12-28", 2]], "earlier": [], "pool": [], "progress": [1, 1], "complete": true, "step": "done", "bs": [480000, false]}
+    },
+    {
+      "name": "締め1 で個人L に48万円を渡し終えたあと、締め2 で L は44万円（過払い 4万円）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]},
+        {"no": 2, "remainder": 1100000, "lines": [["company", 660000], ["person", 440000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": [[480000, 0, 1, null]]}],
+      "expected": {"lines": [[2, 11, 440000, "blocked", 0, 0, null, null, null, 1]], "earlier": [[11, [1], 480000, 0, 440000, -40000, "over_paid"]], "pool": [], "progress": [0, 1],
+        "complete": false, "step": "stop", "bs": [null, true], "bsReasons": ["reclose"]}
+    },
+    {
+      "name": "締め1 の渡すが出金前（予定 48万円）のまま、締め2 で L は52万円（不足 4万円）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]},
+        {"no": 2, "remainder": 1300000, "lines": [["company", 780000], ["person", 520000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": []}],
+      "expected": {"lines": [[2, 11, 520000, "blocked", 0, 0, null, null, null, 1]], "earlier": [[11, [1], 0, 480000, 520000, 40000, "short"]], "pool": [], "progress": [0, 1],
+        "complete": false, "step": "stop", "bs": [null, true], "bsReasons": ["reclose"]}
+    },
+    {
+      "name": "締め1 で 20万円だけ出金し（予定の残り 28万円）、締め2 で L は44万円（渡した額は超えないが、予定と合わせると 4万円多い）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]},
+        {"no": 2, "remainder": 1100000, "lines": [["company", 660000], ["person", 440000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": [[200000, 0, 1, null]]}],
+      "expected": {"lines": [[2, 11, 440000, "blocked", 0, 0, null, null, null, 1]], "earlier": [[11, [1], 200000, 280000, 440000, -40000, "over_scheduled"]], "pool": [], "progress": [0, 1],
+        "complete": false, "step": "stop", "bs": [null, true], "bsReasons": ["reclose"]}
+    },
+    {
+      "name": "締め1 で渡し終えた 48万円と、締め2 の L の 48万円が同じ（差 0円。それでも引き継がず、決めるまで渡し終わらない）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]},
+        {"no": 2, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": [[480000, 0, 1, null]]}],
+      "expected": {"lines": [[2, 11, 480000, "blocked", 0, 0, null, null, null, 1]], "earlier": [[11, [1], 480000, 0, 480000, 0, "even"]], "pool": [], "progress": [0, 1],
+        "complete": false, "step": "stop", "bs": [null, true], "bsReasons": ["reclose"]}
+    },
+    {
+      "name": "締め2 で L が行き先から外れた（締め1 で渡した 48万円がまるごと過払い）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]},
+        {"no": 2, "remainder": 1100000, "lines": [["company", 1100000]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": [[480000, 0, 1, null]]}],
+      "expected": {"lines": [], "earlier": [[11, [1], 480000, 0, 0, -480000, "over_paid"]], "pool": [], "progress": [0, 0], "complete": false, "step": "stop", "bs": [null, true], "bsReasons": ["reclose"]}
+    },
+    {
+      "name": "締め1 の渡すを取り消してから締め2（前の締めの生きている渡すが無いので、締め2 の行は渡す前）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]},
+        {"no": 2, "remainder": 1300000, "lines": [["company", 780000], ["person", 520000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": false, "due": null, "accounting": null, "payments": [], "void": {"replacement": null}}],
+      "expected": {"lines": [[2, 11, 520000, "todo", 0, 0, null, null, null, 1]], "earlier": [], "pool": [], "progress": [0, 1], "complete": false, "step": "todo", "bs": null}
+    },
+    {
+      "name": "プールの行がある（個人L 36万円は渡し終えたが、プール 24万円の渡し方は未決なので渡し終わらない）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 600000], ["person", 360000, 11], ["pool", 240000]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 360000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": [[360000, 0, 1, null]]}],
+      "expected": {"lines": [[2, 11, 360000, "paid", 360000, 0, 1, 101, "2026-12-25", 2]], "earlier": [], "pool": [[3, 240000]], "progress": [1, 1], "complete": false, "step": "todo", "bs": [360000, false]}
+    },
+    {
+      "name": "渡し終えたが、締めたあとに材料が変わった（決め直すまで渡し終わったと言わない）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "changed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": [[480000, 0, 1, null]]}],
+      "expected": {"lines": [[2, 11, 480000, "paid", 480000, 0, 1, 101, "2026-12-25", 2]], "earlier": [], "pool": [], "progress": [1, 1], "complete": false, "step": "todo", "bs": [480000, false]}
+    },
+    {
+      "name": "個人が2人（L 30万円は渡し終え、M 18万円はまだ）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 300000, 11], ["person", 180000, 12]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 300000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": [[300000, 0, 1, null]]}],
+      "expected": {"lines": [[2, 11, 300000, "paid", 300000, 0, 1, 101, "2026-12-25", 2], [3, 12, 180000, "todo", 0, 0, null, null, null, 1]], "earlier": [], "pool": [],
+        "progress": [1, 2], "complete": false, "step": "todo", "bs": [300000, false]}
+    },
+    {
+      "name": "行き先が会社だけ（渡す個人の行もプールも無い。締めたら渡し終わり）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 1200000]]}],
+      "closeState": "closed", "payouts": [], "expenses": [],
+      "expected": {"lines": [], "earlier": [], "pool": [], "progress": [0, 0], "complete": true, "step": "done", "bs": null}
+    },
+    {
+      "name": "超過で負担を個人が負う締め（負担の行は払う行でないので渡すの行にせず、個人が負う分の受け取り方は未決なので渡し終わらない）",
+      "closings": [{"no": 1, "remainder": -900000, "lines": [["company", 540000], ["person", 360000, 11]]}],
+      "closeState": "closed", "payouts": [], "expenses": [],
+      "expected": {"lines": [], "earlier": [], "pool": [], "progress": [0, 0], "complete": false, "step": "todo", "bs": null}
+    },
+    {
+      "name": "超過を会社が全部負う締め（払う行が無いので、締めたら渡し終わり）",
+      "closings": [{"no": 1, "remainder": -900000, "lines": [["company", 900000]]}],
+      "closeState": "closed", "payouts": [], "expenses": [],
+      "expected": {"lines": [], "earlier": [], "pool": [], "progress": [0, 0], "complete": true, "step": "done", "bs": null}
+    },
+    {
+      "name": "締め2 の記録の行が欠けている（アプリを通さない書き込み）。いまの締めは行の揃った締め1 で、渡し終わったと言わない",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]},
+        {"no": 2, "remainder": 1200000, "lines": [["company", 720000]], "lineCount": 2}],
+      "closeState": "changed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": [[480000, 0, 1, null]]}],
+      "expected": {"lines": [[2, 11, 480000, "paid", 480000, 0, 1, 101, "2026-12-25", 2]], "earlier": [], "pool": [], "progress": [1, 1], "complete": false, "step": "todo", "bs": [480000, false],
+        "incomplete": [2]}
+    },
+    {
+      "name": "経費を取消と置き換えで直したあと、置き換えた経費を置き換えなしで取り消した（鎖の先が取消。行は渡す前に戻り、次の結びの番号は2）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": [], "void": {"replacement": 102}},
+        {"id": 102, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-28", "accounting": "confirmed", "payments": [], "void": {"replacement": null}}],
+      "expected": {"lines": [[2, 11, 480000, "todo", 0, 0, null, null, null, 2]], "earlier": [], "pool": [], "progress": [0, 1], "complete": false, "step": "todo", "bs": [0, false]}
+    },
+    {
+      "name": "置き換えを2回たどる（101 → 102 → 103）。103 で全額を出金した",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": [], "void": {"replacement": 102}},
+        {"id": 102, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-26", "accounting": "confirmed", "payments": [], "void": {"replacement": 103}},
+        {"id": 103, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-27", "accounting": "confirmed", "payments": [[480000, 0, 1, null]]}],
+      "expected": {"lines": [[2, 11, 480000, "paid", 480000, 0, 1, 103, "2026-12-27", 2]], "earlier": [], "pool": [], "progress": [1, 1], "complete": true, "step": "done", "bs": [480000, false]}
+    },
+    {
+      "name": "置き換えた経費の税抜が行と違う（47万円）。全額を出金しても渡したと言わず、額・支払先の不一致で止め、BS は出さない",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": [], "void": {"replacement": 102}},
+        {"id": 102, "partner": 11, "inc": 470000, "detailed": true, "due": "2026-12-28", "accounting": "confirmed", "payments": [[470000, 0, 1, null]]}],
+      "expected": {"lines": [[2, 11, 480000, "mismatch", 470000, 0, 1, 102, "2026-12-28", 2]], "earlier": [], "pool": [], "progress": [0, 1], "complete": false, "step": "stop",
+        "bs": [null, true], "bsReasons": ["mismatch"]}
+    },
+    {
+      "name": "置き換えた経費の支払先が受け取り手と違う（個人M）。出金前でも額・支払先の不一致で止める",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "unverified", "payments": [], "void": {"replacement": 102}},
+        {"id": 102, "partner": 12, "inc": 480000, "detailed": true, "due": "2026-12-28", "accounting": "unverified", "payments": []}],
+      "expected": {"lines": [[2, 11, 480000, "mismatch", 0, 480000, 1, 102, "2026-12-28", 2]], "earlier": [], "pool": [], "progress": [0, 1], "complete": false, "step": "stop",
+        "bs": [null, true], "bsReasons": ["mismatch"]}
+    },
+    {
+      "name": "置き換えた経費の税抜は行と同じで、消費税を足した（税込 52.8万円）。税抜が合うので不一致でなく、税込まで出金して渡した",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed", "payments": [], "void": {"replacement": 102}},
+        {"id": 102, "partner": 11, "ex": 480000, "inc": 528000, "detailed": true, "due": "2026-12-28", "accounting": "confirmed", "payments": [[480000, 0, 1, null]]}],
+      "expected": {"lines": [[2, 11, 480000, "partial", 480000, 48000, 1, 102, "2026-12-28", 2]], "earlier": [], "pool": [], "progress": [0, 1], "complete": false, "step": "todo",
+        "bs": [480000, false]}
+    },
+    {
+      "name": "源泉 49,008円を控除した出金（430,992円）を取り消した（取消の出金は源泉も負の額。渡した額 0円で出金予定に戻る）",
+      "closings": [{"no": 1, "remainder": 1200000, "lines": [["company", 720000], ["person", 480000, 11]]}],
+      "closeState": "closed", "payouts": [[1, 2, 1, 101]],
+      "expenses": [{"id": 101, "partner": 11, "inc": 480000, "detailed": true, "due": "2026-12-25", "accounting": "confirmed",
+        "payments": [[430992, 49008, 1, null], [-430992, -49008, 2, 1]]}],
+      "expected": {"lines": [[2, 11, 480000, "scheduled", 0, 480000, 1, 101, "2026-12-25", 2]], "earlier": [], "pool": [], "progress": [0, 1], "complete": false, "step": "todo",
+        "bs": [0, false]}
+    },
+    {
+      "name": "締めの記録が無い",
+      "closings": [], "closeState": "none", "payouts": [], "expenses": [],
+      "expected": {"lines": [], "earlier": [], "pool": [], "progress": [0, 0], "complete": false, "step": "todo", "bs": null, "state": "none"}
+    }
+  ]
+}

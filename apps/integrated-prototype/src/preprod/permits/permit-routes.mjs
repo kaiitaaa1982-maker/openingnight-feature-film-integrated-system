@@ -3,18 +3,38 @@
 // 見る権限はプリプロの画面と同じ（案件に所属する人・管理者）。書く権限もプリプロの保存と同じ（管理者、または制作・編集の所属）。
 // 提出先（警察署・役所など）は組織で共通。組織の所属なら誰でも足し・直せる。
 // 祝日の表はまだ無いので、申請の最終日は土日だけを除いて数える（HOLIDAYS は空）。
-import {PERMIT_KINDS, PERMIT_STATES, PERMIT_DOCUMENT_ROLES, checkSpan, latestVersions, latestOfficeSettings, permitRow, filterRows} from './permit-model.mjs';
+import {PERMIT_KINDS, PERMIT_STATES, PERMIT_DOCUMENT_ROLES, checkSpan, latestVersions, latestOfficeSettings, permitRow, filterRows, applicantView, normalizeApplicant} from './permit-model.mjs';
 import {findWork, projectGrant, writeAudit} from '../preprod-store.mjs';
 import {isPlacedInWork} from '../vault-store.mjs';
-import {getSourceDocument} from '../../source-documents/source-documents-store.mjs';
+import {getSourceDocument, readSourceDocumentRevisionsFrom} from '../../source-documents/source-documents-store.mjs';
+import {latestVersionId} from '../../source-documents/source-revision-model.mjs';
 import {
   readOffices, readOfficeVersions, findOffice, latestOfficeVersion, createOffice, appendOfficeVersion,
   readWorks, findApplication, readApplicationRows, readApplicationVersions, readApplicationDocuments,
-  createApplication, appendApplicationVersion, linkDocument,
+  createApplication, appendApplicationVersion, linkDocument, readApplicant, appendApplicantVersion,
 } from './permit-store.mjs';
 
 const HOLIDAYS = Object.freeze([]);
 const STALE = 'ほかの人が先に直しました。開き直してください';
+// サービストークン（AI。identity.via）は、準備（draft）の版だけを入れられる。提出・許可・差戻・取下・済みは人が入れる（道路使用の下書き。会社ルートの plans/2026-11-23-location-scout.md の裁定 S1）
+const isAi = (identity) => identity?.via === 'service_token';
+// AI は、最新の版が準備（draft）の申請にだけ版を足し・原本を結べる（人が提出・許可に進めた申請を準備へ戻さない・書き換えない）
+const AI_ADVANCED = 'この申請は人が提出の段へ進めました。AI は直せません';
+// 例外: 使う日の終わりが今日（日本時間）より前の申請は、AI が原本（領収証・許可証）を根拠にした実績の版を足し、原本を結べる。
+// これから窓口へ出す申請は動かさない。根拠を残すため、実績の版にはメモを必須にする（代表 2026-12-05 の承認。brain の決定台帳）
+const AI_PAST_NOTE = '終わった申請の実績を入れるときは、根拠（領収証・許可証など）をメモに書いてください';
+const AI_PAST_ONLY = 'AI が提出・許可などの状態を入れられるのは、使う日が過ぎた申請の実績だけです。これからの申請は人が進めます';
+const isPast = (version, today) => Boolean(version?.ends_on) && version.ends_on < today;
+// AI が版を足してよいかの理由（よければ null）。current は最新の版（新しい申請なら null）、row は足す版、today は日本時間の日付
+export function aiVersionError({current, row, today}) {
+  if ((current == null || isPast(current, today)) && isPast(row, today)) return row.note ? null : AI_PAST_NOTE;
+  if (row.state !== 'draft') return AI_PAST_ONLY;
+  if (current && current.state !== 'draft') return AI_ADVANCED;
+  return null;
+}
+// AI は提出先を足せるが、設定（受け取りまでの日数・期間の上限）は直さない（申請の最終日を決めるため。代表 2026-11-24 に聞いたのは足すことだけ）。
+// AI の経路の許可の一覧（FR-CORE-DATA-067）にも載せず、受け口でも二重に断る
+const AI_OFFICE_EDIT = '提出先の設定は人が直します（AI は直せません）';
 
 const integer = (v, label) => { const n = Number(v); if (v == null || v === '' || !Number.isSafeInteger(n) || n <= 0) throw Error(`${label}を確認してください`); return n; };
 const optCount = (v, label, min, max) => { if (v == null || v === '') return null; const n = typeof v === 'number' ? v : Number(v); if (!Number.isSafeInteger(n) || n < min || n > max) throw Error(`${label}を確認してください`); return n; };
@@ -51,7 +71,8 @@ const versionInput = (v) => ({officeId: v.office_id, place: v.place, startsOn: v
 
 export function registerPermitRoutes(app, {db, bad, body, permittedProjects}) {
   const fail = (c, e, status = 400) => bad(c, e.message, status, undefined, e);
-  const audit = (i, action, entity, id, detail) => writeAudit(db, i.org_id, i.user_id, action, entity, id, detail);
+  // 監査の記録に呼び出しの経路（サービストークン）を残す
+  const audit = (i, action, entity, id, detail) => writeAudit(db, i.org_id, i.user_id, action, entity, id, isAi(i) ? {...detail, via: 'service_token'} : detail);
 
   async function visibleWorks(identity) {
     const allowed = new Set((await permittedProjects(db, identity, false)).map((p) => p.id));
@@ -111,7 +132,9 @@ export function registerPermitRoutes(app, {db, bad, body, permittedProjects}) {
     for (const w of works) if (await canWrite(i, w)) canWriteWorks.push(w.id);
     return c.json({ok: true, today, holidays: HOLIDAYS, applications: filterRows(rows, filter),
       works: works.map((w) => ({id: w.id, title: w.title, canWrite: canWriteWorks.includes(w.id)})),
-      offices: offices.map((o) => ({id: o.id, name: o.name, versionNo: o.versionNo, leadBusinessDays: o.lead_business_days, maxSpanDays: o.max_span_days, note: o.note}))});
+      offices: offices.map((o) => ({id: o.id, name: o.name, versionNo: o.versionNo, leadBusinessDays: o.lead_business_days, maxSpanDays: o.max_span_days, note: o.note})),
+      // 申請者（道路使用許可申請書の表紙）。書けるのは管理者の人だけ
+      applicant: applicantView(await readApplicant(db, i.org_id)), canEditApplicant: i.role === 'admin' && !isAi(i)});
   });
 
   app.get('/api/permits/:id', async (c) => {
@@ -119,7 +142,16 @@ export function registerPermitRoutes(app, {db, bad, body, permittedProjects}) {
     let id; try { id = integer(c.req.param('id'), '申請'); } catch (e) { return fail(c, e); }
     const found = await applicationFor(i, id);
     if (!found) return bad(c, '申請への権限がありません', 403);
-    const [versions, documents] = await Promise.all([readApplicationVersions(db, i.org_id, id), readApplicationDocuments(db, i.org_id, id)]);
+    const [versions, linked] = await Promise.all([readApplicationVersions(db, i.org_id, id), readApplicationDocuments(db, i.org_id, id)]);
+    const revisions = await readSourceDocumentRevisionsFrom(db, i.org_id, linked.map((d) => d.document_id));
+    // 結んだ版は付け替えず、新しい版の有無（has_newer）を添える（見る画面の「新しい版があります」。FR-CORE-DATA-071）。
+    // 最新の版の id は、置き場の原本を開ける管理者・編集者にだけ返す（ほかの役に置き場の原本の id と有無を出さない）
+    const seesTree = ['admin', 'editor'].includes(i.role);
+    const documents = linked.map(({in_vault: inVault, ...d}) => {
+      const latest = latestVersionId(revisions, Number(d.document_id));
+      const hasNewer = latest !== Number(d.document_id);
+      return {...d, in_vault: Number(inVault) === 1, has_newer: hasNewer, ...(seesTree ? {latest_id: hasNewer ? latest : null} : {})};
+    });
     return c.json({ok: true, application: found.application, versions, documents, canWrite: await canWrite(i, found.work)});
   });
 
@@ -127,6 +159,8 @@ export function registerPermitRoutes(app, {db, bad, body, permittedProjects}) {
     const i = c.get('identity');
     let input, workId, kind, row;
     try { input = await body(c); workId = integer(input.workId, '作品'); kind = pick(input.kind, PERMIT_KINDS, '種類'); row = normalizeVersion(input); } catch (e) { return fail(c, e); }
+    const createError = isAi(i) ? aiVersionError({current: null, row, today: todayJst()}) : null;
+    if (createError) return bad(c, createError, 403);
     if (!await workFor(i, workId, true)) return bad(c, '作品の制作編集権限がありません', 403);
     if (!await findOffice(db, i.org_id, row.office_id)) return bad(c, '提出先を確認してください', 400);
     const over = await spanError(i.org_id, row); if (over) return bad(c, over, 400);
@@ -155,7 +189,7 @@ export function registerPermitRoutes(app, {db, bad, body, permittedProjects}) {
     const current = versions.at(-1);
     if (!current) return bad(c, '申請への権限がありません', 403);
     const patch = {state: input.state};
-    for (const k of ['appliedOn', 'pickupOn', 'receivedOn']) if (Object.hasOwn(input, k)) patch[k] = input[k];
+    for (const k of ['appliedOn', 'pickupOn', 'receivedOn', 'note']) if (Object.hasOwn(input, k)) patch[k] = input[k];
     let row; try { row = normalizeVersion({...versionInput(current), ...patch}); } catch (e) { return fail(c, e); }
     return appendVersion(c, i, id, input.baseVersionNo, row);
   });
@@ -164,12 +198,18 @@ export function registerPermitRoutes(app, {db, bad, body, permittedProjects}) {
     const found = await applicationFor(i, id, true);
     if (!found) return bad(c, '申請の制作編集権限がありません', 403);
     const versions = await readApplicationVersions(db, i.org_id, id);
+    const today = todayJst();
+    const aiError = isAi(i) ? aiVersionError({current: versions.at(-1) ?? null, row, today}) : null;
+    if (aiError) return bad(c, aiError, 403);
+    // 終わった申請の実績の版（AI）。準備の確かめは外し、版の番号の一意で同時の書き込みを止める
+    const pastRecord = isAi(i) && isPast(versions.at(-1), today);
     const base = Number(baseVersionNo);
     if (!Number.isSafeInteger(base) || base !== versions.at(-1)?.version_no) return bad(c, STALE, 409);
     if (!await findOffice(db, i.org_id, row.office_id)) return bad(c, '提出先を確認してください', 400);
     const over = await spanError(i.org_id, row); if (over) return bad(c, over, 400);
-    try { await appendApplicationVersion(db, i.org_id, i.user_id, id, base + 1, row); } catch (e) { return bad(c, STALE, 409, undefined, e); }
-    await audit(i, 'append', 'permit_application', id, {versionNo: base + 1, state: row.state});
+    // AI の版は、同じ batch の中でも最新が準備のままかを確かめる（読んだあとに人が提出にしたら止める）
+    try { await appendApplicationVersion(db, i.org_id, i.user_id, id, base + 1, row, {requireDraft: isAi(i) && !pastRecord}); } catch (e) { return bad(c, STALE, 409, undefined, e); }
+    await audit(i, 'append', 'permit_application', id, pastRecord ? {versionNo: base + 1, state: row.state, pastRecord: true} : {versionNo: base + 1, state: row.state});
     return c.json({ok: true, versionNo: base + 1}, 201);
   }
 
@@ -182,9 +222,29 @@ export function registerPermitRoutes(app, {db, bad, body, permittedProjects}) {
     if (!found) return bad(c, '申請の制作編集権限がありません', 403);
     const allowed = i.role === 'admin' ? Boolean(await getSourceDocument(db, i.org_id, documentId)) : await isPlacedInWork(db, i.org_id, found.application.work_id, documentId);
     if (!allowed) return bad(c, 'この原本への権限がありません', 403);
+    if (isAi(i)) {
+      const latest = (await readApplicationVersions(db, i.org_id, id)).at(-1);
+      if (latest?.state !== 'draft' && !isPast(latest, todayJst())) return bad(c, AI_ADVANCED, 403);
+    }
     try { await linkDocument(db, i.org_id, i.user_id, id, documentId, role); } catch (e) { return bad(c, 'この原本はもう結び付いています', 409, undefined, e); }
     await audit(i, 'link', 'permit_application_document', id, {documentId, role});
     return c.json({ok: true}, 201);
+  });
+
+  // 申請者（組織で1つ。管理者の人だけが版を足す。AI は 403。会社ルートの plans/2026-12-03-road-use-ux-and-sketch.md の手順6）
+  app.post('/api/permit-applicant/versions', async (c) => {
+    const i = c.get('identity');
+    if (isAi(i)) return bad(c, '申請者は人が入れます（AI は入れられません）', 403);
+    if (i.role !== 'admin') return bad(c, '申請者を入れられるのは管理者だけです', 403);
+    let parsed;
+    try { parsed = normalizeApplicant(await body(c)); } catch (e) { return bad(c, e.message, e.unknownFields ? 400 : 422, e.unknownFields, e); }
+    const current = await readApplicant(db, i.org_id);
+    if (parsed.baseVersionNo !== Number(current?.version_no ?? 0)) return bad(c, STALE, 409);
+    const versionNo = parsed.baseVersionNo + 1;
+    try { await appendApplicantVersion(db, i.org_id, i.user_id, versionNo, parsed.row); } catch (e) { return bad(c, STALE, 409, undefined, e); }
+    // 監査には欄の字数だけを残す（住所・名前・電話を残さない）
+    await audit(i, 'append', 'permit_applicant', versionNo, {versionNo, lengths: Object.values(parsed.row).map((v) => (v ? v.length : 0))});
+    return c.json({ok: true, versionNo, applicant: applicantView({...parsed.row, version_no: versionNo})}, 201);
   });
 
   app.post('/api/permit-offices', async (c) => {
@@ -200,6 +260,7 @@ export function registerPermitRoutes(app, {db, bad, body, permittedProjects}) {
   app.post('/api/permit-offices/:id/versions', async (c) => {
     const i = c.get('identity');
     let id, input, row;
+    if (isAi(i)) return bad(c, AI_OFFICE_EDIT, 403);
     try { id = integer(c.req.param('id'), '提出先'); input = await body(c); row = normalizeOffice(input); } catch (e) { return fail(c, e); }
     const office = await findOffice(db, i.org_id, id);
     if (!office) return bad(c, '提出先を確認してください', 404);

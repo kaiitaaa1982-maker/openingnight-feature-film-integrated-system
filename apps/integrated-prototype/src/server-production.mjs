@@ -1,3 +1,4 @@
+import {localBusinessDataPorts} from './source-documents/business-data-local.mjs';
 import {serve} from '@hono/node-server';
 import {serveStatic} from '@hono/node-server/serve-static';
 import {existsSync,readFileSync} from 'node:fs';
@@ -15,7 +16,7 @@ for(const key of ['ON_DB_FILE','ON_PYTHON','ON_ANALYTICS_PYTHON','ON_ANALYTICS_R
 if(!existsSync(process.env.ON_DB_FILE))throw Error('移行検証済みDBが必要です。空DBを自動生成しません');
 const root=fileURLToPath(new URL('../',import.meta.url)),db=new LocalDatabase(resolve(process.env.ON_DB_FILE));
 const identities=new WeakMap();
-const app=createApp({db,mode:'production',authenticate:async request=>identities.get(request),
+const app=createApp({invoiceStorage:localBusinessDataPorts(process.env.ON_DB_FILE+'.invoice-files'),db,mode:'production',authenticate:async request=>identities.get(request),
   extractDocument:input=>extractDocument({...input,pythonPath:process.env.ON_PYTHON}),
   extractWorkbenchFile:input=>extractWorkbenchFile({...input,pythonPath:process.env.ON_PYTHON})});
  registerLocalWorkbenchAnalytics(app,{db,database:resolve(process.env.ON_DB_FILE),root:resolve(process.env.ON_ANALYTICS_ROOT),python:process.env.ON_ANALYTICS_PYTHON,node:process.execPath,script:resolve(root,'../../analytics-poc/run_workbench_snapshot.py')});

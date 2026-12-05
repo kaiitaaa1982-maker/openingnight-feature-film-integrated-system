@@ -30,8 +30,9 @@ export function registerCashbookRoutes(app, {db, bad, body, sha256}) {
   }
   async function accountOf(c, identity) {
     const raw = c.req.param('accountId');
-    if (!/^\d+$/.test(raw)) return {error: bad(c, '口座の番号を確かめてください', 400)};
-    const account = await readBankAccount(db, identity.org_id, Number(raw));
+    const accountId = /^\d+$/.test(raw) ? Number(raw) : NaN;
+    if (!Number.isSafeInteger(accountId) || accountId <= 0) return {error: bad(c, '口座の番号を確かめてください', 400)};
+    const account = await readBankAccount(db, identity.org_id, accountId);
     if (!account) return {error: bad(c, '口座が見つかりません', 404)};
     return {account: {...account, id: Number(account.id), gl_account_id: Number(account.gl_account_id)}};
   }

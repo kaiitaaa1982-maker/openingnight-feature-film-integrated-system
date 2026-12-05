@@ -1,0 +1,125 @@
+/* 道路使用の依頼（RoadUse.jsx・RoadUseMap.jsx・許可申請の画面の RoadUseRequests.jsx）。見た目の決まり: core の docs/design/integrated-system-visual.md
+   （色7つ・赤は「要確認」の枠と未確認の寸法の細い枠だけ・角丸0・影なし・§7 の表の見た目）。トークンはこの部品の中だけに置く。スマホの幅を先に考える */
+.ru{--ink:#111111;--paper:#ffffff;--soft:#f3f1ec;--sub:#5e5850;--faint:#6b655c;--rule:#cfc8ba;--red:#b3261e;
+  --jp:"Noto Sans JP","Yu Gothic","Hiragino Sans","Meiryo",sans-serif;
+  position:relative;display:grid;gap:8px;min-width:0;color:var(--ink);font-family:var(--jp);font-size:13px}
+.ru *{border-radius:0;box-shadow:none}
+.ru-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.ru-head h5{margin:0;font-size:14px;font-weight:800}
+.ru-head>button{margin-left:auto}
+.ru button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit;cursor:pointer}
+.ru button.on,.ru button.main{background:var(--ink);color:var(--paper)}
+.ru button:hover:not(:disabled),.ru button:focus-visible{background:var(--soft);color:var(--ink);border-color:var(--ink)}
+.ru button.on:hover:not(:disabled),.ru button.main:hover:not(:disabled){background:var(--ink);color:var(--paper)}
+.ru button:disabled{border-color:var(--rule);background:var(--paper);color:var(--faint);cursor:default}
+.ru-faint{color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums}
+.ru-tag{display:inline-block;padding:0 4px;border:1px solid var(--rule);color:var(--sub);font-size:12px;white-space:nowrap}
+.ru-tag.is-on{border-color:var(--ink);color:var(--ink)}
+.ru-tag.is-red{border-color:var(--red);color:var(--red)}
+.ru .ru-list,.ru .ru-sheet{width:100%;border-collapse:collapse;background:var(--paper);font-variant-numeric:tabular-nums}
+.ru .ru-list th,.ru .ru-list td,.ru .ru-sheet th,.ru .ru-sheet td{border:1px solid var(--rule);padding:4px 6px;text-align:left;vertical-align:middle;height:44px;overflow-wrap:anywhere}
+.ru .ru-list thead th,.ru .ru-sheet th{background:var(--soft);font-weight:700;white-space:nowrap}
+.ru .ru-sheet{table-layout:fixed}
+.ru .ru-sheet td{white-space:normal;word-break:break-all}
+.ru .ru-sheet th{width:76px;color:var(--sub);white-space:normal}
+.ru .ru-list .ru-no{width:52px;text-align:center}
+.ru .ru-list tr.is-open th,.ru .ru-list tr.is-open td{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.ru .ru-open{width:100%;padding:0;border:0;background:transparent;font-weight:700;text-decoration:underline}
+.ru-editor{display:grid;gap:8px;padding:8px 0;border-top:1px solid var(--rule)}
+.ru-steps,.ru-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ru-steps .ru-close{margin-left:auto}
+.ru-stage{display:grid;gap:8px;min-width:0}
+.ru-map{width:100%;height:clamp(260px,55vw,480px);border:1px solid var(--ink);background:var(--soft)}
+.ru-alert{margin:0;padding:8px 12px;background:var(--red);color:var(--paper);font-weight:700}
+.ru-pair{display:flex;flex-wrap:wrap;gap:6px}
+.ru input:not(.ru-hide){min-height:40px;min-width:0;width:100%;max-width:220px;padding:0 6px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);font:inherit}
+.ru-pair input:not(.ru-hide){width:auto;flex:1 1 130px;max-width:none}
+.ru input:focus{outline:2px solid var(--ink);outline-offset:-2px;border-color:var(--ink)}
+.ru td.ru-red{outline:1px solid var(--red);outline-offset:-2px;color:var(--red)}
+.ru td.ru-red input{border-color:var(--red)}
+.ru-bad{display:block;color:var(--red);font-size:12px;font-weight:700}
+/* スクショの上の手書き（見取り図の部品）を、この画面の色と形にそろえる */
+.ru .production-plan{--plan-blue:var(--ink);--plan-red:var(--red)}
+.ru .production-plan-surface{border:1px solid var(--ink);background:var(--soft)}
+.ru .production-plan-base{display:block;width:100%;height:auto}
+.ru .production-plan-tools button.selected{outline:2px solid var(--ink);outline-offset:-2px;background:var(--soft);color:var(--ink)}
+.ru .ru-hide{position:absolute;left:0;top:0;width:1px;min-width:0;height:1px;min-height:0;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ru-line{display:block;width:100%;max-width:480px;height:auto;border:1px solid var(--rule)}
+/* 地図の絵（Maps Static API）と、同じ大きさで重ねる番号・方位・縮尺の透明な SVG */
+.ru-linemap{position:relative;width:100%;max-width:640px;margin:0;border:1px solid var(--ink);background:var(--soft);line-height:0}
+.ru-linemap img{display:block;width:100%;height:auto}
+.ru-linemap .ru-linemap-over{position:absolute;inset:0;pointer-events:none}
+/* 許可申請の画面では表が横に流れる（スマホは表の幅 560px）。線の図は流れずに見えている幅に収める */
+.ru-requests .ru-linemap,.ru-requests .ru-line{position:sticky;left:0}
+.ru-requests .ru-linemap{max-width:min(640px,calc(100vw - 48px))}
+.ru-requests .ru-line{max-width:min(480px,calc(100vw - 48px))}
+.ru-requests{margin:0 0 16px}
+.ru-scroll{max-width:100%;overflow-x:auto}
+.ru-requests .ru-scroll .ru-list{min-width:560px}
+.ru-link{color:var(--ink);font-weight:700;text-decoration:underline;min-height:44px;line-height:44px}
+/* 段の案内（手順5）。いまの段は黒く塗る。済んだ段は細い線の枠 */
+.ru-guide{display:grid;gap:6px;margin:0 0 8px}
+.ru-guide-steps{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none}
+.ru-guide-steps li{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px solid var(--rule);color:var(--sub);font-size:12px;min-height:28px}
+.ru-guide-steps li.is-done{border-color:var(--ink);color:var(--ink)}
+.ru-guide-steps li.is-now{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:700}
+.ru-guide-no{font-variant-numeric:tabular-nums}
+.ru-guide-text{margin:0;font-size:14px;font-weight:700;color:var(--ink)}
+.ru-make{margin-top:12px;padding-top:8px;border-top:1px solid var(--rule)}
+.ru-make h6{margin:0 0 6px;font-size:13px;font-weight:800}
+.ru-make-row{align-items:flex-end}
+.ru-make label{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0}
+.ru-make label>span{white-space:nowrap;font-size:12px;font-weight:700}
+.ru-make .ru-grow{flex:1 1 220px}
+.ru .ru-make .ru-grow input{width:100%;max-width:none;min-width:0}
+.ru-link{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:var(--ink);font-weight:700;text-decoration:underline}
+.ru-ask-text{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.ru-ask-text>span{font-size:12px;font-weight:700}
+.ru-ask-text textarea{width:100%;min-width:0;border:1px solid var(--rule);background:var(--paper);color:var(--ink);font:inherit;font-size:13px;padding:6px}
+
+/* 地図で置くもの（線・カメラ・被写体）とカメラと被写体の印の表（決まり H） */
+.ru-seg { display: inline-flex; gap: 0; }
+.ru-seg button + button { margin-left: -1px; }
+.ru-marks { max-width: 480px; }
+.ru-marks input { width: 8em; }
+.ru-marks select.ru-red { border-color: var(--red); color: var(--red); }
+.ru-mark-label { transform: translateY(-16px); text-shadow: 0 0 2px #fff, 0 0 2px #fff; }
+
+/* 案A「次にすること」（会社ルートの plans/2026-12-02-road-use-flow-and-package.md）: 開いた依頼の上の見出し・いまの段の箱・できた書類・畳んだ所 */
+.ru-card-head { display: flex; align-items: flex-start; gap: 12px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 8px; }
+.ru-card-head > div:first-child { flex: 1; min-width: 0; }
+.ru-card-title { font-weight: 700; font-size: 17px; overflow-wrap: anywhere; }
+.ru-next, .ru-done { border: 2px solid var(--ink); padding: 12px; margin: 10px 0; }
+.ru-next h6, .ru-done h6 { margin: 0 0 8px; font-size: 15px; }
+.ru-fold { border-top: 1px solid var(--rule); padding: 8px 0; }
+.ru-fold > summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.ru-next .ru-make-row { align-items: flex-end; }
+.ru-next .ru-grow { flex: 1 1 320px; min-width: 0; }
+.ru-next .ru-grow input { width: 100%; }
+.ru-phrases { border: 1px solid #cfc8ba; padding: 8px 12px 12px; margin: 12px 0 0; min-width: 0; display: grid; gap: 8px; }
+.ru-phrases legend { font-weight: 700; padding: 0 4px; }
+.ru-phrases select { max-width: 100%; }
+.ru-phrase-group { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+.ru-phrases .ru-check { display: inline-flex; flex-direction: row; gap: 8px; align-items: center; min-height: 44px; font-weight: 400; }
+.ru-phrases .ru-check input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: #111111; }
+.ru-phrase-group > .ru-faint { flex-basis: 100%; }
+.ru-phrase-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.ru-phrase-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ru .ru-next .ru-grow input, .ru .ru-phrases .ru-grow select { width: 100%; max-width: none; min-width: 0; }
+.ru-scenes { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.ru-scenes .ru-check { display: inline-flex; flex-direction: row; gap: 8px; align-items: center; min-height: 44px; font-weight: 400; }
+.ru-scenes .ru-check input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: #111111; }
+.ru-sheet .ru-pair select { min-width: 8em; }
+.ru-map-hint { margin: 6px 0; padding: 6px 10px; border: 1px solid #cfc8ba; background: #ffffff; font-size: 13px; }
+
+/* 「次はここ」: 次に触る所を赤い枠と札で示す（会社ルートの plans/2026-12-03-road-use-ux-and-sketch.md の手順2） */
+.ru-here { outline: 2px solid var(--red); outline-offset: 2px; border-radius: 6px; position: relative; }
+tr.ru-here { outline-offset: -2px; }
+.ru-here-tag { display: inline-block; margin: 0 6px 4px 0; padding: 1px 8px; border-radius: 999px; background: var(--red); color: #fff; font-size: 12px; font-weight: 600; line-height: 1.6; vertical-align: middle; }
+th .ru-here-tag { margin: 0 0 0 6px; }
+/* 主ボタンの帯: 依頼の中を下へ見ていっても、画面の下に貼り付いて押せる（手順3） */
+.ru-dock { position: sticky; bottom: 0; z-index: 3; background: var(--paper, #fff); padding: 8px 10px; margin-top: 10px; box-shadow: 0 -2px 8px rgba(0, 0, 0, .08); }
+.ru-dock-what { font-size: 13px; color: var(--sub); }
+/* 保存した依頼の帯は、依頼の下の置き場（ru-dock-slot）へ出す。貼り付くのは置き場（中の帯は置き場の中で動かない） */
+.ru-dock-slot { position: sticky; bottom: 0; z-index: 3; }
+.ru-dock-slot .ru-dock { position: static; }

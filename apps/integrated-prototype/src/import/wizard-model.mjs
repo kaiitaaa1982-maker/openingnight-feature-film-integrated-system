@@ -4,6 +4,7 @@ import {parseCsv} from '../csv.mjs';
 import {targetLabel, suggestMappings, knownHeaderTargets, suggestAttributeMappings, ATTRIBUTE_SALES_TARGETS} from './column-synonyms.mjs';
 import {isAttributeTarget} from '../sales-sheet/column-registry.mjs';
 import {RESOLVED_PRODUCT_COLUMN} from './source-partition.mjs';
+import {DISTRIBUTION_CHOICES, lookupValue} from './distribution-mapping-model.mjs';
 
 // ---------- 値の読み方 ----------
 const normalizeIntegerText = (value) => String(value ?? '').replace(/[￥¥,，\s]/g, '').replace(/[－−]/g, '-').replace(/[０-９]/g, (c) => String('０１２３４５６７８９'.indexOf(c)));
@@ -66,6 +67,18 @@ export function guessPeriod(headers, rows) {
   return null;
 }
 
+// 表に対象月の列が無い報告（取引先によっては対象月がファイル名にだけある）は、ファイル名の年月（202703・2027-03・2027年3月）を対象期間の候補にする。
+// 年月が2つ以上あれば最後のもの（作品名などの数字より後ろに付くことが多い）。読めなければ null
+export function periodFromFileName(name) {
+  const text = String(name ?? '').normalize('NFKC').replace(/\.[A-Za-z0-9]{1,5}$/, '');
+  const found = [...text.matchAll(/(?<!\d)(20\d{2})(?:[-_.]|年)?(0?[1-9]|1[0-2])(?:月)?(?!\d)/g)]
+    .filter((match) => match[0].length >= 6 || /[-_.年]/.test(match[0]));
+  const last = found.at(-1);
+  if (!last) return null;
+  const month = `${last[1]}-${String(Number(last[2])).padStart(2, '0')}`;
+  return {month, column: null, fileText: last[0], ...monthRange(month)};
+}
+
 // ---------- 列対応（画面の入力 → 版の定義） ----------
 // 計上基準ID → 計上基準に必要な日付の列（既存の計上基準マスタ recognition_bases と同じ）
 export const BASIS_FIELDS = Object.freeze({1: 'sales_month', 2: 'report_received_on', 3: 'contract_start_on', 4: 'license_start_on', 5: 'broadcast_on'});
@@ -91,10 +104,12 @@ export const FIELD_SPECS = Object.freeze([
   {key: 'amount_ex_tax', label: '税抜', required: true, modes: ['source', 'add', 'subtract', 'multiply']},
   {key: 'tax_amount', label: '税額', required: true, modes: ['source', 'zero', 'add', 'subtract', 'multiply']},
   {key: 'amount_inc_tax', label: '税込', required: true, modes: ['source', 'same_ex', 'add', 'subtract', 'multiply']},
+  // 流通区分（売上管理表の販売方式）。報告ごとに1つ（literal）か、列の値の読み替え（lookup）。src/import/distribution-mapping-model.mjs
+  {key: 'distribution_code', label: '流通区分', modes: ['none', 'literal', 'lookup'], input: 'distribution', columns: false},
 ]);
 
 const ARITHMETIC = new Set(['add', 'subtract', 'multiply']);
-export const blankField = (mode = '') => ({mode, source: '', value: '', operands: ['', '']});
+export const blankField = (mode = '') => ({mode, source: '', value: '', operands: ['', ''], map: []});
 
 export function basisDateTarget(fields) {
   return BASIS_FIELDS[Number(fields?.recognition_basis_id?.value)] || null;
@@ -243,6 +258,18 @@ export function buildDefinition(fields, ctx) {
     if (rule === undefined) errors.push({target: 'amount_inc_tax', message: '税込の取り方を選んでください'});
     else push(rule);
   }
+  // 流通区分（任意）。使わない・空のときは書かない（報告の種類の区分未確認のまま）
+  const distribution = f('distribution_code');
+  if (distribution.mode === 'literal') {
+    if (!DISTRIBUTION_CHOICES.some((choice) => choice.code === distribution.value)) errors.push({target: 'distribution_code', message: '流通区分を選んでください（使わないときは「使わない」）'});
+    else push({target: 'distribution_code', mode: 'literal', valueType: 'string', value: distribution.value});
+  } else if (distribution.mode === 'lookup') {
+    const map = (distribution.map || []).filter((entry) => String(entry?.from ?? '').trim() && entry?.to).map((entry) => ({from: String(entry.from).trim(), to: entry.to}));
+    if (!distribution.source) errors.push({target: 'distribution_code', message: '流通区分を読み替える元の列を選んでください'});
+    else if (!headers.includes(distribution.source)) errors.push({target: 'distribution_code', message: `流通区分の元の列「${distribution.source}」が見出しにありません`});
+    else if (!map.length) errors.push({target: 'distribution_code', message: '列の値ごとの流通区分を1つ以上選んでください'});
+    else push({target: 'distribution_code', mode: 'lookup', source: distribution.source, map});
+  }
   // 売上集計シートの拡張属性の列（任意）。fields.attributes = {attr_<列キー>: 元の列}。元の列をそのまま使う
   for (const [target, source] of Object.entries(fields?.attributes || {})) {
     if (!source) continue;
@@ -253,7 +280,7 @@ export function buildDefinition(fields, ctx) {
   }
   // 訂正元
   if (ctx?.correction) push({target: 'supersedes_id', mode: 'literal', valueType: 'integer', value: String(Number(ctx.correction.id))});
-  const used = new Set(mappings.flatMap((rule) => (rule.mode === 'source' ? [rule.source] : rule.operands || [])));
+  const used = new Set(mappings.flatMap((rule) => (rule.mode === 'source' || rule.mode === 'lookup' ? [rule.source] : rule.operands || [])));
   const ignoredColumns = headers.filter((header) => !used.has(header));
   return {definition: {ignoredColumns, mappings}, errors};
 }
@@ -263,7 +290,7 @@ export function fieldsFromDefinition(definition, headers) {
   const list = (headers || []).map(String);
   const fields = {};
   const rules = Array.isArray(definition?.mappings) ? definition.mappings : [];
-  const has = (rule) => (rule.mode === 'source' ? list.includes(rule.source) || rule.source === RESOLVED_PRODUCT_COLUMN : ARITHMETIC.has(rule.mode) ? (rule.operands || []).every((column) => list.includes(column)) : true);
+  const has = (rule) => (rule.mode === 'source' || rule.mode === 'lookup' ? list.includes(rule.source) || rule.source === RESOLVED_PRODUCT_COLUMN : ARITHMETIC.has(rule.mode) ? (rule.operands || []).every((column) => list.includes(column)) : true);
   const toField = (rule) => (rule.mode === 'source' ? {...blankField('source'), source: rule.source} : {...blankField(rule.mode), operands: [...rule.operands]});
   const byTarget = Object.fromEntries(rules.map((rule) => [rule.target, rule]));
   for (const rule of rules) {
@@ -274,6 +301,11 @@ export function fieldsFromDefinition(definition, headers) {
     if (target === 'product_id') {
       if (rule.mode === 'literal') fields.product_id = {...blankField('literal'), value: String(rule.value)};
       else if (rule.mode === 'source' && rule.source === RESOLVED_PRODUCT_COLUMN) fields.product_id = blankField('resolved');
+      continue;
+    }
+    if (target === 'distribution_code') {
+      if (rule.mode === 'literal') fields.distribution_code = {...blankField('literal'), value: String(rule.value)};
+      else if (rule.mode === 'lookup') fields.distribution_code = {...blankField('lookup'), source: rule.source, map: rule.map.map((entry) => ({...entry}))};
       continue;
     }
     if (target === 'recognition_basis_id') { fields.recognition_basis_id = {...blankField('literal'), value: String(rule.value)}; continue; }
@@ -296,6 +328,8 @@ export function fieldsFromDefinition(definition, headers) {
   return fields;
 }
 
+const OPTIONAL_UNUSED = new Set(['quantity', 'description']);
+
 // 画面の初期値。前回の版 → 見出しの同義語 → 空欄 の順で埋め、埋めた理由を notes に残す。
 // ctx: {headers, sampleRows, previous:{definition, versionNo}|null, productIds:[id], period:{from,to,month,column}|null,
 //       assignMode:'single_work'|'by_product'|'by_work_column'（resolvedProduct:true は by_product と同じ。前の呼び方）,
@@ -313,6 +347,7 @@ export function defaultFields(ctx) {
   for (const spec of FIELD_SPECS) fields[spec.key] = blankField('');
   fields.report_key = blankField('auto');
   fields.basis_reason = blankField('literal');
+  fields.distribution_code = blankField('none');
   const products = ctx?.productIds || [];
   fields.product_id = products.length === 1 ? {...blankField('literal'), value: String(products[0])} : blankField(products.length ? 'literal' : 'none');
   if (products.length === 1) notes.product_id = 'この作品・報告の種類の商品が1つだけのため選びました';
@@ -327,7 +362,8 @@ export function defaultFields(ctx) {
   if (ctx?.period) {
     fields.period_from.value = ctx.period.from;
     fields.period_to.value = ctx.period.to;
-    notes.period_from = `列「${ctx.period.column}」がすべて${Number(ctx.period.month.slice(5))}月のため、その月を入れました`;
+    notes.period_from = ctx.period.column ? `列「${ctx.period.column}」がすべて${Number(ctx.period.month.slice(5))}月のため、その月を入れました`
+      : `表に対象月の列が無いため、ファイル名の「${ctx.period.fileText}」から${Number(ctx.period.month.slice(5))}月を入れました`;
     notes.period_to = notes.period_from;
   }
   const previous = ctx?.previous?.definition ? fieldsFromDefinition(ctx.previous.definition, headers) : {};
@@ -353,11 +389,20 @@ export function defaultFields(ctx) {
       ? '作品コードの列で作品ごとに分けるため、前回の1つに固定した商品は使いません。商品も照合するときは「行ごとに照合する」を選んでください'
       : '前回の商品はこの作品・報告の種類に結び付いていないため、選び直してください';
   }
+  // 計上基準が販売月で、販売月の列を使わない（前回も年月を手で入れた）ときは、対象期間の月を販売月の候補にする
+  if (ctx?.period && fields.recognition_basis_id?.mode === 'literal' && BASIS_FIELDS[Number(fields.recognition_basis_id.value)] === 'sales_month'
+    && fields.basis_date?.mode === 'literal' && !fields.basis_date.value) {
+    fields.basis_date = {...fields.basis_date, value: ctx.period.month};
+    notes.basis_date = `対象期間の月（${ctx.period.month}）を販売月にしました`;
+  }
   const suggested = suggestMappings(headers, ctx?.sampleRows || []);
+  const hasPrevious = Boolean(ctx?.previous?.definition);
   const used = new Set(Object.values(fields).flatMap((field) => (field.mode === 'source' ? [field.source] : ARITHMETIC.has(field.mode) ? field.operands : [])).filter(Boolean));
   for (const [target, item] of Object.entries(suggested)) {
     const key = ['sales_month', 'report_received_on'].includes(target) ? null : target;
     if (!key || !fields[key] || previous[key]) continue;
+    // 前回の列対応で使わなかった任意の欄（数量・明細名）は、見出しの名前から埋め直さない（例 返品の負の件数を持つ報告で、数量を使わないと決めた取引先）
+    if (hasPrevious && OPTIONAL_UNUSED.has(key)) { notes[key] = `前回の列対応（版${ctx.previous.versionNo ?? '—'}）で使わなかったため、選んでいません`; continue; }
     if (!item.formatOk) { if (!notes[key]) notes[key] = item.reason; continue; }
     if (used.has(item.source)) continue;
     if (['period_from', 'period_to', 'accounting_month'].includes(key) && fields[key].value) continue;
@@ -402,6 +447,7 @@ export function sameDefinition(a, b) {
 export function evaluateRule(rule, values) {
   if (rule.mode === 'source') return {value: String(values?.[rule.source] ?? '').trim(), error: null};
   if (rule.mode === 'literal') return {value: String(rule.value ?? ''), error: null};
+  if (rule.mode === 'lookup') return {value: lookupValue(rule, values), error: null};
   const numbers = [];
   for (const column of rule.operands || []) {
     const n = integerOrNull(values?.[column]);

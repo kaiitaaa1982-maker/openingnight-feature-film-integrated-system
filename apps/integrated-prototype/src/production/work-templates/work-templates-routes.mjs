@@ -16,6 +16,7 @@
 // 読める・書けるのは組織の所属の全員（ひな型は作品の外の、組織の共有の型）。別の組織のものは有無を見せず 404。画面内での Office の編集は作らない。
 import {registerSourceDocument, getSourceDocument, listSourceDocuments, SourceDocumentError} from '../../source-documents/source-documents-store.mjs';
 import {dbErrorKind, isUniqueViolation} from '../../data-platform/db-errors.mjs';
+import {sourceContentHeaders} from '../../source-documents/source-media-model.mjs';
 import {MAX_FILE_BYTES, looksLikeZip, normalizeDriveRef, normalizeFolderInput, normalizeFolderRevisionInput, normalizeMoveReason, normalizeVersionInput, officeFileInfo} from './work-templates-model.mjs';
 import {findFile, findFolder, findTemplate, insertFile, insertFolder, insertFolderRevision, insertMove, insertTemplate, insertVersion, readFiles, readFolderRevisions, readFolders, readMoves, readTemplates, readVersions, searchTemplates} from './work-templates-store.mjs';
 
@@ -205,7 +206,7 @@ export function registerWorkTemplateRoutes(app, {db, bad, body}) {
     if (!q) return bad(c, '探す言葉を入れてください', 400);
     if (q.length > 80) return bad(c, '探す言葉は80字までにしてください', 400);
     const isOffice = (d) => { try { officeFileInfo(d.file_name); return true; } catch { return false; } };
-    const rows = (await listSourceDocuments(db, i.org_id, {q})).filter(isOffice).slice(-50).reverse();
+    const rows = (await listSourceDocuments(db, i.org_id, {q, latestOnly: true})).filter(isOffice).slice(-50).reverse(); // 原本を選ぶ一覧は最新の版だけ（FR-CORE-DATA-072）
     return c.json({ok: true, documents: rows.map((d) => ({id: d.id, file_name: d.file_name, byte_length: Number(d.byte_length), storage: d.storage, location: d.storage === 'external' ? d.external_location : null, received_on: d.received_on}))});
   });
 
@@ -245,7 +246,7 @@ export function registerWorkTemplateRoutes(app, {db, bad, body}) {
     }
   });
 
-  // 原本のダウンロード。ひな型に結んだ原本だけ（共通の原本の ID を直接渡しても開けない）
+  // 原本のダウンロード。ひな型に結んだ原本だけ（共通の原本の ID を直接渡しても開けない）。形式は source-media-model.mjs の決まりで倒す
   app.get('/api/work-templates/files/:fileId/download', async (c) => {
     const i = c.get('identity'); const fileId = positiveId(c.req.param('fileId'));
     const file = fileId && await findFile(db, i.org_id, fileId);
@@ -253,6 +254,6 @@ export function registerWorkTemplateRoutes(app, {db, bad, body}) {
     const doc = await getSourceDocument(db, i.org_id, Number(file.document_id), {withContent: true});
     if (doc?.storage === 'external') return bad(c, `この原本は R2 にあり、まだ画面から開けません（場所: ${doc.external_location}）`, 409);
     if (!doc || !doc.bytes) return bad(c, '原本の中身を開けません', 404);
-    return new Response(doc.bytes, {headers: {'content-type': doc.media_type || 'application/octet-stream', 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(doc.file_name)}`, 'x-content-type-options': 'nosniff'}});
+    return new Response(doc.bytes, {headers: sourceContentHeaders({mediaType: doc.media_type, fileName: doc.file_name, download: true})});
   });
 }

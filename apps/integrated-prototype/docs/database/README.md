@@ -3,7 +3,7 @@
 
 統合システムの DB（本番は Cloudflare D1、手元とテストは SQLite）の全表を、領域ごとに説明する。型・NULL・既定値・制約・索引・トリガーは空の DB から読み、表の領域・論理名・説明は辞書（`dictionary.json`）に書く。説明の末尾が「（推測）」のものは、コードの使われ方から読み取った推測で、確かめを待っている。
 
-- 表 412・列 4,171・参照 1,008・索引 298・トリガー 978
+- 表 480・列 4,823・参照 1,162・索引 345・トリガー 1,141
 - 説明のうち推測: 2 件
 - Excel 版は `node scripts/build-db-docs.mjs --xlsx` で `docs/database/_build/` に書き出す（git の対象外）
 
@@ -47,21 +47,44 @@
 | 1.33 | 2026-11-13 | Claude（代表の依頼） | 移行0066で、予算書の読み取りの定義・定義の版・版の判定（承認・差し戻し）・予算書の版が読まれた定義の版の4表を足した（0067 は既存の組織に初期値の定義を入れる） |
 | 1.34 | 2026-11-20 | Claude（代表の依頼） | 移行0068（番号は仮）で、制作の実費の行・その取消・確認の3表を足した |
 | 1.35 | 2026-11-20 | Claude（代表の依頼） | 移行0069（番号は仮）で、香盤の読みの記録と、撮影の結果の行と読みの束の結びの2表を足した |
+| 1.36 | 2026-11-22 | Claude（代表の依頼） | 移行0070で、予算書の読み取りの定義の版の予行（見本の原本・比べた版・読んだ結果の指紋・件数）の1表を足した |
+| 1.37 | 2026-11-22 | Claude（代表の依頼） | 移行0071（番号は仮）で、ロケ地の下の駐車場の1表を足した |
+| 1.38 | 2026-11-23 | Claude（代表の依頼） | 移行 20261125T2054_source_document_revisions で、原本の版の結び（直した版を置く）の1表を足した |
+| 1.39 | 2026-11-24 | Claude（代表の依頼） | 移行 20261126T1945で、ロケ地の下の地点と、地点に結んだ写真の2表を足した |
+| 1.40 | 2026-11-24 | Claude（代表の依頼） | 移行 20261126T1946で、ロケハンと、ロケハンで見て回る地点の2表を足した |
+| 1.41 | 2026-11-24 | Claude（代表の依頼） | 移行 20261126T1947で、ロケ地の配置図・区画・配線・区画の備品・区画の写真と備品の画像の5表を足した |
+| 1.42 | 2026-11-24 | Claude（代表の依頼） | 移行 20261126T1948で、役の格の版・役の格・部屋割り・部屋割りの行の4表を足した |
+| 1.43 | 2026-11-24 | Claude（代表の依頼） | 移行 20261126T1949で、道路使用の依頼の1表を足した |
+| 1.44 | 2026-11-26 | Claude（代表の依頼） | 移行 20261126T2350_compensation_lines で、報酬の行の1表を足した |
+| 1.45 | 2026-11-27 | Claude（代表の依頼） | 移行20261127T0001で、企画の骨子の節の版と骨子の行の2表を足した |
+| 1.46 | 2026-11-27 | Claude（代表の依頼） | 移行 20261127T0405で、企画の試算の写しの4表を足した |
+| 1.47 | 2026-11-27 | Claude（代表の依頼） | 移行 20261127T0901_source_gdrive_documents で、Google の文書の目印の1表を足した |
+| 1.48 | 2026-11-27 | Claude（代表の依頼） | 移行 20261127T0930 で、撮影の切り替えの決まりの版・役ごとの準備の分の版・撮影日×シーンの切り替えの印の3表を足した |
+| 1.49 | 2026-11-27 | Claude（代表の依頼） | 移行 20261127T1230 で、取引先別リスト（partner_lists）にサービスの流通ID・並び順の2列を足した |
+| 1.50 | 2026-11-27 | Claude（代表の依頼） | 移行 20261127T2249 で、流通マスタ（distribution_types・distribution_master）に流通ID R007（レンタル・納品）の行を足した（表・列は変えない） |
+| 1.51 | 2026-11-28 | Claude（代表の依頼） | 移行 20261128T0622 で、報酬の行の AI への委任（compensation_delegations）を足した |
+| 1.52 | 2026-11-29 | Claude（代表の依頼） | 移行 20261129T0802 で、受託費率が未入力・0〜100% の受託制作の契約の版（contract_production_versions_v2・contract_production_milestones_v2）を、移行 20261129T0803 で、取り分の条件の版（remainder_terms_versions・_parties・_fees・_destinations）と取引先の法人か個人か（partner_legal_forms）を足した |
+| 1.53 | 2026-11-30 | Cursor（代表の依頼） | 移行 20261130T0538_work_roles で、作品ごとの役目（作品×人×役目の付与と終了の追記）の1表を足した |
+| 1.54 | 2026-12-02 | Cursor（代表の依頼） | 移行 20261202T0600_cast_members で、キャスト一覧（キャスト・マネージャー・CM の競合案件・役との結び付き）の4表を足した（#297 の 20261130T1125 を、main の最後の移行の次へ移した） |
+| 1.55 | 2026-12-03 | Cursor（代表の依頼） | 移行 20261203T0036_cast_ng_days で、キャストの NG 日（受け取り・NG 日の追加と取り下げ）の2表を足した（#298 の 0071 を、main の最後の移行の次へ移した） |
+| 1.56 | 2026-12-03 | Cursor（代表の依頼） | 移行 20261203T0037_script_agreements で、台本の確認版への合意（確認版ごと・役目ごとの合意の追記）の1表を足した（#300 の 0072 を、キャストの NG 日の次へ移した。同じ分が重なったので1分ずらした） |
+| 1.57 | 2026-12-03 | Codex | 案件別の現場制作費台帳の保存版を追加した。 |
+| 1.58 | 2026-12-04 | Claude | 移行 20261204T0608_remainder_payouts で、渡すの結び（締めの記録の個人の行と取り分を払う経費の行の1対1）の1表を足した（会社ルートの plans/2026-11-28-production-money-line.md の手順12） |
 
 ## 目次
 
 | 領域 | ページ | 表の数 |
 |---|---|---|
-| 企画 | [planning.md](planning.md) | 72 |
-| 制作 | [production.md](production.md) | 53 |
+| 企画 | [planning.md](planning.md) | 82 |
+| 制作 | [production.md](production.md) | 94 |
 | 営業 | [sales.md](sales.md) | 50 |
 | 宣伝 | [publicity.md](publicity.md) | 3 |
 | 売上 | [revenue.md](revenue.md) | 65 |
-| 経費 | [expenses.md](expenses.md) | 45 |
-| 精算 | [settlement.md](settlement.md) | 60 |
-| 会計 | [accounting.md](accounting.md) | 15 |
-| 台帳 | [ledger.md](ledger.md) | 20 |
-| 共通基盤 | [core.md](core.md) | 13 |
+| 経費 | [expenses.md](expenses.md) | 54 |
+| 精算 | [settlement.md](settlement.md) | 62 |
+| 会計 | [accounting.md](accounting.md) | 17 |
+| 台帳 | [ledger.md](ledger.md) | 21 |
+| 共通基盤 | [core.md](core.md) | 16 |
 | 管理 | [admin.md](admin.md) | 16 |
 
 ## 領域が要確認の表
@@ -110,16 +133,16 @@
 
 ```mermaid
 flowchart LR
-  planning["企画<br/>72 表"]
-  production["制作<br/>53 表"]
+  planning["企画<br/>82 表"]
+  production["制作<br/>94 表"]
   sales["営業<br/>50 表"]
   publicity["宣伝<br/>3 表"]
   revenue["売上<br/>65 表"]
-  expenses["経費<br/>45 表"]
-  settlement["精算<br/>60 表"]
-  accounting["会計<br/>15 表"]
-  ledger["台帳<br/>20 表"]
-  core["共通基盤<br/>13 表"]
+  expenses["経費<br/>54 表"]
+  settlement["精算<br/>62 表"]
+  accounting["会計<br/>17 表"]
+  ledger["台帳<br/>21 表"]
+  core["共通基盤<br/>16 表"]
   admin["管理<br/>16 表"]
   accounting -->|1| core
   accounting -->|3| ledger
@@ -129,24 +152,24 @@ flowchart LR
   admin -->|4| core
   core -->|2| planning
   expenses -->|1| accounting
-  expenses -->|1| core
-  expenses -->|9| ledger
-  expenses -->|5| planning
+  expenses -->|2| core
+  expenses -->|12| ledger
+  expenses -->|13| planning
   expenses -->|1| production
   expenses -->|2| revenue
   expenses -->|1| settlement
   ledger -->|1| core
   ledger -->|7| planning
   ledger -->|1| settlement
-  planning -->|10| core
+  planning -->|12| core
   planning -->|1| expenses
   planning -->|5| ledger
   planning -->|1| revenue
   planning -->|1| sales
   planning -->|2| settlement
-  production -->|5| core
-  production -->|1| ledger
-  production -->|23| planning
+  production -->|9| core
+  production -->|2| ledger
+  production -->|39| planning
   production -->|1| sales
   production -->|1| settlement
   publicity -->|1| admin
@@ -162,6 +185,7 @@ flowchart LR
   sales -->|16| ledger
   sales -->|12| planning
   sales -->|2| revenue
+  settlement -->|1| core
   settlement -->|1| expenses
   settlement -->|21| ledger
   settlement -->|12| planning

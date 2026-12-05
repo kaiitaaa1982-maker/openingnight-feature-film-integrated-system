@@ -23,7 +23,7 @@ test('FR-CORE-DATA-043 書き出しを空のPGへ戻すと全表の件数と金�
   t.after(() => target.close());
   const bucket = memoryBucket();
   const result = await exportPgDatabase({db: source, bucket, pageRows: 2});
-  assert.equal(result.manifest.tables.length, 412);
+  assert.equal(result.manifest.tables.length, 480); // 20261204T1010（台本の稿・ロケ香盤・予算の見通し・進言）の7表を足した
   // 移行 0012（フェーズ1 #10）と 0013（#10b）と 0014（#11）と 0015（#13）と 0016（#5）と 0017（行動指標の計画 段B #9）と 0018（#14）と 0019（行動指標の計画 段B #4）と 0021（フォルダ型の画面 U1）と 0023（フォルダ型の画面 U2a 後半）で足した表も書き出しと戻しの対象に入る（D-015 の backup-dr の証拠）
   const names = new Set(result.manifest.tables.map((table) => table.table_name));
   assert.deepEqual(['earning_types', 'action_steps', 'project_stages', 'project_stage_meanings', 'project_stage_events', 'earning_type_rate_versions', 'cashflow_categories',
@@ -145,7 +145,8 @@ test('FR-CORE-DATA-043 ログに出す原因の種類は許可リストの語・
   // exportError は固定の語で呼び、その語はすべて許可リストにある（使わない語も残さない）
   const dir = new URL('../src/data-platform/', import.meta.url);
   const files = [...readdirSync(dir).filter(name => name.endsWith('.mjs')).map(name => new URL(name, dir)),
-    new URL('../../../scripts/ops/pg-restore.mjs', import.meta.url), new URL('../../../scripts/ops/pg-reconcile.mjs', import.meta.url)];
+    new URL('../../../scripts/ops/pg-restore.mjs', import.meta.url), new URL('../../../scripts/ops/pg-reconcile.mjs', import.meta.url),
+    new URL('../../../scripts/ops/pg-offsite-export.mjs', import.meta.url)];
   const used = new Set();
   for (const file of files) {
     for (const [, arg] of readFileSync(file, 'utf8').matchAll(/exportError\(([^)]*)\)/g)) {

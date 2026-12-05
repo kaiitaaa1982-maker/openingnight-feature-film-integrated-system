@@ -14,8 +14,9 @@ async function checkedObject(bucket, part, prefix) {
   return bytes;
 }
 
-export async function restorePgDatabase({db, bucket, manifestKey, schemaSql, artifacts} = {}) {
-  if (typeof manifestKey !== 'string' || !/^pg-daily\/[a-zA-Z0-9.-]+\/manifest\.json$/.test(manifestKey) || typeof schemaSql !== 'string') throw exportError('invalid_restore_options');
+// 世代の manifest を読み、形・件数と金額の重複・原本の複写先を確かめる。復旧と照合だけ（verifyPgExport）で同じ検査を通す。
+async function openManifest(bucket, manifestKey) {
+  if (typeof manifestKey !== 'string' || !/^pg-daily\/[a-zA-Z0-9.-]+\/manifest\.json$/.test(manifestKey)) throw exportError('invalid_restore_options');
   const prefix = manifestKey.slice(0, -'/manifest.json'.length);
   const object = await bucket.get(manifestKey);
   if (!object || object.size > MAX_PART_BYTES) throw exportError('manifest_missing');
@@ -28,9 +29,71 @@ export async function restorePgDatabase({db, bucket, manifestKey, schemaSql, art
   for (const blob of manifest.blobs) {
     const target = `private/workbench/sha256/${blob.sha256?.slice(0, 2)}/${blob.sha256}`;
     if (blob.target !== target || blobTargets.has(target) || !Number.isSafeInteger(blob.bytes) || blob.bytes < 0 ||
-        blob.bytes > cloudR2Internals.maxHydratedBytes || !artifacts?.put) throw exportError('invalid_artifact_target');
+        blob.bytes > cloudR2Internals.maxHydratedBytes) throw exportError('invalid_artifact_target');
     blobTargets.add(target);
   }
+  return {manifest, prefix};
+}
+
+// 1表の parts を順に読み、part と表の SHA-256・行の形・原本の参照を確かめて、行を1つずつ onRow に渡す。
+// 返すのは、読んだ行から数えた件数と金額の合計（manifest の数字ではない）。
+async function readTableRows(bucket, prefix, manifest, table, referencedBlobs, onRow) {
+  if (!Array.isArray(table?.columns) || !table.columns.every(c => typeof c?.name === 'string') ||
+      !Array.isArray(table.parts) || !table.parts.length) throw exportError('table_shape_mismatch');
+  const hash = createHash('sha256'), sums = Object.fromEntries(moneyColumns(table.columns).map(name => [name, '0']));
+  let count = 0n;
+  for (let index = 0; index < table.parts.length; index += 1) {
+    const part = table.parts[index];
+    if (part.key !== `${prefix}/tables/${table.table_name}/${String(index).padStart(6, '0')}.ndjson`) throw exportError('part_order');
+    const bytes = await checkedObject(bucket, part, prefix);
+    hash.update(bytes);
+    const text = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
+    if (text && !text.endsWith('\n')) throw exportError('invalid_ndjson');
+    for (const line of text ? text.slice(0, -1).split('\n') : []) {
+      let row;
+      try { row = JSON.parse(line); } catch { throw exportError('invalid_ndjson'); }
+      if (!row || JSON.stringify(Object.keys(row)) !== JSON.stringify(table.columns.map(c => c.name)) ||
+          Object.values(row).some(v => v !== null && typeof v !== 'string')) throw exportError('invalid_row_shape');
+      for (const column of cloudR2Internals.externalColumns.get(table.table_name) ?? []) {
+        const ref = cloudR2Internals.parseMarker(row[column]);
+        if (!ref) continue;
+        const blob = manifest.blobs.find(b => b.target === ref.key);
+        if (!blob || blob.bytes !== ref.size || blob.sha256 !== ref.hash) throw exportError('artifact_manifest_missing');
+        referencedBlobs.add(ref.key);
+      }
+      await onRow(row);
+      addMoney(sums, row); count += 1n;
+    }
+  }
+  if (hash.digest('hex') !== table.sha256) throw exportError('table_checksum');
+  return {table_name: table.table_name, row_count: count.toString(), money_sums: sums};
+}
+
+// 原本の複写（blobs）を、キーの形・大きさ・SHA-256 で確かめて1つずつ渡す。
+async function readBlobs(bucket, prefix, manifest, onBlob) {
+  for (const blob of manifest.blobs) {
+    if (blob.key !== `${prefix}/blobs/${blob.sha256}`) throw exportError('invalid_artifact_key');
+    await onBlob(blob, await checkedObject(bucket, blob, prefix));
+  }
+}
+
+// DB に触れずに、世代の全ファイルを復旧と同じ検査に通す（Cloudflare の外の写しを置く前の照合）。
+// manifest・全 part・表の SHA-256、行の形、読んだ行から数えた件数と金額の合計と manifest の一致、原本の参照と複写。
+// 返すのは表・行・原本の数だけで、行の値と金額は返さない。
+export async function verifyPgExport({bucket, manifestKey} = {}) {
+  const {manifest, prefix} = await openManifest(bucket, manifestKey);
+  const counted = [], referencedBlobs = new Set();
+  for (const table of manifest.tables) counted.push(await readTableRows(bucket, prefix, manifest, table, referencedBlobs, () => {}));
+  if (!compareReconciliation(manifest, counted).equal) throw exportError('restore_reconciliation');
+  if (referencedBlobs.size !== manifest.blobs.length) throw exportError('artifact_manifest_extra');
+  await readBlobs(bucket, prefix, manifest, () => {});
+  return {tables: counted.length, rows: counted.reduce((sum, t) => sum + BigInt(t.row_count), 0n).toString(), blobs: manifest.blobs.length};
+}
+
+export async function restorePgDatabase({db, bucket, manifestKey, schemaSql, artifacts} = {}) {
+  if (typeof schemaSql !== 'string') throw exportError('invalid_restore_options');
+  const {manifest, prefix} = await openManifest(bucket, manifestKey);
+  if (manifest.blobs.length && !artifacts?.put) throw exportError('invalid_artifact_target');
   return inPgTransaction(db, 'BEGIN', async client => {
     const existing = await client.query(`SELECT 1 FROM pg_class WHERE relnamespace = current_schema()::regnamespace AND relkind IN ('r', 'p', 'v', 'm', 'S', 'f') LIMIT 1`);
     if (existing.rows.length) throw exportError('target_not_empty');
@@ -60,35 +123,9 @@ export async function restorePgDatabase({db, bucket, manifestKey, schemaSql, art
     const restored = [];
     const referencedBlobs = new Set();
     for (const table of manifest.tables) {
-      const hash = createHash('sha256'), sums = Object.fromEntries(moneyColumns(table.columns).map(name => [name, '0']));
-      let count = 0n;
       const columns = table.columns.filter(c => !c.generated);
       const sql = `INSERT INTO ${q(table.table_name)} (${columns.map(c => q(c.name)).join(', ')}) OVERRIDING SYSTEM VALUE VALUES (${columns.map((_, i) => `$${i + 1}`).join(', ')})`;
-      for (let index = 0; index < table.parts.length; index += 1) {
-        const part = table.parts[index];
-        if (part.key !== `${prefix}/tables/${table.table_name}/${String(index).padStart(6, '0')}.ndjson`) throw exportError('part_order');
-        const bytes = await checkedObject(bucket, part, prefix);
-        hash.update(bytes);
-        const text = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
-        if (text && !text.endsWith('\n')) throw exportError('invalid_ndjson');
-        for (const line of text ? text.slice(0, -1).split('\n') : []) {
-          let row;
-          try { row = JSON.parse(line); } catch { throw exportError('invalid_ndjson'); }
-          if (!row || JSON.stringify(Object.keys(row)) !== JSON.stringify(table.columns.map(c => c.name)) ||
-              Object.values(row).some(v => v !== null && typeof v !== 'string')) throw exportError('invalid_row_shape');
-          for (const column of cloudR2Internals.externalColumns.get(table.table_name) ?? []) {
-            const ref = cloudR2Internals.parseMarker(row[column]);
-            if (!ref) continue;
-            const blob = manifest.blobs.find(b => b.target === ref.key);
-            if (!blob || blob.bytes !== ref.size || blob.sha256 !== ref.hash) throw exportError('artifact_manifest_missing');
-            referencedBlobs.add(ref.key);
-          }
-          await client.query(sql, columns.map(c => row[c.name]));
-          addMoney(sums, row); count += 1n;
-        }
-      }
-      if (hash.digest('hex') !== table.sha256) throw exportError('table_checksum');
-      restored.push({table_name: table.table_name, row_count: count.toString(), money_sums: sums});
+      restored.push(await readTableRows(bucket, prefix, manifest, table, referencedBlobs, row => client.query(sql, columns.map(c => row[c.name]))));
     }
     if (!compareReconciliation(manifest, restored).equal) throw exportError('restore_reconciliation');
     if (referencedBlobs.size !== manifest.blobs.length) throw exportError('artifact_manifest_extra');
@@ -112,11 +149,9 @@ export async function restorePgDatabase({db, bucket, manifestKey, schemaSql, art
       actual.push({table_name: table.table_name, row_count: count.toString(), money_sums: sums});
     }
     if (!compareReconciliation(manifest, actual).equal) throw exportError('database_reconciliation');
-    for (const blob of manifest.blobs) {
-      if (blob.key !== `${prefix}/blobs/${blob.sha256}`) throw exportError('invalid_artifact_key');
-      const bytes = await checkedObject(bucket, blob, prefix);
+    await readBlobs(bucket, prefix, manifest, async (blob, bytes) => {
       if (!await artifacts.put(blob.target, bytes)) throw exportError('artifact_write_failed');
-    }
+    });
     db.identities = null; db.types = null;
     return {tables: actual};
   });

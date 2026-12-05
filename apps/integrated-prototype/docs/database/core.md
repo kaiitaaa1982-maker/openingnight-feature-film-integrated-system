@@ -10,6 +10,9 @@ erDiagram
   audit_log {
     INTEGER id PK "行のID"
   }
+  business_data_sync_runs {
+    INTEGER id PK "行のID"
+  }
   cloud_analytics_jobs {
     TEXT id PK "分析実行のID（ハイフンを除いたUUID）"
   }
@@ -45,7 +48,16 @@ erDiagram
     INTEGER org_id FK "組織（organizations）。データの持ち主"
     INTEGER document_id FK "場所が動いた原本（同じ組織の source_documents）"
   }
+  source_document_revisions {
+    INTEGER id PK "行のID"
+    INTEGER org_id FK "組織（organizations）。データの持ち主"
+    INTEGER previous_id FK "置き換えられた前の版の原本（同じ組織の source_documents。1通に1つだけ）"
+    INTEGER document_id FK "新しい版の原本（同じ組織の source_documents。前の版より後の行）"
+  }
   source_documents {
+    INTEGER id PK "行のID"
+  }
+  source_gdrive_documents {
     INTEGER id PK "行のID"
   }
   transaction_guards {
@@ -58,6 +70,8 @@ erDiagram
   project_memberships }o--|| projects : "project_id"
   sessions }o--|| users : "user_id"
   source_document_moves }o--|| source_documents : "document_id"
+  source_document_revisions }o--|| source_documents : "document_id"
+  source_document_revisions }o--|| source_documents : "previous_id"
 ```
 
 主キーと参照の列だけを載せる。組織（organizations・memberships）への参照は省く。
@@ -67,6 +81,7 @@ erDiagram
 | 表 | 論理名 | 説明 |
 |---|---|---|
 | [audit_log](#audit_log) | 操作の記録 | 利用者が行った書き込みの操作1回を表す。各業務の手順が書き込みのたびに足し、多くは書き込みと同じまとまりで入れる。トリガーでは止めていないが、コードに変更・削除する処理は無い。 |
+| [business_data_sync_runs](#business_data_sync_runs) | 置き場の同期の記録 | 代表の PC の同期（ドライブ → R2 → システム。1時間ごと）が終わるたびに足す1行。始めた日時・済んだか止まったか・止まった段と件数だけを持ち、ファイル名・キー・中身は持たない。「置き場」の画面が最後の同期と止まりを出す。変更・削除はできない。 |
 | [cloud_analytics_jobs](#cloud_analytics_jobs) | 分析の写しの更新ジョブ | 分析更新ごとの状態・基準日・定義版・監査記録の上限と、R2の成果物の検証結果を持つ。検証を終えた実行だけを有効な写しとして選ぶ。 |
 | [cloud_analytics_state](#cloud_analytics_state) | 分析の写しの現在状態 | 組織ごとの分析更新の世代・実行中のロック・検証済みの有効な写しを持つ。成果物はR2に保存し、この表で有効な実行を選ぶ。 |
 | [invitations](#invitations) | チームへの招待 | 管理者が準備したチームへの招待1件（案件と役割つき）。参加の確定や取消で状態を変える。メールは送らない。 |
@@ -76,7 +91,9 @@ erDiagram
 | [project_memberships](#project_memberships) | 案件ごとの権限 | 管理者以外の利用者が、どの案件にどの権限で入れるか。管理者以外が案件を作ったときや、招待の参加を確定したときに作り、参加済みの招待を取り消すと消す |
 | [sessions](#sessions) | ログインのセッション | 手元の試作でログインしたときのセッション1件。ログインで作り、退出で消す。本番は Cloudflare Access で入るので使わない。 |
 | [source_document_moves](#source_document_moves) | 原本の場所の移動 | external 原本の場所の移動を追記する履歴。原本の行は変えない。最大のIDの移動先を現在地として読み、原本の最初の場所も残す。変更・削除・inline 原本の移動はDBが断る |
+| [source_document_revisions](#source_document_revisions) | 原本の版の結び | 「直した版を置く」で足した新しい版の原本と、それが置き換えた前の版の原本の結び（追加のみ）。1通の原本から新しい版は1つだけで、新しい版の前の版も1つだけ（鎖が分かれない）。新しい版は前の版より後の行。external の原本どうしだけを結び、変更・削除はDBが断る。業務の結び付きは付け替えず古い版を指したまま |
 | [source_documents](#source_documents) | 共通の原本 | 業務を問わず受け取った原本を1通1行で持つ（追加のみ。変更・削除は DB が断る）。同じ組織で同じ中身（SHA-256）は1行だけ。中身は元の大きさ 12MB まで inline（base64）で持ち、それより大きい映像などは external で名前・大きさ・ハッシュ・外の置き場の名前だけを持つ。業務の表は原本を持たず、この表の ID を指す結び付きの表を業務ごとに持つ |
+| [source_gdrive_documents](#source_gdrive_documents) | Google の文書の目印 | ドライブの Google のドキュメント・スプレッドシート・スライドの目印（○○.gdoc など）の場所・ドライブのファイル ID・最終更新・写しの種類。管理者が同期の道具の手元の一覧（gdrive-index-*.tsv）を取り込んだ行（追加のみ）。同じ文書は最終更新のいちばん新しい行（同じなら連番の大きい、後から取り込んだ行）だけを使い、受け口がその行から写しのキーを作る。変更・削除はDBが断る |
 | [transaction_guards](#transaction_guards) | 書き込みの条件確認 | まとめて行う書き込みの途中で条件を確かめるための表。条件に合わないときに値0を入れて失敗させ、同じまとまりの書き込みをすべて取り消す。行は残らない。 |
 | [users](#users) | 利用者 | ログインする利用者1人。メールで本人を見分ける。招待の参加を確定したときや初期データで作る。 |
 
@@ -99,6 +116,34 @@ erDiagram
 表の制約:
 
 - 複合の参照: (org_id, user_id) → memberships(org_id, user_id)
+
+## business_data_sync_runs
+
+**置き場の同期の記録** — 代表の PC の同期（ドライブ → R2 → システム。1時間ごと）が終わるたびに足す1行。始めた日時・済んだか止まったか・止まった段と件数だけを持ち、ファイル名・キー・中身は持たない。「置き場」の画面が最後の同期と止まりを出す。変更・削除はできない。
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | id | INTEGER | 行のID | 不可 | - | PK |
+| 2 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | - |
+| 3 | ran_at | TEXT | 同期を始めた日時（ISO 8601・時差つき。PC の時計） | 不可 | - | CHECK: length(ran_at) BETWEEN 20 AND 40 AND substr(ran_at,5,1)='-' AND substr(ran_at,8,1)='-' AND substr(ran_at,11,1)='T' |
+| 4 | status | TEXT（列挙） | ok 済んだ／failed 止まった | 不可 | - | 値: ok / failed |
+| 5 | stage | TEXT（列挙） | 止まった段（upload ドライブ → R2／versions 前の版の取り込み／import システムへの取り込み）。済んだときは空 | 可 | - | 値: upload / versions / import |
+| 6 | uploaded_new | INTEGER | R2 へ新しく上げた件数 | 不可 | 0 | CHECK: uploaded_new>=0 |
+| 7 | replaced | INTEGER | R2 で置き換えた件数（前の版は versions/ へ） | 不可 | 0 | CHECK: replaced>=0 |
+| 8 | unchanged | INTEGER | 変わらなかった件数 | 不可 | 0 | CHECK: unchanged>=0 |
+| 9 | imported_new | INTEGER | システムへ新しく取り込んだ原本の件数 | 不可 | 0 | CHECK: imported_new>=0 |
+| 10 | versions_new | INTEGER | システムへ取り込んだ前の版の件数 | 不可 | 0 | CHECK: versions_new>=0 |
+| 11 | rejected | INTEGER | 取り込みで断られた行の件数 | 不可 | 0 | CHECK: rejected>=0 |
+| 12 | created_by | INTEGER | 記録を足した利用者 | 不可 | - | FK（複合）→ memberships |
+| 13 | created_at | TEXT | 作成日時 | 不可 | 現在時刻 | - |
+
+表の制約:
+
+- 複合の参照: (org_id, created_by) → memberships(org_id, user_id)
+- CHECK: (status='ok' AND stage IS NULL) OR (status='failed' AND stage IS NOT NULL)
+- 索引 business_data_sync_runs_org: (org_id, id)
+- トリガー business_data_sync_runs_no_delete: 削除の前
+- トリガー business_data_sync_runs_no_update: 更新の前
 
 ## cloud_analytics_jobs
 
@@ -264,6 +309,32 @@ erDiagram
 - トリガー source_document_moves_no_delete: 削除の前
 - トリガー source_document_moves_no_update: 更新の前
 
+## source_document_revisions
+
+**原本の版の結び** — 「直した版を置く」で足した新しい版の原本と、それが置き換えた前の版の原本の結び（追加のみ）。1通の原本から新しい版は1つだけで、新しい版の前の版も1つだけ（鎖が分かれない）。新しい版は前の版より後の行。external の原本どうしだけを結び、変更・削除はDBが断る。業務の結び付きは付け替えず古い版を指したまま
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | id | INTEGER | 行のID | 不可 | - | PK |
+| 2 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | - |
+| 3 | previous_id | INTEGER | 置き換えられた前の版の原本（同じ組織の source_documents。1通に1つだけ） | 不可 | - | FK（複合）→ source_documents |
+| 4 | document_id | INTEGER | 新しい版の原本（同じ組織の source_documents。前の版より後の行） | 不可 | - | FK（複合）→ source_documents |
+| 5 | created_by | INTEGER | 版を置いた利用者（同じ組織の所属者） | 不可 | - | FK（複合）→ memberships |
+| 6 | created_at | TEXT | 版を置いた日時（UTC） | 不可 | 現在時刻 | - |
+
+表の制約:
+
+- 複合の一意: (org_id, previous_id)
+- 複合の一意: (org_id, document_id)
+- 複合の参照: (org_id, created_by) → memberships(org_id, user_id)
+- 複合の参照: (org_id, document_id) → source_documents(org_id, id)
+- 複合の参照: (org_id, previous_id) → source_documents(org_id, id)
+- CHECK: document_id>previous_id
+- 索引 source_document_revisions_author: (org_id, created_by)
+- トリガー source_document_revisions_external_only: 追加の前
+- トリガー source_document_revisions_no_delete: 削除の前
+- トリガー source_document_revisions_no_update: 更新の前
+
 ## source_documents
 
 **共通の原本** — 業務を問わず受け取った原本を1通1行で持つ（追加のみ。変更・削除は DB が断る）。同じ組織で同じ中身（SHA-256）は1行だけ。中身は元の大きさ 12MB まで inline（base64）で持ち、それより大きい映像などは external で名前・大きさ・ハッシュ・外の置き場の名前だけを持つ。業務の表は原本を持たず、この表の ID を指す結び付きの表を業務ごとに持つ
@@ -297,6 +368,31 @@ erDiagram
 - 索引 source_documents_kind_received: (org_id, kind, received_on)
 - トリガー source_documents_no_delete: 削除の前
 - トリガー source_documents_no_update: 更新の前
+
+## source_gdrive_documents
+
+**Google の文書の目印** — ドライブの Google のドキュメント・スプレッドシート・スライドの目印（○○.gdoc など）の場所・ドライブのファイル ID・最終更新・写しの種類。管理者が同期の道具の手元の一覧（gdrive-index-*.tsv）を取り込んだ行（追加のみ）。同じ文書は最終更新のいちばん新しい行（同じなら連番の大きい、後から取り込んだ行）だけを使い、受け口がその行から写しのキーを作る。変更・削除はDBが断る
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | id | INTEGER | 行のID | 不可 | - | PK |
+| 2 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | - |
+| 3 | file_id | TEXT | ドライブのファイル ID（英数字と - _） | 不可 | - | CHECK: length(file_id) BETWEEN 10 AND 128 |
+| 4 | revision | INTEGER | 同じ文書の中の取り込みの連番（1から。飛び・重なりはDBが断る）。同じ最終更新で場所が違えば大きい方を使う | 不可 | - | CHECK: revision>0 |
+| 5 | location | TEXT | 目印の場所（current/ で始まる置き場のキーの形。名前は ○○.gdoc・.gsheet・.gslides） | 不可 | - | CHECK: substr(location,1,8)='current/' AND length(location) BETWEEN 9 AND 1024 |
+| 6 | kind | TEXT（列挙） | 写しの種類（docx・xlsx・pptx） | 不可 | - | 値: docx / xlsx / pptx |
+| 7 | modified_time | TEXT | ドライブの最終更新（UTC・ミリ秒までの ISO 8601。24字） | 不可 | - | CHECK: length(modified_time)=24 AND substr(modified_time,11,1)='T' AND substr(modified_time,24,1)='Z' |
+| 8 | imported_by | INTEGER | 一覧を取り込んだ管理者（同じ組織の所属者） | 不可 | - | FK（複合）→ memberships |
+| 9 | imported_at | TEXT | 取り込んだ日時（UTC） | 不可 | 現在時刻 | - |
+
+表の制約:
+
+- 複合の一意: (org_id, file_id, revision)
+- 複合の参照: (org_id, imported_by) → memberships(org_id, user_id)
+- 索引 source_gdrive_documents_author: (org_id, imported_by)
+- トリガー source_gdrive_documents_no_delete: 削除の前
+- トリガー source_gdrive_documents_no_update: 更新の前
+- トリガー source_gdrive_documents_sequence: 追加の前
 
 ## transaction_guards
 

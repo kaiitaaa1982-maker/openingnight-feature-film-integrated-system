@@ -192,7 +192,7 @@ test('the Worker DELETE /api/session clears the org choice (the page then signs 
   const db = await openTestDb({t});
   try {
     const {identityForEmail} = await import('../src/session-org.mjs');
-    const app = createApp({db, mode: 'worker', authenticate: (request, database) => identityForEmail(database, 'admin@openingnight.invalid', request.headers.get('cookie'))});
+    const app = createApp({db, mode: 'worker', authenticate: async (request, database) => ({...await identityForEmail(database, 'admin@openingnight.invalid', request.headers.get('cookie')), auth_kind: 'person'})});
     const response = await app.request('/api/session', {method: 'DELETE', headers: {cookie: 'on_org=1%3A1'}});
     assert.equal(response.status, 200);
     assert.match(response.headers.get('set-cookie'), /on_org=;.*Max-Age=0/i);

@@ -23,9 +23,10 @@ function paint(canvas,strokes,current){
   }
 }
 
-export default function ProductionLocationPlan({locationName,value=[],onChange,disabled=false}){
+// 道路使用の依頼（src/production/road-use/）は、上げたスクショ（backdrop。data: の URL）を下地にして同じ部品で線を引く。heading・help・initialTool・penLabels で見出しと既定のペンと名前を替える
+export default function ProductionLocationPlan({locationName,value=[],onChange,disabled=false,backdrop=null,heading='見取り図・現場メモ',help='空の下地に通路・待機場所などを描けます。「制作情報を保存」で記録します。',initialTool='blue',penLabels={blue:'青ペン',red:'赤ペン'},label=`${locationName}の見取り図`}){
   const canvasRef=useRef(null),active=useRef(null),undo=useRef([]),latest=useRef(value);
-  const [tool,setTool]=useState('blue'),[notice,setNotice]=useState(''),[undoCount,setUndoCount]=useState(0);
+  const [tool,setTool]=useState(initialTool),[notice,setNotice]=useState(''),[undoCount,setUndoCount]=useState(0);
   latest.current=value;
   useEffect(()=>{const canvas=canvasRef.current;if(!canvas)return;const redraw=()=>paint(canvas,latest.current,active.current?.stroke);redraw();const observer=new ResizeObserver(redraw);observer.observe(canvas);return()=>observer.disconnect()},[]);
   useEffect(()=>{if(canvasRef.current)paint(canvasRef.current,value,active.current?.stroke)},[value]);
@@ -56,17 +57,17 @@ export default function ProductionLocationPlan({locationName,value=[],onChange,d
   }
   function restore(){if(!undo.current.length||disabled)return;const previous=undo.current.pop();setUndoCount(undo.current.length);setNotice('');onChange(previous)}
   function clear(){if(!value.length||disabled)return;pushUndo();onChange([]);setNotice('図を消去しました。保存前は「戻す」で復元できます。')}
-  return <section className="production-plan" aria-label={`${locationName}の見取り図`}>
-    <h4>見取り図・現場メモ</h4>
-    <p className="production-plan-help">空の下地に通路・待機場所などを描けます。「制作情報を保存」で記録します。</p>
+  return <section className="production-plan" aria-label={label}>
+    {heading&&<h4>{heading}</h4>}
+    {help&&<p className="production-plan-help">{help}</p>}
     <div className="production-plan-tools" role="group" aria-label={`${locationName}の描画ツール`}>
-      {[['blue','青ペン'],['red','赤ペン'],['erase','消しゴム']].map(([key,label])=><button type="button" key={key} className={`secondary ${tool===key?'selected':''}`} aria-pressed={tool===key} onClick={()=>setTool(key)} disabled={disabled}>{key!=='erase'&&<i className={`production-plan-ink ${key}`} aria-hidden="true"/>}{label}</button>)}
+      {[['blue',penLabels.blue],['red',penLabels.red],['erase','消しゴム']].map(([key,label])=><button type="button" key={key} className={`secondary ${tool===key?'selected':''}`} aria-pressed={tool===key} onClick={()=>setTool(key)} disabled={disabled}>{key!=='erase'&&<i className={`production-plan-ink ${key}`} aria-hidden="true"/>}{label}</button>)}
       <button type="button" className="secondary" onClick={restore} disabled={disabled||!undoCount}>戻す</button>
       <button type="button" className="secondary" onClick={clear} disabled={disabled||!value.length}>全部消す</button>
       <span>{value.filter(s=>s.tool!=='erase').length}画</span>
     </div>
     <div className="production-plan-surface">
-      <svg viewBox="0 0 640 360" className="production-plan-base" aria-hidden="true"><rect x="0" y="0" width="640" height="360" fill="currentColor"/><rect x="14" y="14" width="612" height="332" fill="none" stroke="var(--line)" strokeDasharray="4 4"/></svg>
+      {backdrop?<img src={backdrop} alt="" className="production-plan-base" aria-hidden="true"/>:<svg viewBox="0 0 640 360" className="production-plan-base" aria-hidden="true"><rect x="0" y="0" width="640" height="360" fill="currentColor"/><rect x="14" y="14" width="612" height="332" fill="none" stroke="var(--line)" strokeDasharray="4 4"/></svg>}
       <canvas ref={canvasRef} role="img" aria-label={`${locationName}の手書き見取り図。青ペン・赤ペン・消しゴムで編集できます。`} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}/>
     </div>
     {notice&&<p className="production-plan-notice" role="status">{notice}</p>}

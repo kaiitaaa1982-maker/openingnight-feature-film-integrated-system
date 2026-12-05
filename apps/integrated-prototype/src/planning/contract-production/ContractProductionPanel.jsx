@@ -3,7 +3,8 @@
 // 読み書きは受託制作の契約の版の受け口（/api/planning/projects/:projectId/contract-versions。財務の権限のある案件だけ）で、版は追記だけ。
 // 案件の選択肢は売上の4区分の受け口（/api/revenue/revenue-classes。財務の権限のある案件だけ）の型「受託制作」の案件。
 // 制作担当と、財務の権限のある受託制作の案件が1件も無い人には、何も出さない（総製作費・受託費は財務の値）。
-// 受託費は自社の売上（純額）で、制作予備費（制作費の版。FR-EXP-PCOST-041）とは別の値として出し、ここで足さない（J-8 (a)）
+// 受託費は自社の売上（純額）で、制作予備費（制作費の版。FR-EXP-PCOST-041）とは別の値として出し、ここで足さない（J-8 (a)）。
+// 画面の語は「制作委託費」「制作委託費率」（受託費・受託費率と同じもの。代表 2026-11-29 の呼び名の答え A。brain の D-064 決定2）。率は空のまま足せる（未入力）
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormField} from '../../ui/FormField.jsx';
 import {Notice} from '../../ui/Notice.jsx';
@@ -11,25 +12,25 @@ import {fieldErrorsFromDetails, isApiError} from '../../ui/api-client.mjs';
 import {month as monthText, yen} from '../../ui/format.mjs';
 import {bpsToPercent} from '../../royalty/royalty-model.mjs';
 import {MAX_MILESTONES} from './contract-production-model.mjs';
-import {RATE_RANGE_TEXT, contractProjectOptions, contractVersionBody, contractVersionFieldNames, feePreview, formFromVersion, shareTotalBps} from './contract-version-form-model.mjs';
+import {RATE_RANGE_TEXT, contractFeeText, contractProjectOptions, contractVersionBody, contractVersionFieldNames, feePreview, formFromVersion, shareTotalBps} from './contract-version-form-model.mjs';
 import '../../ui/forms.css';
 
 const FEE_REASON = {
-  budget: '総製作費を入れると、受託費を出します',
-  rate: '受託費率を % の数で入れると、受託費を出します',
-  rate_range: `受託費率は ${RATE_RANGE_TEXT} の範囲で入れてください（範囲の外は登録できません）`,
+  budget: '制作委託費 —',
+  rate: '制作委託費 未入力',
+  rate_range: `制作委託費率は ${RATE_RANGE_TEXT} で入れてください`,
 };
 
 function MilestoneTable({version, caption}) {
   return (
     <div className="table-wrap">
       <table aria-label={caption}>
-        <thead><tr><th scope="col">節目</th><th scope="col">月</th><th scope="col">割合</th><th scope="col">制作費（入金の予定・円）</th><th scope="col">受託費（自社の売上・円）</th></tr></thead>
+        <thead><tr><th scope="col">節目</th><th scope="col">月</th><th scope="col">割合</th><th scope="col">制作費（入金の予定・円）</th><th scope="col">制作委託費（自社の売上・円）</th></tr></thead>
         <tbody>
           {version.milestones.map((m) => (
             <tr key={m.seq}>
               <td>{m.seq}</td><td>{monthText(m.dueOn)}</td><td>{bpsToPercent(m.shareBps)}%</td>
-              <td>{m.budgetYen === null ? '未確定' : yen(m.budgetYen)}</td><td>{m.feeYen === null ? '未確定' : yen(m.feeYen)}</td>
+              <td>{m.budgetYen === null ? '未確定' : yen(m.budgetYen)}</td><td>{m.feeYen === null ? (version.rateState === 'unentered' ? '未入力' : '未確定') : yen(m.feeYen)}</td>
             </tr>
           ))}
         </tbody>
@@ -42,8 +43,7 @@ function VersionSummary({version, latest}) {
   return (
     <div className="cp-version" aria-label={`第${version.versionNo}版`}>
       <p>
-        <strong>第{version.versionNo}版</strong>{latest ? '（いま使う版）' : ''}　総製作費 {yen(version.budgetYen)}（税別）・受託費率 {bpsToPercent(version.markupBps)}%
-        ・<strong>受託費 {yen(version.feeYen)}</strong>（自社の売上・純額）
+        <strong>第{version.versionNo}版</strong>{latest ? '（いま使う版）' : ''}　総製作費 {yen(version.budgetYen)}（税別）・制作委託費率 {version.markupBps === null ? '未入力' : `${bpsToPercent(version.markupBps)}%`}・<strong>制作委託費 {contractFeeText(version, yen)}</strong>（自社の売上・純額）
         {version.complete ? '' : '　節目が揃っていない版（額は未確定）'}
       </p>
       {version.contractReference && <p className="note">契約書: {version.contractReference}</p>}
@@ -60,9 +60,9 @@ export function ContractVersionEditor({
   const total = shareTotalBps(form);
   const setMilestone = (index, key, value) => onChange({...form, milestones: form.milestones.map((row, i) => (i === index ? {...row, [key]: value} : row))});
   return (
-    <section className="card cp-panel" aria-label="受託制作の契約（受託費率）">
-      <h2>受託制作の契約（受託費率）</h2>
-      <p className="note">型「受託制作」の案件の総製作費・受託費率・支払いの節目を、契約の版として足します。受託費＝総製作費×受託費率（1円未満は切り捨て）は自社の売上（純額）で、制作予備費とは別の値です（ここでは制作予備費を足しません）。受託費率は交渉の条件で、シナリオでも逆算でも動かしません。</p>
+    <section className="card cp-panel" aria-label="受託制作の契約（制作委託費率）">
+      <h2>受託制作の契約（制作委託費率）</h2>
+      <p className="note">制作委託費＝総製作費×制作委託費率（1円未満は切り捨て）。自社の売上（純額）で、制作予備費とは別の値です。</p>
       <div className="on-form-grid">
         <FormField type="select" label="受託制作の案件" value={projectId ?? ''} options={projects} required onChange={(value) => onSelectProject(value)} />
       </div>
@@ -70,16 +70,16 @@ export function ContractVersionEditor({
       {projectId && versions && (
         <>
           <h3>いまの契約</h3>
-          {latest ? <><VersionSummary version={latest} latest /><MilestoneTable version={latest} caption={`第${latest.versionNo}版の支払いの節目`} /></> : <p className="note">契約の版はまだありません。最初の版を足すと、この案件の受託費が決まります。</p>}
+          {latest ? <><VersionSummary version={latest} latest /><MilestoneTable version={latest} caption={`第${latest.versionNo}版の支払いの節目`} /></> : <p className="note">契約の版なし</p>}
           <form className="cp-form" aria-label={`第${(latest?.versionNo ?? 0) + 1}版を足す`} onSubmit={(event) => { event.preventDefault(); onSubmit(); }} noValidate>
             <h3>第{(latest?.versionNo ?? 0) + 1}版を足す</h3>
             <div className="on-form-grid">
               <FormField type="yen" label="総製作費（税別）" value={form.budget} required error={fieldErrors.budgetYen} onChange={(value) => onChange({...form, budget: value})} />
-              <FormField type="text" label="受託費率（%）" value={form.ratePercent} required error={fieldErrors.markupBps}
-                hint={`既定 10%。案件ごとに ${RATE_RANGE_TEXT} の範囲で決めます`} placeholder="例: 12.5" onChange={(value) => onChange({...form, ratePercent: value})} />
+              <FormField type="text" label="制作委託費率（%）" value={form.ratePercent} error={fieldErrors.markupBps}
+                onChange={(value) => onChange({...form, ratePercent: value})} />
             </div>
             <p className="cp-fee" aria-live="polite">
-              {fee.feeYen === null ? FEE_REASON[fee.reason] : <>受託費（自社の売上・純額）: 総製作費 {yen(fee.budgetYen)} × {bpsToPercent(fee.markupBps)}% ＝ <strong>{yen(fee.feeYen)}</strong></>}
+              {fee.feeYen === null ? FEE_REASON[fee.reason] : <>制作委託費（自社の売上・純額）: 総製作費 {yen(fee.budgetYen)} × {bpsToPercent(fee.markupBps)}% ＝ <strong>{fee.feeYen === 0 ? 'なし' : yen(fee.feeYen)}</strong></>}
             </p>
             <fieldset className="cp-milestones">
               <legend>支払いの節目（割合の和は100%。いまは {bpsToPercent(total)}%）</legend>
@@ -135,7 +135,7 @@ export async function submitContractVersion(request, {projectId, form, versions}
   if (!built.ok) return {added: null, fieldErrors: built.errors, notice: {tone: 'error', message: '入力を確かめてください（項目の下に理由があります）'}, reload: false};
   try {
     const result = await request(`/planning/projects/${projectId}/contract-versions`, {method: 'POST', body: built.body});
-    return {added: result.versionNo, fieldErrors: {}, notice: {tone: 'ok', message: `第${result.versionNo}版を足しました（受託費 ${yen(result.feeYen)}）`}, reload: true};
+    return {added: result.versionNo, fieldErrors: {}, notice: {tone: 'ok', message: `第${result.versionNo}版を足しました（制作委託費 ${contractFeeText(result, yen)}）`}, reload: true};
   } catch (error) {
     if (isApiError(error) && error.status === 400) {
       const {errors, rest} = fieldErrorsFromDetails(error.details, contractVersionFieldNames(form.milestones.length).map((name) => ({name})));
@@ -192,7 +192,7 @@ export function ContractProductionPanel({request, role}) {
 
   if (hidden) return null;
   if (projectsError) {
-    return <section className="card cp-panel" aria-label="受託制作の契約（受託費率）"><h2>受託制作の契約（受託費率）</h2><Notice error={projectsError} onRetry={() => setProjectsNo((n) => n + 1)} /></section>;
+    return <section className="card cp-panel" aria-label="受託制作の契約（制作委託費率）"><h2>受託制作の契約（制作委託費率）</h2><Notice error={projectsError} onRetry={() => setProjectsNo((n) => n + 1)} /></section>;
   }
   if (!projects || !projects.length) return null;
 

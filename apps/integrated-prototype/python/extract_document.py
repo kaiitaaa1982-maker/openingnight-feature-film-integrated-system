@@ -466,6 +466,10 @@ def main():
     data = base64.b64decode(request["base64"], validate=True)
     name = os.path.basename(str(request.get("name") or "upload"))
     ext = os.path.splitext(name)[1].lower()
+    if request.get("purpose") == "invoice":
+        from invoice_scan import read_invoice
+        json.dump(read_invoice(data, ext), sys.stdout, ensure_ascii=False)
+        return
     result = {"extractorName":"openingnight-local-python", "extractorVersion":VERSION,
               "rawSha256":hashlib.sha256(data).hexdigest(), "byteLength":len(data), "name":name}
     if ext == ".xlsx":
@@ -498,4 +502,7 @@ def main():
 if __name__ == '__main__':
     try: main()
     except Exception as exc:
-        json.dump({"error":str(exc)}, sys.stdout, ensure_ascii=False); sys.exit(2)
+        failure = {"error":str(exc)}
+        # 請求書の読み取りだけが、ファイルのせいの失敗に固定の種類（invoice_scan.InvoiceReadError.code）を付ける
+        if isinstance(getattr(exc, "code", None), str): failure["code"] = exc.code
+        json.dump(failure, sys.stdout, ensure_ascii=False); sys.exit(2)

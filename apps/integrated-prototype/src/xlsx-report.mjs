@@ -83,7 +83,7 @@ export function formatCodeFor(column) {
     case 'int': return EXCEL_FORMATS.int;
     case 'number': return `#,##0.${'0'.repeat(Math.max(1, column.digits ?? 2))}`;
     case 'rate': { const digits = column.digits ?? 1; return digits > 0 ? `0.${'0'.repeat(digits)}%` : '0%'; }
-    case 'date': return EXCEL_FORMATS.date;
+    case 'date': return column.dateFormat || EXCEL_FORMATS.date;
     case 'id': case 'code': case 'text': case 'status': case 'month': case 'datetime': return EXCEL_FORMATS.text;
     default: return 'General';
   }
@@ -186,9 +186,11 @@ function buildSheet(spec, name, styles, listSheet, generatedAt) {
   let r = 1;
   if (titleBand) {
     rowXml(r, [cellXml(`A${r}`, spec.title || spec.name || '帳票', styles.style({font: FONT.title}))], ' ht="24" customHeight="1"'); r += 1;
-    rowXml(r, [cellXml(`A${r}`, conditionsText(spec.conditions), styles.style({font: FONT.note}))]); r += 1;
-    rowXml(r, [cellXml(`A${r}`, `データ時点: ${spec.dataAsOf ? dateTimeJst(spec.dataAsOf) : UNKNOWN_TEXT} ／ 出力日時: ${dateTimeJst(generatedAt)}`, styles.style({font: FONT.note}))]); r += 1;
-    r += 1; // 空行
+    if (!spec.compactCalendar) {
+      rowXml(r, [cellXml(`A${r}`, conditionsText(spec.conditions), styles.style({font: FONT.note}))]); r += 1;
+      rowXml(r, [cellXml(`A${r}`, `データ時点: ${spec.dataAsOf ? dateTimeJst(spec.dataAsOf) : UNKNOWN_TEXT} ／ 出力日時: ${dateTimeJst(generatedAt)}`, styles.style({font: FONT.note}))]); r += 1;
+      r += 1; // 空行
+    }
   }
   const headerRow = r;
   const headerKinds = spec.headerKinds || {};
@@ -198,7 +200,7 @@ function buildSheet(spec, name, styles, listSheet, generatedAt) {
   }));
   r += 1;
   const dataStyles = columns.map((column) => ({
-    plain: styles.style({format: formatCodeFor(column), wrap: Boolean(column.wrap), top: Boolean(column.wrap), horizontal: column.align}),
+    plain: styles.style({border: spec.compactCalendar ? BORDER.bottom : BORDER.none, format: formatCodeFor(column), wrap: Boolean(column.wrap), top: Boolean(column.wrap), horizontal: column.align}),
     subtotal: styles.style({font: FONT.bold, fill: HEADER_FILLS.subtotal, format: formatCodeFor(column), horizontal: column.align}),
   }));
   const cellFill = typeof spec.cellFill === 'function' ? spec.cellFill : null;
@@ -255,7 +257,7 @@ function buildSheet(spec, name, styles, listSheet, generatedAt) {
     ? `<pane xSplit="${freezeCols}" ySplit="${headerRow}" topLeftCell="${topLeft}" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="${topLeft}" sqref="${topLeft}"/>`
     : `<pane ySplit="${headerRow}" topLeftCell="${topLeft}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="${topLeft}" sqref="${topLeft}"/>`;
   const widths = columns.map((column, c) => {
-    const width = columnWidth(column, c, rows, column.label ?? column.key);
+    const width = spec.compactCalendar ? column.width : columnWidth(column, c, rows, column.label ?? column.key);
     // wholeColumnFormat: 空の行（利用者がこれから入れるセル）にも列の書式を効かせる（例: 料率の列を文字にして「50%」を 0.5 にさせない）
     const style = column.wholeColumnFormat ? ` style="${dataStyles[c].plain}"` : '';
     return `<col min="${c + 1}" max="${c + 1}" width="${width}" customWidth="1"${style}${column.hidden ? ' hidden="1"' : ''}/>`;
@@ -268,16 +270,17 @@ function buildSheet(spec, name, styles, listSheet, generatedAt) {
     + '<sheetFormatPr defaultRowHeight="18"/>'
     + (widths.length ? `<cols>${widths.join('')}</cols>` : '')
     + `<sheetData>${out.join('')}</sheetData>`
-    + (columns.length ? `<autoFilter ref="${filterRef}"/>` : '')
+    + (columns.length && !spec.compactCalendar ? `<autoFilter ref="${filterRef}"/>` : '')
     + (validations.length ? `<dataValidations count="${validations.length}">${validations.join('')}</dataValidations>` : '')
     + '<printOptions horizontalCentered="1"/><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'
-    + `<pageSetup paperSize="${PAPER_SIZES[spec.paperSize] || PAPER_SIZES.A4}" orientation="landscape" fitToWidth="1" fitToHeight="0"/>`
+    + `<pageSetup paperSize="${PAPER_SIZES[spec.paperSize] || PAPER_SIZES.A4}" orientation="landscape" fitToWidth="1" fitToHeight="${spec.compactCalendar ? 1 : 0}"/>`
     + '<headerFooter><oddFooter>&amp;P / &amp;N</oddFooter></headerFooter>'
     + '</worksheet>';
   const definedNames = columns.length ? [
     {name: '_xlnm._FilterDatabase', hidden: true, ref: `${quoteSheet(name)}!$A$${headerRow}:$${lastCol}$${Math.max(lastDataRow, headerRow)}`},
     {name: '_xlnm.Print_Titles', ref: `${quoteSheet(name)}!$${headerRow}:$${headerRow}`},
   ] : [];
+  if (spec.compactCalendar) definedNames.shift();
   return {xml: body, definedNames, headerRow, lastDataRow};
 }
 

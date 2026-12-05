@@ -327,7 +327,7 @@ test('FR-SETL-STMT-022 FR-SETL-STMT-023 FR-CORE-DATA-008 F8: 明細480行（1権
   for (const month of ['2025-01', '2025-02', '2025-03', '2025-04', '2025-05', '2025-06']) await f.sale(month, 8000000, {workId: 1000, product: 97});
   // 試験の DB の入口（SQLite は LocalDatabase、PostgreSQL は PgDatabase）に R2 の層をかぶせ、本番の D1 と同じ上限（1回の batch 500文・1つの値128KB）で断る
   const cloud = new R2LargeValueDatabase(f.db, new MemoryBucket(), {maxBatchStatements: 500});
-  const worker = createApp({db: cloud, mode: 'worker', authenticate: async () => identityForEmail(f.db, 'admin@openingnight.invalid', '')});
+  const worker = createApp({db: cloud, mode: 'worker', authenticate: async () => ({...await identityForEmail(f.db, 'admin@openingnight.invalid', ''), auth_kind: 'person'})});
   const call = async (path, payload) => {
     const response = await worker.request(`/api${path}`, {method: payload ? 'POST' : 'GET', headers: {'content-type': 'application/json'}, body: payload ? JSON.stringify(payload) : undefined});
     return {status: response.status, data: await response.json()};

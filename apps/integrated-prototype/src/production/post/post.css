@@ -79,3 +79,46 @@
 .pp .pp-grab { background: var(--pp-red); color: var(--pp-paper); border: 1px solid var(--pp-red); padding: 4px 10px; cursor: pointer; }
 .pp .pp-grab:disabled { background: var(--pp-soft); color: var(--pp-faint); border-color: var(--pp-rule); cursor: default; }
 .pp-status { width: auto; }
+
+.pp-calendar header,.pp-calendar footer {display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin:.7rem 0}
+.pp-calendar header > div {display:flex;align-items:center;gap:.25rem}
+.pp-calendar header input {width:auto}
+.pp-calendar dialog::backdrop {background:rgb(0 0 0 / .24)}
+.pp-month {display:grid;gap:0;align-items:stretch;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--pp-rule);border-left:1px solid var(--pp-rule)}
+.pp-month > * {border-right:1px solid var(--pp-rule);border-bottom:1px solid var(--pp-rule);padding:.3rem}
+.pp-month > b {text-align:center;background:var(--pp-soft)}
+.pp-month > div {min-height:5.5rem}
+.pp-month .pp-today {outline:2px solid var(--pp-ink);outline-offset:-2px}
+.pp-month button {display:block;border:0;max-width:100%;white-space:normal;text-align:left}
+.pp-month .pp-day {background:transparent;font-size:.8rem}
+.pp-month .pp-entry {background:var(--pp-soft);color:var(--pp-ink);border-left:2px solid var(--pp-sub);padding:.25rem .4rem;margin-top:.2rem;width:100%;overflow-wrap:anywhere}
+.pp-entry small,.pp-calendar label {display:block}
+.pp-calendar dialog {position:fixed;inset:0;margin:auto;z-index:5;width:min(24rem,90vw);max-height:90vh;overflow:auto;border:1px solid var(--pp-ink);border-radius:0}
+.pp-calendar fieldset {border:0}
+.pp-calendar fieldset label {margin:.6rem 0}
+.pp-calendar fieldset input:not([type=checkbox]),.pp-calendar textarea {width:100%;box-sizing:border-box}
+
+.pp-calendar button[aria-pressed="true"] {background:var(--pp-ink);color:var(--pp-paper)}
+.pp-gantt {overflow:auto;max-height:70vh;border:1px solid var(--pp-rule)}
+.pp-gantt table {border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;min-width:68rem}
+.pp-gantt th,.pp-gantt td {padding:0;text-align:center;border:0;border-bottom:1px solid var(--pp-rule);border-right:1px solid var(--pp-rule);background:white}
+.pp-gantt thead th {position:sticky;top:0;z-index:2;background:var(--pp-soft)}
+.pp-gantt tr > th:first-child {position:sticky;left:0;width:12rem;text-align:left;z-index:1}
+.pp-gantt thead th:first-child {z-index:3;padding-left:.55rem}
+.pp-gantt button {border:0;background:transparent;color:var(--pp-ink);cursor:pointer;width:100%;padding:.35rem 0}
+.pp-gantt th small {display:block;font-size:.72rem;color:var(--pp-sub);font-weight:normal}
+.pp-gantt tbody th button {text-align:left;padding:.35rem .55rem;overflow-wrap:anywhere}
+.pp-gantt td.current,.pp-gantt th.current {background:#faf6e9}
+.pp-gantt .pp-gantt-mark {display:block;height:1.35rem;background:#3d4747;color:white;font-size:.75rem;line-height:1;padding:0}
+.pp-gantt .pp-gantt-mark.single {background:transparent;color:var(--pp-ink);font-size:1rem}
+.pp-gantt .pp-gantt-mark.tentative {background:var(--pp-paper);border:1px dashed var(--pp-sub);color:var(--pp-ink)}
+.pp-gantt button:focus-visible {outline:2px solid var(--pp-red);outline-offset:-2px}
+
+.pp-sheet {overflow:auto;max-height:70vh}
+.pp-sheet table {width:100%;min-width:64rem;border-collapse:separate;border-spacing:0}
+.pp-sheet caption {text-align:left;font-weight:bold;padding:.6rem 0}
+.pp-sheet thead {position:sticky;top:0;background:var(--pp-soft)}
+.pp-sheet td,.pp-sheet th {padding:.3rem;border-bottom:1px solid var(--pp-rule);vertical-align:top;white-space:pre-line;overflow-wrap:anywhere}
+.pp-sheet td:nth-child(4n+1),.pp-sheet th:nth-child(4n+1),.pp-sheet th[colspan] {border-left:1px solid var(--pp-rule)}
+.pp-sheet td:nth-child(4n+3) {width:16%}
+.pp-sheet td:nth-child(4n) {width:11%}

@@ -104,3 +104,41 @@
 .call-sheet-import-table tr.is-done{color:var(--ink-2)}
 .call-sheet-missing{color:var(--accent);font-weight:700}
 .call-sheet-import-run{display:flex;justify-content:flex-end}
+/* 台本の確かめていない印（FR-PROD-STRUCT-016）。知らせは左に赤の線、行の札は赤の枠 */
+.production-script-marks{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;border-left:3px solid var(--accent);padding:8px 12px;margin:4px 0 12px;background:var(--panel)}
+.production-script-marks span{color:var(--ink-2);font-size:13px}.production-script-marks .text{padding:0;text-decoration:underline}
+.production-mark{display:block;margin-top:2px;font-size:11px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 4px;white-space:nowrap;width:max-content}
+/* 日程案の未割当（FR-PROD-SCHED-025）。重大な課題なので赤の地で目立たせる */
+.production-unassigned{border:1px solid var(--bad);border-left:4px solid var(--bad);padding:8px 12px;margin:4px 0 12px;background:var(--panel)}
+.production-unassigned strong{color:var(--bad);margin-right:12px}.production-unassigned span{color:var(--ink-2);font-size:13px}
+.production-unassigned ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+.production-unassigned-tag{display:block;margin-top:2px;font-size:11px;font-weight:700;color:var(--panel);background:var(--bad);border-radius:4px;padding:0 4px;width:max-content}
+.production-unassigned li{margin:2px 0}.production-unassigned-assign{display:inline-flex;gap:8px;align-items:center;margin-left:10px}
+.production-unassigned-assign select{font-size:13px;padding:2px 6px}.production-unassigned-assign .text{padding:0;text-decoration:underline;white-space:nowrap}
+/* 作品ごとの役目（FR-PROD-SCHED-062・063） */
+.work-roles-table{width:100%;border-collapse:collapse;margin:8px 0 14px}.work-roles-table th,.work-roles-table td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+.work-roles-table .text{padding:0;text-decoration:underline}
+.work-roles-form{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}.work-roles-form label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.script-agreement{margin:8px 0 14px}.script-agreement h4 .tag{margin-left:8px}.script-agreement .tag.bad,.script-agreement .bad-text{color:var(--bad)}
+/* 役の整理（RoleCleanup.jsx。FR-PROD-SCHED-129〜132） */
+.production-role-plan{margin:0 0 14px;border:1px solid var(--prod-line);padding:10px 14px}.production-role-plan summary{cursor:pointer;font-weight:700}.production-role-plan form{display:grid;gap:8px;margin-top:10px}.production-role-plan label{display:grid;gap:5px;font-size:12px;font-weight:700;color:var(--ink-2)}.production-role-plan textarea{width:100%;font-family:monospace}.production-role-plan form>button,.production-role-plan-preview>button{justify-self:start}.production-role-plan-preview{display:grid;gap:8px;margin-top:10px}.production-role-plan-problems{margin-top:10px}
+.production-role-actions{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.production-role-actions>button:last-child{grid-column:1/-1;justify-self:start}
+.cast-table{width:100%;border-collapse:collapse;margin:8px 0 14px}.cast-table th,.cast-table td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.cast-table small{display:block;color:var(--muted)}.cast-table .text,.cast-open-roles .text{padding:0;text-decoration:underline}
+.cast-role{display:block}.cast-role .text{margin-left:6px}
+.cast-open-roles ul{list-style:none;padding:0;margin:6px 0 12px}.cast-open-roles li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 0}
+.cast-editor{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.cast-form{display:flex;flex-wrap:wrap;gap:10px 14px}.cast-form label{display:flex;flex-direction:column;gap:4px;font-size:13px}.cast-form .wide{flex-basis:100%}
+.cast-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.production-cast-link{margin:4px 0;font-size:13px}.production-cast-link:empty{display:none}
+.cast-ng{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.cast-ng-receipts,.cast-ng-days{list-style:none;padding:0;margin:6px 0}.cast-ng-days{padding-left:14px}
+.cast-ng-receipt-head .muted{margin-left:6px}.cast-ng-days li{display:flex;gap:8px;align-items:center;padding:2px 0}
+.cast-ng-days li.firm{font-weight:600}.cast-ng-days .text{padding:0;text-decoration:underline}
+.cast-ng-form{display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:8px}.cast-ng-form label{display:flex;flex-direction:column;gap:4px;font-size:13px}.cast-ng-form .wide{flex-basis:100%}
+.cast-ng-overlaps{border-left:4px solid var(--bad);background:var(--panel);padding:8px 12px;margin:0 0 12px}.cast-ng-overlaps ul{margin:4px 0 0;padding-left:18px}.cast-ng-overlaps li.firm{color:var(--bad)}
+.cs-verify{display:grid;gap:10px;padding-top:10px;border-top:2px solid var(--ink)}.cs-verify h4{margin:0;font-size:14px;font-variant-numeric:tabular-nums}
+.cs-verify-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0;padding:0;list-style:none}.cs-verify-stages li{display:grid;gap:4px;align-content:end;padding:8px 10px;border:1px solid var(--ink);border-left-width:0}.cs-verify-stages li:first-child{border-left-width:1px}.cs-verify-stages li.is-ng{border-color:var(--red)}
+.cs-verify-step{font-size:12px;color:var(--sub)}.cs-verify-step::before{content:"→ "}.cs-verify-tag{margin-left:6px;padding:0 4px;border:1px solid var(--ink);color:var(--ink);font-weight:700}.cs-verify-stages li.is-ng .cs-verify-tag{border-color:var(--red);color:var(--red)}
+.cs-verify .num{text-align:right;font-variant-numeric:tabular-nums}.cs-verify-groups tr.is-ng td,.cs-verify-kind{color:var(--red);font-weight:700}.cs-verify-rows td{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:640px){.cs-verify-stages{grid-template-columns:1fr 1fr}.cs-verify-stages li{border-left-width:1px}}

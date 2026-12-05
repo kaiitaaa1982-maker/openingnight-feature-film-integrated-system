@@ -141,6 +141,21 @@ export function caseChecks({version, estimates = [], ringi = [], contract = null
   return checks;
 }
 
+// 案件が指す作品（最新の版・契約・製造への引き渡し）。版と契約で別の作品を指すことがある
+export function caseWorkIds({version = null, contract = null, handoffs = []} = {}) {
+  return [...new Set([version?.workId, contract?.workId, ...handoffs.map((h) => h.workId)].filter((id) => id != null).map(Number))];
+}
+
+// 見てよい調達案件か（FR-PLAN-ACQ-003）。viewer: {admin, userId, financeWorkIds（財務の権限がある作品の Set）}
+// 管理者は組織の全件。作品を指す案件は、指す作品すべての財務の権限がある人だけ（支払う MG の「対象の作品すべて」と同じ）。
+// 作品をまだ指さない案件は、管理者と作った人だけ（代表 2026-11-23。FR-PLAN-ACQ-051）
+export function canSeeCase(item, {admin = false, userId = null, financeWorkIds = new Set()} = {}) {
+  if (admin) return true;
+  const works = caseWorkIds(item);
+  if (!works.length) return item.createdBy != null && userId != null && Number(item.createdBy) === Number(userId);
+  return works.every((id) => financeWorkIds.has(id));
+}
+
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const isDate = (v) => typeof v === 'string' && DATE.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));

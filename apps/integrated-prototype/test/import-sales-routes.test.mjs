@@ -24,7 +24,7 @@ async function fixture({t, mode = 'local', perRequestAuth = false} = {}) {
     const bytes = Buffer.from(base64, 'base64');
     return {extractorName: 'test', extractorVersion: '1', rawSha256: createHash('sha256').update(bytes).digest('hex'), byteLength: bytes.length, name, documentType: 'workbook', status: 'extracted', text: '', sheets: [{name: 'Details', rows: sheets.get(bytes.toString('utf8'))}]};
   };
-  const identity = {org_id: 1, user_id: 1, role: 'admin', email: 'admin@openingnight.invalid', expires_at: null};
+  const identity = {org_id: 1, user_id: 1, role: 'admin', email: 'admin@openingnight.invalid', expires_at: null, auth_kind: 'person'};
   // perRequestAuth: 本番のサーバーと同じく、受け取った Request そのものに結び付けた利用者だけを認める
   const known = new WeakSet();
   const authenticate = perRequestAuth ? async (request) => (known.has(request) ? identity : null) : async () => identity;

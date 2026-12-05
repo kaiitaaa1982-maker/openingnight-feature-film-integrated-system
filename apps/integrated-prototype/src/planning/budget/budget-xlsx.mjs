@@ -65,7 +65,8 @@ export function readBudgetWorkbook(input) {
         if (t === 'inlineStr') value = rich(c.is);
         else if (t === 's') value = shared[Number(value)] ?? null;
         else if (t === 'e') value = null;
-        else if (value !== null && t !== 'str' && t !== 'b') { const n = Number(value); value = Number.isFinite(n) ? n : null; }
+        // 空の値（<v></v>。数式だけを書いて計算していないブック）は 0 ではなく値なし
+        else if (value !== null && t !== 'str' && t !== 'b') { const n = value.trim() === '' ? NaN : Number(value); value = Number.isFinite(n) ? n : null; }
         const formula = c.f == null ? null : String(textRun(c.f) || (c.f?.['@t'] ? `shared:${c.f['@si']}` : ''));
         const fill = xfFill[Number(c['@s'] ?? 0)] ?? null;
         if (value === null && formula === null && fill === null) continue;
@@ -361,7 +362,7 @@ export const SEED_READ_DEFINITIONS = Object.freeze(BUDGET_READ_SEEDS.map((seed) 
   definition: seed.definition})));
 
 // 予算書のシートを探して読む。シートを前から順に、定義を渡された順に当て、最初に読めたシートと定義を使う（2枚目の仮払い・領収書のまとめは読まない）。
-// definitions は [{readVersionId, name, versionNo, definition}]（definition は JSON の定義。ここで検査する）。
+// definitions は [{readVersionId, name, versionNo, definition, errors?}]（definition は JSON の定義。ここで検査する）。
 // 検査を通らない定義は飛ばして残りで読み、飛ばした定義（名前・版・誤り）を skippedDefinitions に返す。1つも通らなければ止める。
 // 返す readDefinition に、読めた定義の版（readVersionId・名前・版の番号）を残す（FR-PLAN-BUDGET-038）
 export function readBudgetFile(input, {keepEmpty = false, definitions = SEED_READ_DEFINITIONS} = {}) {
@@ -369,7 +370,8 @@ export function readBudgetFile(input, {keepEmpty = false, definitions = SEED_REA
   const readers = [];
   const skippedDefinitions = [];
   for (const entry of definitions) {
-    const checked = checkBudgetReadDefinition(entry.definition);
+    // 受け口が先に見つけた誤り（定義の指紋が中身と合わない。FR-PLAN-BUDGET-049）があれば、検査せずに飛ばす
+    const checked = Array.isArray(entry.errors) && entry.errors.length ? {ok: false, errors: entry.errors} : checkBudgetReadDefinition(entry.definition);
     const label = {readVersionId: entry.readVersionId ?? null, name: entry.name ?? null, versionNo: entry.versionNo ?? null};
     if (checked.ok) readers.push({entry, definition: checked.definition});
     else skippedDefinitions.push({...label, errors: checked.errors});

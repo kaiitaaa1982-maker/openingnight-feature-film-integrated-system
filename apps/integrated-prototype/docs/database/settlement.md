@@ -336,6 +336,18 @@ erDiagram
     INTEGER term_version_id PK, FK "条件版（royalty_term_versions）"
     TEXT channel_group PK "対象の流通（劇場・レンタル・セル・配信・放送・海外・その他）"
   }
+  royalty_term_draft_decisions {
+    INTEGER id PK "行のID"
+    INTEGER org_id FK "組織（organizations）。データの持ち主"
+    INTEGER draft_id FK "判定した下書き（royalty_term_drafts）"
+    INTEGER term_version_id FK "承認で足した条件版（royalty_term_versions）。差し戻しは空"
+  }
+  royalty_term_drafts {
+    INTEGER id PK "行のID"
+    INTEGER org_id FK "組織（organizations）。データの持ち主"
+    INTEGER agreement_id FK "ロイヤリティ契約（royalty_agreements）"
+    INTEGER source_document_id FK "読んだ契約書の原本（source_documents）。無ければ空"
+  }
   royalty_term_expense_categories {
     INTEGER org_id PK, FK "組織（organizations）。データの持ち主"
     INTEGER term_version_id PK, FK "条件版（royalty_term_versions）。経費を引く基礎の版だけ"
@@ -471,6 +483,10 @@ erDiagram
   royalty_statements }o--o| royalty_statements : "previous_statement_id"
   royalty_statements }o--|| partners : "holder_partner_id"
   royalty_term_channels }o--|| royalty_term_versions : "term_version_id"
+  royalty_term_draft_decisions }o--o| royalty_term_versions : "term_version_id"
+  royalty_term_draft_decisions }o--|| royalty_term_drafts : "draft_id"
+  royalty_term_drafts }o--o| source_documents : "source_document_id"
+  royalty_term_drafts }o--|| royalty_agreements : "agreement_id"
   royalty_term_expense_categories }o--|| royalty_term_versions : "term_version_id"
   royalty_term_versions }o--|| royalty_agreements : "agreement_id"
   settlement_contracts }o--o| partners : "holder_partner_id"
@@ -543,6 +559,8 @@ erDiagram
 | [royalty_statement_voids](#royalty_statement_voids) | 報告書の取消 | 1行は、ロイヤリティ報告書の確定版を取り消した記録。取り消せるのは権利者の最新の確定版で、取り消していない支払の記録が無いものだけ。 |
 | [royalty_statements](#royalty_statements) | ロイヤリティ報告書 | 1行は、権利者×締め月のロイヤリティ報告書の確定版。前期繰越＋当期＋調整−前払金の充当＝支払予定額＋翌期繰越。取り消すと同じ締め月で次の版を作れる。 |
 | [royalty_term_channels](#royalty_term_channels) | 条件版の対象流通 | 1行は、ロイヤリティ条件版が対象にする流通の1つ。行が無い条件版はすべての流通が対象。報告書で使う前の最新の版にだけ足せる。 |
+| [royalty_term_draft_decisions](#royalty_term_draft_decisions) | ロイヤリティ条件版の下書きの判定 | 1行は、条件版の下書き1つへの人の判定（承認か差し戻し）。1つの下書きに1行だけ。承認なら足した条件版を持つ。足すだけで直さない。 |
+| [royalty_term_drafts](#royalty_term_drafts) | ロイヤリティ条件版の下書き | 1行は、契約書から AI が書いた条件書（royalty-deal/1）の独立した2回の読みと、その突き合わせ。一致した欄だけを下書きの値にし、割れた欄と人が見るもの（読めない欄・書けない条件）を残す。人が承認すると条件版になる。足すだけで直さない。 |
 | [royalty_term_expense_categories](#royalty_term_expense_categories) | 条件版の控除費目 | 1行は、経費を差し引く基礎のロイヤリティ条件版で、差し引く経費の費目の1つ。行が無ければ、その作品×計上月の経費すべてを差し引く。 |
 | [royalty_term_versions](#royalty_term_versions) | ロイヤリティ条件版 | 1行は、ロイヤリティ契約の計算条件の1つの版（料率・基礎・前払金・支払の下限）。適用開始の計上月から効き、直すときは新しい版を足す（変更・削除はできない）。 |
 | [settlement_contracts](#settlement_contracts) | 分配契約 | 作品ごとの権利・分配の契約1件。精算の画面で作る。案件・作品・種別・権利元・MG契約額・MG実支払額は書き換えられない（トリガーで止める）。料率などの条件は条件版に持つ |
@@ -2064,6 +2082,73 @@ erDiagram
 - トリガー royalty_term_channels_no_delete: 削除の前
 - トリガー royalty_term_channels_no_replace: 追加の前
 - トリガー royalty_term_channels_no_update: 更新の前
+
+## royalty_term_draft_decisions
+
+**ロイヤリティ条件版の下書きの判定** — 1行は、条件版の下書き1つへの人の判定（承認か差し戻し）。1つの下書きに1行だけ。承認なら足した条件版を持つ。足すだけで直さない。
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | id | INTEGER | 行のID | 不可 | - | PK |
+| 2 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | FK → organizations.id |
+| 3 | draft_id | INTEGER | 判定した下書き（royalty_term_drafts） | 不可 | - | FK（複合）→ royalty_term_drafts |
+| 4 | decision | TEXT（列挙） | 判定（approved 承認・returned 差し戻し） | 不可 | - | 値: approved / returned |
+| 5 | reason | TEXT | 理由。差し戻しと2版目からの承認は必ず | 可 | - | CHECK: reason IS NULL OR length(trim(reason)) BETWEEN 1 AND 1000 |
+| 6 | filled_json | TEXT | 承認で人が埋めた欄（割れた欄・読めなかった欄）の、条件書と同じ表記の値の JSON。差し戻しは空 | 可 | - | CHECK: filled_json IS NULL OR length(filled_json) BETWEEN 2 AND 65536 |
+| 7 | unsupported_handled | INTEGER（真偽 0/1） | 書けない条件（unsupported）を版の外で扱うと人が明示したか（1＝明示した） | 不可 | 0 | - |
+| 8 | term_version_id | INTEGER | 承認で足した条件版（royalty_term_versions）。差し戻しは空 | 可 | - | FK（複合）→ royalty_term_versions |
+| 9 | decided_by | INTEGER | 判定した人（memberships の利用者） | 不可 | - | FK（複合）→ memberships |
+| 10 | decided_at | TEXT | 判定した日時 | 不可 | 現在時刻 | - |
+
+表の制約:
+
+- 複合の一意: (org_id, id)
+- 複合の一意: (org_id, draft_id)
+- 複合の一意: (org_id, term_version_id)
+- 複合の参照: (org_id, decided_by) → memberships(org_id, user_id)
+- 複合の参照: (org_id, term_version_id) → royalty_term_versions(org_id, id)
+- 複合の参照: (org_id, draft_id) → royalty_term_drafts(org_id, id)
+- CHECK: (decision = 'approved' AND term_version_id IS NOT NULL AND filled_json IS NOT NULL) OR (decision = 'returned' AND term_version_id IS NULL AND filled_json IS NULL AND reason IS NOT NULL AND unsupported_handled = 0)
+- 索引 royalty_term_draft_decisions_author_idx: (org_id, decided_by)
+- 索引 royalty_term_draft_decisions_version_idx: (org_id, term_version_id)
+- トリガー royalty_term_draft_decisions_no_delete: 削除の前
+- トリガー royalty_term_draft_decisions_no_update: 更新の前
+- トリガー royalty_term_draft_decisions_same_agreement: 追加の前
+
+## royalty_term_drafts
+
+**ロイヤリティ条件版の下書き** — 1行は、契約書から AI が書いた条件書（royalty-deal/1）の独立した2回の読みと、その突き合わせ。一致した欄だけを下書きの値にし、割れた欄と人が見るもの（読めない欄・書けない条件）を残す。人が承認すると条件版になる。足すだけで直さない。
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | id | INTEGER | 行のID | 不可 | - | PK |
+| 2 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | FK → organizations.id |
+| 3 | agreement_id | INTEGER | ロイヤリティ契約（royalty_agreements） | 不可 | - | FK（複合）→ royalty_agreements |
+| 4 | format | TEXT | 条件書の言語（royalty-deal/1） | 不可 | - | CHECK: format = 'royalty-deal/1' |
+| 5 | first_model | TEXT | 1回目を読んだモデルの名前 | 不可 | - | CHECK: length(trim(first_model)) BETWEEN 1 AND 100 |
+| 6 | second_model | TEXT | 2回目を読んだモデルの名前。1回目と別（同じならトリガーが断る） | 不可 | - | CHECK: length(trim(second_model)) BETWEEN 1 AND 100 |
+| 7 | first_deal_json | TEXT | 1回目の条件書（原文の JSON） | 不可 | - | CHECK: length(first_deal_json) BETWEEN 2 AND 65536 |
+| 8 | second_deal_json | TEXT | 2回目の条件書（原文の JSON） | 不可 | - | CHECK: length(second_deal_json) BETWEEN 2 AND 65536 |
+| 9 | agreed_json | TEXT | 2回の読みが一致した欄の値（条件版の入力の形。率は bp、額は円）の JSON | 不可 | - | CHECK: length(agreed_json) BETWEEN 2 AND 98304 |
+| 10 | split_json | TEXT | 割れた欄（違う値・片方だけにある・片方が読めない）の場所と2つの読みの JSON。値は下書きに入れない | 不可 | - | CHECK: length(split_json) BETWEEN 2 AND 98304 |
+| 11 | needs_person_json | TEXT | 人が見るもの（2回の読みの unread と unsupported の和）の JSON | 不可 | - | CHECK: length(needs_person_json) BETWEEN 2 AND 98304 |
+| 12 | source_document_id | INTEGER | 読んだ契約書の原本（source_documents）。無ければ空 | 可 | - | FK（複合）→ source_documents |
+| 13 | created_by | INTEGER | 作成した利用者（users） | 不可 | - | FK（複合）→ memberships |
+| 14 | created_via | TEXT（列挙） | 足した経路（person 人のログイン・service_token サービストークン・unmarked 印の無い要求） | 不可 | - | 値: person / service_token / unmarked |
+| 15 | created_at | TEXT | 作成日時 | 不可 | 現在時刻 | - |
+
+表の制約:
+
+- 複合の一意: (org_id, id)
+- 複合の参照: (org_id, created_by) → memberships(org_id, user_id)
+- 複合の参照: (org_id, source_document_id) → source_documents(org_id, id)
+- 複合の参照: (org_id, agreement_id) → royalty_agreements(org_id, id)
+- 索引 royalty_term_drafts_agreement_idx: (org_id, agreement_id)
+- 索引 royalty_term_drafts_author_idx: (org_id, created_by)
+- 索引 royalty_term_drafts_document_idx: (org_id, source_document_id)
+- トリガー royalty_term_drafts_independent: 追加の前
+- トリガー royalty_term_drafts_no_delete: 削除の前
+- トリガー royalty_term_drafts_no_update: 更新の前
 
 ## royalty_term_expense_categories
 

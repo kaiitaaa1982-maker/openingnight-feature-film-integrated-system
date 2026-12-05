@@ -143,10 +143,14 @@ test('CURRENT_TIMESTAMP は両方の DB で UTC の YYYY-MM-DD HH:MM:SS の文�
     await db.run("UPDATE dialect_probe SET at = CURRENT_TIMESTAMP, t = 'x' WHERE id = 1");
     return [(await db.get('SELECT at FROM dialect_probe WHERE id = 1')).at, (await db.get('SELECT CURRENT_TIMESTAMP AS now')).now];
   }, { probe: true });
+  // 時刻の幅は、UTC でない時刻（日本時間なら9時間・ほかの時差でも30分以上ずれる）を見分けるためのもの。
+  // 前後1秒の幅だと、試験の途中で runner（WSL）の時計が数秒戻るだけで落ちた（2026-11-20 に core #266・#297 で 3秒戻って落ちた。
+  // core の docs/platform/operations/runbooks/14 の「PC の状態が原因の失敗」）。時計の揺れより大きく、時差より小さい前後5分にする
+  const slack = 5 * 60 * 1000;
   for (const value of [...out.sqlite, ...out.pg]) {
     assert.match(value, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
     const at = Date.parse(`${value.replace(' ', 'T')}Z`);
-    assert.ok(at >= Math.floor(started / 1000) * 1000 - 1000 && at <= Date.now() + 1000, `${value} は試験の時刻（UTC）`);
+    assert.ok(at >= started - slack && at <= Date.now() + slack, `${value} は試験の時刻（UTC）`);
   }
 });
 

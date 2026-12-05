@@ -1,0 +1,76 @@
+/* 案件の PL・BS（案件の「お金」の下の view=plbs）。見た目の決まり: core の docs/design/integrated-system-visual.md（色7つ・赤は止まっている所だけ・角丸0・影なし）。
+   形は会社ルートの plans/_mocks/2026-11-28-production-money-line/03-pl-bs.html の案A。トークンは外枠（src/styles.css の :root）のもの。
+   並び: スマホ・iPad は 目的 → PL → BS の縦1列。広い画面は目的の下に PL と BS を左右に並べる */
+.ppb{display:flex;flex-direction:column;min-width:0;max-width:1180px;color:var(--ink);font-family:var(--jp);font-size:16px;line-height:1.6}
+.ppb *{border-radius:0;box-shadow:none}
+.ppb button{font:inherit;color:inherit}
+.ppb button:focus-visible,.ppb summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ppb-head{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid var(--ink);padding-bottom:6px;min-width:0}
+.ppb-t{font-weight:800;font-size:18px;min-width:0;overflow-wrap:anywhere}
+.ppb-crumb{display:inline-flex;align-items:center;gap:2px;color:var(--faint);font-size:13px;white-space:nowrap}
+.ppb .ppb-link{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:0;background:transparent;color:var(--sub);font-size:13px;text-decoration:underline;cursor:pointer}
+.ppb .ppb-link:hover{color:var(--ink)}
+/* 管理会計の試算の札（見出し。決算書でないことを常に示す） */
+.ppb-kaikei{align-self:flex-start;margin:8px 0 16px;border:1px solid var(--ink);padding:0 8px;font-size:13px;font-weight:700}
+
+/* 止まっている印（欠けた締めの記録）。赤の細い枠と字（見た目の決まり §2） */
+.ppb-alert{margin:0 0 12px;border-left:4px solid var(--red);padding:6px 10px;color:var(--red);font-size:14px;font-weight:700;background:var(--paper)}
+.ppb-app{display:grid;gap:16px;min-width:0}
+@media (min-width:1100px){.ppb-app{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 32px;align-items:start}.ppb-goal{grid-column:1/-1}}
+
+/* 1 目的（いちばん上・いちばん大きく）: 会社に残る額 */
+.ppb-goal{background:var(--paper);border:1px solid var(--ink);padding:16px;min-width:0}
+.ppb-k{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:14px;color:var(--sub)}
+.ppb-k b{color:var(--ink);font-size:15px}
+.ppb-big{font-family:var(--cond);font-size:56px;line-height:1.1;font-weight:700;margin:4px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ppb-goal.is-minus .ppb-big,.ppb-goal.is-stop .ppb-big{color:var(--red)}
+.ppb-goal.is-state .ppb-big{color:var(--sub);font-size:40px}
+.ppb-sub{margin:4px 0 0;color:var(--sub);font-size:14px;font-variant-numeric:tabular-nums}
+.ppb-tag{display:inline-block;border:1px solid var(--ink);padding:0 6px;font-size:12px;line-height:1.7;white-space:nowrap;color:var(--ink);font-weight:400}
+.ppb-tag.is-fill{background:var(--ink);color:var(--paper)}
+
+/* 2 PL・BS のカード */
+.ppb-card{background:var(--paper);border:1px solid var(--rule);padding:12px;min-width:0}
+.ppb-card h2{margin:0 0 8px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--ink);padding-bottom:4px}
+.ppb-scroll{overflow-x:auto;max-width:100%}
+.ppb-calc{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.ppb-calc th,.ppb-calc td{position:static;padding:6px 4px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;font-weight:400;background:transparent;
+  color:var(--ink);vertical-align:baseline}
+.ppb-calc th[scope="row"]{text-align:left;white-space:normal;min-width:0}
+/* 外枠の表の決まり（最後の行の td だけ下の線を消す）に th もそろえ、線が途中で切れないようにする */
+.ppb-calc tbody tr:last-child th,.ppb-calc tbody tr:last-child td{border-bottom:0}
+.ppb-calc thead th{color:var(--sub);font-size:12px;font-weight:700;vertical-align:top}
+.ppb-calc thead th.ppb-lh{text-align:left}
+.ppb-calc td.ppb-op{width:1.4em;color:var(--sub);text-align:left;padding-right:0}
+.ppb-ch{display:inline-block;border:1px solid var(--ink);padding:0 6px;color:var(--ink);font-weight:400}
+.ppb-ch.is-fill{background:var(--ink);color:var(--paper)}
+.ppb-at{display:block;color:var(--faint);font-weight:400;font-size:12px}
+.ppb-ct{display:flex;gap:4px;justify-content:flex-end;margin-top:2px}
+.ppb-calc tr.is-eq th,.ppb-calc tr.is-eq td{border-top:2px solid var(--ink);font-weight:800}
+.ppb-calc tr.is-sub th,.ppb-calc tr.is-sub td{color:var(--sub);font-size:13px}
+.ppb-calc tr.is-sub th{padding-left:1.2em}
+.ppb-calc td.is-minus,.ppb-calc td.is-stop{color:var(--red)}
+.ppb-calc td.is-stop{font-weight:700}
+/* 額の無い行の札（未接続・締め前・会社の口座・未入力…）。数と見分けられるよう枠の中に弱い字で出す */
+.ppb-st{display:inline-block;border:1px solid var(--rule);padding:0 6px;font-size:13px;color:var(--sub);font-weight:400}
+.ppb-calc tr.is-eq .ppb-st{font-weight:400}
+.ppb-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 「総額で確かめる」の畳み（お金の1枚の内訳と同じ枠と ▸ で、中に続きがあることを示す） */
+.ppb .ppb-gross{margin:12px 0 0;border:1px solid var(--rule);background:var(--paper)}
+.ppb .ppb-gross summary{min-height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer;list-style:none;font-size:14px;color:var(--ink)}
+.ppb .ppb-gross summary::-webkit-details-marker{display:none}
+.ppb .ppb-gross summary::before{content:"▸";color:var(--faint)}
+.ppb .ppb-gross[open] summary::before{content:"▾"}
+.ppb .ppb-gross .ppb-scroll{padding:0 12px 12px}
+
+/* BS（縦1列） */
+.ppb-bs tr.ppb-sec th{text-align:left;font-size:12px;font-weight:700;color:var(--sub);padding-top:12px;border-bottom:1px solid var(--ink)}
+.ppb-bs tbody:first-child tr.ppb-sec th{padding-top:0}
+.ppb-note{display:flex;flex-wrap:wrap;gap:4px;color:var(--faint);font-size:12px;margin-top:2px}
+.ppb .ppb-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;border:1px solid var(--ink);padding:0 16px;background:var(--paper);color:var(--ink);
+  cursor:pointer;font-size:15px;white-space:nowrap}
+.ppb .ppb-btn:hover{background:var(--soft)}
+.ppb .ppb-btn.is-small{min-height:44px;padding:0 12px;font-size:14px;margin-top:4px}
+.ppb-empty{display:grid;gap:12px;justify-items:start}
+.ppb-empty p{margin:0;color:var(--sub)}
+@media (max-width:480px){.ppb-big{font-size:44px}.ppb-calc{font-size:14px}}

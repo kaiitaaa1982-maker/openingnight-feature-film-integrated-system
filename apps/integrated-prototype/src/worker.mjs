@@ -8,7 +8,7 @@ const keysets = new Map();
 const securityHeaders = {
   'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
   'X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=()',
-  'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src https://player.vimeo.com; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+  'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src https://player.vimeo.com; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'"
 };
 
 function config(env) {
@@ -26,7 +26,9 @@ async function authenticateAccess(request, db, env, cfg) {
     if(typeof payload.email!=='string')return null;const email=payload.email.trim().toLowerCase();
     // JWT の検証はここまで。所属は Cookie on_org で本人が選んだ組織（所属を確かめ、無効なら org_id が最小の組織。
     // 既定へ戻したとき・画面の組織（X-On-Org）と食い違うときは、/api/session 系のほかは app.mjs が 409 にする）
-    return identityForEmail(db,email,request.headers.get('cookie'),Date.now());
+    // メールの主張のある JWT だけを受けるので人のログイン（auth_kind: person。人の判定だけを受ける操作が見る。FR-PLAN-BUDGET-048）
+    const identity=await identityForEmail(db,email,request.headers.get('cookie'),Date.now());
+    return identity&&{...identity,auth_kind:'person'};
   } catch { return null; }
 }
 

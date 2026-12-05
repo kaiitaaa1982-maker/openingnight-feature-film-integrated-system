@@ -1,10 +1,11 @@
 // 受託制作の契約の版の入力の読み取りと、受託費・節目ごとの額の導き方（純関数。フェーズ1の仕様書 #10b）。
-// 期待値は要件 docs/requirements/revenue/contract-work.md の FR-REV-CWORK-035（受託費率 1000〜1500 bps・既定 1000、受託費＝総製作費×受託費率を
-// truncate、節目＝月初の日×割合で和が 10000）と、FR-REV-YOJITSU-044（純額＝受託費×節目の割合。J-14 (a)）から持ってくる。DB を使わない
+// 期待値は要件 docs/requirements/revenue/contract-work.md の FR-REV-CWORK-035（2026-11-29 の改め: 受託費率は既定なし・未入力あり・0〜10000 bps、
+// 受託費＝総製作費×受託費率を truncate、節目＝月初の日×割合で和が 10000）と、FR-REV-YOJITSU-044（純額＝受託費×節目の割合。J-14 (a)。率が未入力なら
+// contract_rate_unentered）から持ってくる。DB を使わない
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DEFAULT_MARKUP_BPS, contractFeeYen, contractVersionComplete, isMonthStart, milestoneAmounts, normalizeContractVersionInput,
+  contractFeeYen, contractVersionComplete, isMonthStart, milestoneAmounts, normalizeContractVersionInput,
 } from '../src/planning/contract-production/contract-production-model.mjs';
 
 const milestones = [{dueOn: '2026-05-01', shareBps: 3000}, {dueOn: '2026-08-01', shareBps: 4000}, {dueOn: '2026-12-01', shareBps: 3000}];
@@ -16,26 +17,32 @@ test('FR-REV-CWORK-035 受託費は総製作費×受託費率を料率の額と�
   assert.equal(contractFeeYen(48271903, 1000), 4827190);
   assert.equal(contractFeeYen(52364117, 1250), 6545514);
   assert.equal(contractFeeYen(19999, 1500), 2999, '2,999.85 → 2,999');
-  // 境界: 総製作費は1円〜1兆円、率は 1000〜1500（ちょうどは通り、1つ外は断る）
+  // 境界: 総製作費は1円〜1兆円、率は 0〜10000（ちょうどは通り、1つ外は断る）。率 0 は 0円（制作委託費なし）、率が未入力（null）は受託費も null
   assert.equal(contractFeeYen(1, 1000), 0, '1円の10%は0円（0.1円を切り捨てる）');
-  assert.equal(contractFeeYen(1_000_000_000_000, 1500), 150_000_000_000);
-  for (const [budget, rate] of [[0, 1000], [1_000_000_000_001, 1000], [100.5, 1000], [1000, 999], [1000, 1501], [1000, 1250.5]]) {
+  assert.equal(contractFeeYen(1_000_000_000_000, 10000), 1_000_000_000_000);
+  assert.equal(contractFeeYen(9500000, 0), 0);
+  assert.equal(contractFeeYen(9500000, 800), 760000, '8% は 10〜15% の外でも受ける');
+  assert.equal(contractFeeYen(9500000, 2000), 1900000, '20% も受ける');
+  assert.equal(contractFeeYen(9500000, null), null);
+  for (const [budget, rate] of [[0, 1000], [1_000_000_000_001, 1000], [100.5, 1000], [1000, -1], [1000, 10001], [1000, 1250.5]]) {
     assert.throws(() => contractFeeYen(budget, rate), /総製作費|受託費率/, `${budget}・${rate}`);
   }
 });
 
-test('FR-REV-CWORK-035 受託費率は 1000〜1500 bps の整数で受け、空なら既定の 1000 にする', () => {
-  assert.equal(DEFAULT_MARKUP_BPS, 1000);
+test('FR-REV-CWORK-035 受託費率は 0〜10000 bps の整数で受け、空なら既定の率に読み替えず未入力（null）のまま受ける', () => {
   for (const omitted of [undefined, null]) {
     const result = normalizeContractVersionInput(input({markupBps: omitted}));
     assert.equal(result.ok, true, JSON.stringify(result.errors));
-    assert.deepEqual([result.value.markupBps, result.value.feeYen], [1000, 4827190]);
+    assert.deepEqual([result.value.markupBps, result.value.feeYen], [null, null]);
   }
+  assert.deepEqual([normalizeContractVersionInput(input({markupBps: 0})).value.markupBps, normalizeContractVersionInput(input({markupBps: 0})).value.feeYen], [0, 0],
+    '0% は制作委託費なし（未入力と別）');
   assert.equal(normalizeContractVersionInput(input({markupBps: 1500})).value.feeYen, 7240785, '48,271,903 × 15% = 7,240,785.45');
-  for (const bad of [999, 1501, 0, 1250.5, '1250', 12.5]) assert.deepEqual(fields(normalizeContractVersionInput(input({markupBps: bad}))), ['markupBps'], String(bad));
+  assert.equal(normalizeContractVersionInput(input({markupBps: 10000})).value.feeYen, 48271903);
+  for (const bad of [-1, 10001, 1250.5, '1250', 12.5]) assert.deepEqual(fields(normalizeContractVersionInput(input({markupBps: bad}))), ['markupBps'], String(bad));
   for (const bad of [0, -1, 1_000_000_000_001, 100.5, '48271903', null]) assert.deepEqual(fields(normalizeContractVersionInput(input({budgetYen: bad}))), ['budgetYen'], String(bad));
   // 誤りがあるときは受託費を出さない（使わせない）
-  assert.equal(normalizeContractVersionInput(input({markupBps: 999})).value.feeYen, null);
+  assert.equal(normalizeContractVersionInput(input({markupBps: 10001})).value.feeYen, null);
 });
 
 test('FR-REV-CWORK-035 支払いの節目は月初の日の順に1〜60行で、割合はちょうど 10000 bp', () => {
@@ -76,7 +83,7 @@ test('暦の月初の日だけを節目の月として受ける', () => {
   for (const bad of ['2026-00-01', '2026-13-01', '2026-02-02', '2026-2-01', '２０２６-01-01', '2026-01', '', null]) assert.equal(isMonthStart(bad), false, String(bad));
 });
 
-test('FR-REV-YOJITSU-044 節目ごとの制作費と受託費（純額＝受託費×節目の割合）は最大剰余法で配り、和が総製作費・受託費と一致する', () => {
+test('FR-REV-YOJITSU-044 節目ごとの制作費と受託費（純額＝受託費×節目の割合）は最大剰余法で配り、和が総製作費・受託費と一致し、率が未入力の版の受託費は null', () => {
   // 総製作費 52,364,117・受託費 6,545,514 を 3333・3334・3333 bp に配る。切り捨てた残り（制作費1円・受託費2円）を余りの大きい節目から、
   // 同点は連番の小さい順に1円ずつ足す
   const rows = milestoneAmounts({budgetYen: 52364117, feeYen: 6545514, milestones: [{seq: 1, share_bps: 3333}, {seq: 2, share_bps: 3334}, {seq: 3, share_bps: 3333}]});
@@ -89,6 +96,10 @@ test('FR-REV-YOJITSU-044 節目ごとの制作費と受託費（純額＝受託�
   assert.equal(rows.reduce((n, r) => n + r.feeYen, 0), 6545514);
   // 入力の形（{seq, shareBps}）でも同じ
   assert.deepEqual(milestoneAmounts({budgetYen: 100, feeYen: 10, milestones: [{seq: 1, shareBps: 10000}]}), [{seq: 1, budgetYen: 100, feeYen: 10}]);
+  // 受託費率が未入力の版（受託費 null）は、節目ごとの受託費も null（0円で埋めない）。制作費は配る。率 0% の版は 0円
+  assert.deepEqual(milestoneAmounts({budgetYen: 100, feeYen: null, milestones: [{seq: 1, shareBps: 5000}, {seq: 2, shareBps: 5000}]}),
+    [{seq: 1, budgetYen: 50, feeYen: null}, {seq: 2, budgetYen: 50, feeYen: null}]);
+  assert.deepEqual(milestoneAmounts({budgetYen: 100, feeYen: 0, milestones: [{seq: 1, shareBps: 10000}]}), [{seq: 1, budgetYen: 100, feeYen: 0}]);
 });
 
 test('FR-REV-CWORK-035 版は節目の行の数と割合の和（10000）が揃ったときだけ揃った版とみなす', () => {

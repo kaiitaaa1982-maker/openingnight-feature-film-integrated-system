@@ -9,8 +9,22 @@ const pad = (n) => String(n).padStart(2, '0');
 
 // ---- チーム（招待） ----
 
-// サーバー（app.mjs の /api/team/invitations）と同じ規則。試作では実在のメールに送らない。
+// サーバー（app.mjs の /api/team/invitations）と同じ規則。招待のメールはどちらの組織でも送らない。
+// デモの組織と AI のトークンは架空のメール（.invalid）だけ。本番の組織（kind=real）で人のログインの管理者だけが実在のメールで招ける（FR-ADMIN-TEAM-003・004）
 export const INVITE_EMAIL_PATTERN = /^[a-z0-9._+-]+@[a-z0-9.-]+\.invalid$/;
+// @ の前は英数字と記号（RFC 5322 の atext）を点でつなぐ形（先頭・末尾・連続の点は断る）。ドメインの各部は英数字で始まり英数字で終わる。日本語のドメインは xn-- の形（punycode）で入れる
+export const REAL_EMAIL_PATTERN = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
+export const FAKE_EMAIL_ONLY_MESSAGE = '架空のメール（末尾が .invalid）だけを使えます（例: reviewer@pilot.invalid）';
+
+// 実在のメールで招いてよい identity か。組織の印は所属と同じ文で読んだ値（session-org.mjs）、人のログインの印は入口が付ける auth_kind
+export const realEmailInviteAllowed = (identity) => identity?.org_kind === 'real' && identity?.auth_kind === 'person' && identity?.role === 'admin';
+
+// 小文字にそろえたメールの誤り。無ければ null
+export function inviteEmailProblem(email, {realEmailAllowed = false} = {}) {
+  if (INVITE_EMAIL_PATTERN.test(email)) return null;
+  if (!realEmailAllowed) return FAKE_EMAIL_ONLY_MESSAGE;
+  return REAL_EMAIL_PATTERN.test(email) ? null : 'メールアドレスの形を確かめてください';
+}
 
 export const INVITE_ROLE_OPTIONS = Object.freeze([
   Object.freeze({value: 'editor', label: '編集担当', description: '案件の業務データを登録・修正できます'}),
@@ -55,11 +69,14 @@ export function projectTitle(projects, id) {
 }
 
 // 招待の入力を確かめ、送る形（payload）を作る。errors は項目名→理由。
-export function validateInvitation(form, {now = new Date(), projects} = {}) {
+export function validateInvitation(form, {now = new Date(), projects, realEmailAllowed = false} = {}) {
   const errors = {};
   const email = String(form?.email ?? '').trim().toLowerCase();
   if (!email) errors.email = 'メールアドレスを入れてください';
-  else if (!INVITE_EMAIL_PATTERN.test(email)) errors.email = '試作では末尾が .invalid の架空のメールだけを使えます（例: reviewer@pilot.invalid）';
+  else {
+    const problem = inviteEmailProblem(email, {realEmailAllowed});
+    if (problem) errors.email = problem;
+  }
   const projectId = form?.projectId === null || form?.projectId === undefined || form?.projectId === '' ? null : Number(form.projectId);
   if (projectId === null || !Number.isInteger(projectId)) errors.projectId = '案件を一覧から選んでください';
   else if (Array.isArray(projects) && !projects.some((row) => Number(row.id) === projectId)) errors.projectId = '選べる案件の中から選んでください';

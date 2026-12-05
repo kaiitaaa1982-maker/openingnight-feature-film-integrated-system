@@ -225,5 +225,17 @@ export function inUseReadVersions(rows = []) {
     name: row.profileName, versionNo: row.versionNo, definitionHash: row.definitionHash, definition: JSON.parse(row.definitionJson)}));
 }
 
-// 定義を表に入れる文字（JSON）。指紋はこの文字の SHA-256
+// 初期値（種）を表に入れる文字（JSON）。移行 0067 の文字と指紋と同じにするため、キーの並びは種のまま（変えない）。指紋はこの文字の SHA-256
 export const budgetReadDefinitionText = (definition) => JSON.stringify(definition);
+
+// 人・AI が足す版を表に入れる文字（JSON）。オブジェクトのキーを並べ替えた正規の形で、同じ中身ならキーの並びや空白が違っても同じ文字になる
+// （FR-PLAN-BUDGET-044）。指紋はこの文字の SHA-256。読むときは保存した文字そのものの SHA-256 と照らす（FR-PLAN-BUDGET-049。種も同じ照らし方）
+export function canonicalDefinitionText(value) {
+  const sort = (v) => (Array.isArray(v) ? v.map(sort) : v !== null && typeof v === 'object'
+    ? Object.fromEntries(Object.keys(v).sort().map((key) => [key, sort(v[key])])) : v);
+  return JSON.stringify(sort(value));
+}
+
+// 定義の名前の正規化（NFKC・前後の空白を除く）。同じ組織で、大文字と小文字の違いだけの名前を別の定義にしない（受け口が見る）
+export const normalizeDefinitionName = (name) => String(name ?? '').normalize('NFKC').trim();
+export const definitionNameKey = (name) => normalizeDefinitionName(name).toLowerCase();

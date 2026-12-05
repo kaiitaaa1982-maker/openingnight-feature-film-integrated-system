@@ -23,5 +23,10 @@
 .al-n{color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
 .al-void{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .al-void input{min-height:44px;min-width:0;width:16em;max-width:100%;padding:0 8px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit}
+.al-view{display:inline-flex;flex-wrap:wrap;justify-self:start;border:1px solid var(--ink)}
+.al-view button{min-height:44px;min-width:44px;padding:0 14px;border:0;background:var(--paper);color:var(--ink);font:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
+.al-view button+button{border-left:1px solid var(--ink)}
+.al-view button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:800}
+.al-view button:focus-visible,.al-tools button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .al-fail{margin:0;padding:8px 12px;border:1px solid var(--red);color:var(--red);font-weight:700}
 .al-sheet{min-width:0}

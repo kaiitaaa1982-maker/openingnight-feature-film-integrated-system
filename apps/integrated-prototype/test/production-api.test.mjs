@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseArgs, buildRequest, main, productionToken, PRODUCTION_ORIGIN, PROXY_PLACEHOLDER} from '../scripts/production-api.mjs';
+import {GDRIVE_INDEX_PATH} from '../scripts/staging-access.mjs';
 
 const ID = '0123456789abcdef0123456789abcdef.access';
 const SECRET = 'fictional-production-secret';
@@ -25,7 +26,7 @@ test('トークンは PC では Secret を環境変数から、クラウドで�
 });
 
 test('呼べるのは /api/ の下だけで、GET に本文と --apply を付けない', () => {
-  assert.deepEqual(parseArgs(['GET', '/api/session']), {method: 'GET', path: '/api/session', body: null, apply: false, out: null, org: null});
+  assert.deepEqual(parseArgs(['GET', '/api/session']), {method: 'GET', path: '/api/session', body: null, gdriveIndex: null, apply: false, out: null, org: null});
   for (const argv of [['DELETE', '/api/x'], ['GET', '/'], ['GET', 'https://example.invalid/api/x'], ['GET', '/api/../x'],
     ['GET', '/api/x', '--body', 'a.json'], ['GET', '/api/x', '--apply'], ['POST', '/api/x', '--manifest', 'm'], ['POST', '/api/x', '--org', '0']])
     assert.throws(() => parseArgs(argv), undefined, argv.join(' '));
@@ -85,4 +86,61 @@ test('main はトークンの値を出力せず、2xx で 0・エラーで 2・�
   assert.equal(await main(['GET', '/api/session'], {env: {}, fetchImpl: recorder().fetchImpl, ...io}), 1);
   const all = [...out.lines, ...err.lines].join('\n');
   assert.ok(!all.includes(SECRET), '応答に写った Secret も伏せる');
+});
+
+const GDRIVE_LOCATION = 'current/ORG/F01_企画/架空の秘密の企画書.gdoc';
+const GDRIVE_FILE_ID = 'FakeDocId_Production_0001';
+const GDRIVE_TSV = `location\tfile_id\tkind\tmodified_time\tversion\tkey\tstate\tnote\n${GDRIVE_LOCATION}\t${GDRIVE_FILE_ID}\tdocx\t2026-11-27T01:02:03.456Z\t1\t\tcomplete\t\n`;
+const GDRIVE_BYTES = new TextEncoder().encode(GDRIVE_TSV);
+const GDRIVE_ARGV = ['POST', GDRIVE_INDEX_PATH, '--gdrive-index', 'gdrive-index-20261127T010203.tsv'];
+const noLeak = (lines) => { for (const line of lines) for (const hidden of [GDRIVE_LOCATION, GDRIVE_FILE_ID, '架空の秘密', SECRET, ID]) assert.ok(!line.includes(hidden), `${hidden} を出さない: ${line}`); };
+
+test('FR-CORE-DATA-067 FR-CORE-DATA-076 目印の一覧も --apply が無ければ本番へ1件も送らず、ファイル名・行数・字数だけを見せる。中身とトークンは出さない', async () => {
+  for (const env of [PC, CLOUD]) {
+    const {calls, fetchImpl} = recorder();
+    const out = sink(); const err = sink();
+    assert.equal(await main([...GDRIVE_ARGV, '--org', '3'], {env, fetchImpl, stdout: out.fn, stderr: err.fn, readBytes: () => GDRIVE_BYTES}), 0);
+    assert.equal(calls.length, 0, '組織の確かめも含めて何も送らない');
+    const text = out.lines.join('\n');
+    assert.match(text, /^予行（本番へは送っていない）: POST .*import-gdrive-index（組織 3）/);
+    assert.match(text, new RegExp(`一覧 gdrive-index-20261127T010203\\.tsv（文書の行 1行・${GDRIVE_TSV.length}字。中身は出さない）`));
+    assert.match(text, /staging で流す/);
+    noLeak([...out.lines, ...err.lines]);
+  }
+  const big = sink();
+  assert.equal(await main(GDRIVE_ARGV, {env: PC, fetchImpl: recorder().fetchImpl, stdout: () => {}, stderr: big.fn, readBytes: () => new Uint8Array([0xFF, 0xFE, 0x6C, 0x00])}), 1, 'UTF-16 は送る前に止める');
+  assert.match(big.lines.join(''), /UTF-16/);
+});
+
+test('FR-CORE-DATA-067 FR-CORE-DATA-076 目印の一覧の --apply は本文 {index, dryRun: false} を送り、件数だけを出す。2xx でも JSON でない・ok が true でなければ 2、断った行があれば 3', async () => {
+  const run = async (status, text) => {
+    const {calls, fetchImpl} = recorder(status, text);
+    const out = sink(); const err = sink();
+    const code = await main([...GDRIVE_ARGV, '--apply'], {env: PC, fetchImpl, stdout: out.fn, stderr: err.fn, readBytes: () => GDRIVE_BYTES});
+    noLeak([...out.lines, ...err.lines]);
+    return {code, calls, out: out.lines.join('\n')};
+  };
+  const counts = {new: 1, updated: 0, same: 0, older: 0, superseded: 0, rejected: 0};
+  const ok = await run(200, JSON.stringify({ok: true, dryRun: false, counts, written: 1, rejected: [], echo: GDRIVE_LOCATION}));
+  assert.equal(ok.code, 0);
+  assert.equal(ok.calls[0].url, `${PRODUCTION_ORIGIN}${GDRIVE_INDEX_PATH}`);
+  assert.equal(ok.calls[0].init.headers.origin, PRODUCTION_ORIGIN);
+  assert.deepEqual(JSON.parse(ok.calls[0].init.body), {index: GDRIVE_TSV, dryRun: false});
+  assert.match(ok.out, /^本取り込み: 200 .*"written":1/);
+  const html = await run(200, `<html>${GDRIVE_FILE_ID}</html>`);
+  assert.equal(html.code, 2);
+  assert.match(html.out, /^止まった: 200（応答が JSON として読めない/);
+  const notOk = await run(200, JSON.stringify({ok: false, error: '架空の誤り'}));
+  assert.equal(notOk.code, 2);
+  assert.ok(!notOk.out.includes('本取り込み'), notOk.out);
+  const tooBig = await run(413, JSON.stringify({ok: false, error: '一覧は256,000字ずつに分けて送ってください', maxChars: 256000}));
+  assert.equal(tooBig.code, 2);
+  assert.match(tooBig.out, /^止まった: 413 .*"maxChars":256000/);
+  const rejected = await run(200, JSON.stringify({ok: true, dryRun: false, counts: {...counts, rejected: 1}, written: 1, rejected: [{line: 2, reason: '架空の理由'}]}));
+  assert.equal(rejected.code, 3);
+  assert.match(rejected.out, /注意: 入れない行が 1 件ある/);
+  for (const argv of [['POST', '/api/permits', '--gdrive-index', 'gdrive-index-x.tsv'], ['POST', GDRIVE_INDEX_PATH, '--gdrive-index', 'gdrive-index-x.tsv', '--body', 'b.json'],
+    ['POST', GDRIVE_INDEX_PATH, '--gdrive-index', 'notes.tsv'], ['GET', GDRIVE_INDEX_PATH, '--gdrive-index', 'gdrive-index-x.tsv'],
+    ['POST', GDRIVE_INDEX_PATH, '--gdrive-index', 'gdrive-index-a.tsv', '--gdrive-index', 'gdrive-index-b.tsv']])
+    assert.throws(() => parseArgs(argv), undefined, argv.join(' '));
 });

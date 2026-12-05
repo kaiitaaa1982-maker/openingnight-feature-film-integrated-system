@@ -37,6 +37,19 @@ export function AppShell({
     rememberViewMode(browserStorage(), next);
   };
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // 引き出しが滑るのは、開け閉めした直後だけ。幅が変わって引き出しに切り替わる（iPad を縦にする）ときに滑らせると、
+  // 0.2秒のあいだメニューが本文の左側を覆う（2026-11-28、810×1080 で「報酬」の札・表の列・取り消すが隠れた）
+  const [drawerMoving, setDrawerMoving] = useState(false);
+  const moveDrawer = (next) => {
+    if (next === drawerOpen) return;
+    setDrawerMoving(true);
+    setDrawerOpen(next);
+  };
+  useEffect(() => {
+    if (!drawerMoving) return undefined;
+    const timer = setTimeout(() => setDrawerMoving(false), 300);
+    return () => clearTimeout(timer);
+  }, [drawerMoving, drawerOpen]);
   const headingRef = useRef(null);
   const focusAfterNav = useRef(false);
 
@@ -63,7 +76,7 @@ export function AppShell({
 
   // 画面の移動。未保存の変更があるときは navigate が確認を出して止め、false を返す
   const go = (target, params, options) => {
-    setDrawerOpen(false);
+    moveDrawer(false);
     focusAfterNav.current = true;
     return navigate(target, params, options);
   };
@@ -72,7 +85,7 @@ export function AppShell({
     if (!target || folder?.id === id) return;
     // 狭い画面でも開いたフォルダの画面を選べるようドロワーは残す。未保存で止まれば本文の確認へ。
     focusAfterNav.current = !drawerOpen;
-    if (navigate(target.page, target.params) === false) setDrawerOpen(false);
+    if (navigate(target.page, target.params) === false) moveDrawer(false);
   };
   const content = locked
     ? (
@@ -92,7 +105,7 @@ export function AppShell({
 
   return (
     <ShellProvider value={shell}>
-      <div className={`shell app-shell${drawerOpen ? ' is-drawer-open' : ''}`} data-page={page}>
+      <div className={`shell app-shell${drawerOpen ? ' is-drawer-open' : ''}${drawerMoving ? ' is-drawer-moving' : ''}`} data-page={page}>
         <a className="app-skip" href="#app-main">本文へ移動</a>
         <aside className="app-side" id="app-nav" aria-label="メニュー">
           <a className="app-brand" href="?p=folder-home" onClick={(event) => {
@@ -108,10 +121,10 @@ export function AppShell({
           </div>
           <FolderNav {...navigation} page={page} contextId={contextId} onNavigate={go} onSelectFolder={selectFolder} />
         </aside>
-        {drawerOpen && <button type="button" className="app-scrim" aria-label="メニューを閉じる" onClick={() => setDrawerOpen(false)} />}
+        {drawerOpen && <button type="button" className="app-scrim" aria-label="メニューを閉じる" onClick={() => moveDrawer(false)} />}
         <main className="app-main">
           <header className="topbar app-topbar">
-            <button type="button" className="secondary app-menu-button" aria-expanded={drawerOpen} aria-controls="app-nav" onClick={() => setDrawerOpen((value) => !value)}>メニュー</button>
+            <button type="button" className="secondary app-menu-button" aria-expanded={drawerOpen} aria-controls="app-nav" onClick={() => moveDrawer(!drawerOpen)}>メニュー</button>
             {scope === 'work' && works.length > 0 && (
               <WorkSelector works={works} value={workId} onChange={selectWork} label="対象作品" />
             )}

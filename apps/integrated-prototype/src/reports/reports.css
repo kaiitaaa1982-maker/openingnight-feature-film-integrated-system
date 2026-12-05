@@ -86,3 +86,10 @@
 .pm-cell.is-ok button{background:var(--ok-soft);color:var(--ok)}
 .pm-cell button:hover{border-color:var(--accent)}
 .pm-none{color:var(--ink-3)}
+/* 年度の売上推移（流通区分別・取引先別）。数字は右寄せ・桁をそろえ、取引先の下にコードか件数を小さく出す */
+.rp-breakdown{margin-top:12px}
+.rp-breakdown caption{caption-side:top;text-align:left;padding:4px 0 8px;color:var(--ink);font-size:14px;font-weight:800}
+.rp-breakdown td{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rp-breakdown th[scope="row"]{text-align:left;font-weight:700;white-space:nowrap}
+.rp-breakdown th[scope="row"] small{display:block;color:var(--ink-3);font-size:11px;font-weight:400}
+.rp-breakdown tr.rp-others th[scope="row"]{color:var(--ink-2)}

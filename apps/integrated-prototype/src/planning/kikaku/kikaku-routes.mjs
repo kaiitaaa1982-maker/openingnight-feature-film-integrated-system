@@ -2,9 +2,9 @@
 // 試算と判断の数字を含むので、読めるのは案件の財務の権限のある人（管理者と、案件の編集の権限を持つ編集担当）。制作担当には見せない。
 // 権限の無い案件と別の組織の案件は、有無を見せず同じ 403 にする。版は追加だけで、前の版は消さない。
 // 原本は共通の原本の置き場（source_documents）に1回だけ置き、クラウドでは本体が R2 に入る（src/cloud-r2-db.mjs）
-import {computeTrial, deckBoard, documentRevisions, normalizeFactInput, normalizeMaterialInput, normalizeProfileInput, normalizeTrialInput, readiness, templateTrial,
+import {computeTrial, trialFromRows, deckBoard, documentRevisions, normalizeFactInput, normalizeMaterialInput, normalizeProfileInput, normalizeTrialInput, readiness, templateTrial,
   SCENARIOS, TRIAL_TYPES} from './kikaku-model.mjs';
-import {readSourceContent} from '../../source-documents/source-content.mjs';
+import {readSourceContent, sourceContentResponse} from '../../source-documents/source-content.mjs';
 import {addFact, addMaterial, addOwnerVersion, addProfileVersion, addTrialVersion, createKikakuProject, hasPlanningDocument, isActiveMember, linkPlanningDocument, putSourceDocument,
   readDocumentForProject, readFact, readListRows, readProject, readProjectDetailRows, readProjectsByIds, readStages, readTrialParts} from './kikaku-store.mjs';
 import {normalizeStageChange} from '../project/project-model.mjs';
@@ -12,14 +12,20 @@ import {recordStageChange, listEarningTypes} from '../planning-store.mjs';
 import {readBudgetFixes, readBudgetLines, readBudgetVersions} from '../budget/budget-store.mjs';
 import {budgetTotals, currentFixedVersionNo} from '../budget/budget-model.mjs';
 import {dbErrorKind, isUniqueViolation} from '../../data-platform/db-errors.mjs';
-import {getSourceDocument, MAX_INLINE_BYTES, SourceDocumentError} from '../../source-documents/source-documents-store.mjs';
+import {positivePathId} from '../../core/path-id.mjs';
+import {findExternalDocumentsNamedFor, getSourceDocument, MAX_INLINE_BYTES, SourceDocumentError} from '../../source-documents/source-documents-store.mjs';
+import {namedPlanningDocuments, namedRevisions, PLANNING_FOLDERS} from './planning-file-name-model.mjs';
+import {registerKikakuOutlineRoutes} from './kikaku-outline-routes.mjs';
+import {addTrialBookFromBytes, readLatestTrialBook} from '../trial-compare/trial-book-flow.mjs';
+import {newerTrialSource, trialBookSummary} from '../trial-compare/trial-compare-model.mjs';
+import {TrialBookError} from '../trial-compare/trial-book-model.mjs';
 
 const FORBIDDEN = 'この案件の企画への権限がありません';
 const STALE = 'ほかの画面で先に版が足されました。読み直してください';
 // 原本の上限は共通の原本の表の inline の上限（12MB。クラウドでは R2 から戻すときの上限 16MB に base64 で収まる大きさ）
 export const MAX_DOCUMENT_BYTES = MAX_INLINE_BYTES;
 const today = () => new Date().toISOString().slice(0, 10);
-const lostRace = (error) => (dbErrorKind(error) === 'raise' && /stale (planning|project owner)/.test(error.message)) || isUniqueViolation(error);
+const lostRace = (error) => (dbErrorKind(error) === 'raise' && /stale (planning|project owner|trial book)/.test(error.message)) || isUniqueViolation(error);
 
 function base64Bytes(base64) {
   const bin = atob(base64);
@@ -33,22 +39,6 @@ function bytesBase64(bytes) {
   return btoa(bin);
 }
 
-const rateRow = (r) => ({typeCode: r.type_code, shareBps: Number(r.share_bps), feeBps: Number(r.fee_bps), originalBps: Number(r.original_royalty_bps),
-  creatorBps: Number(r.creator_royalty_bps), unitCostYen: Number(r.unit_cost_yen), source: r.source});
-const lineRow = (l) => ({lineNo: Number(l.line_no), typeCode: l.type_code, partnerName: l.partner_name, windowLabel: l.window_label, startMonth: l.start_month,
-  months: Number(l.months), calc: l.calc, unitPriceYen: Number(l.unit_price_yen), evenValue: Number(l.even_value), goodValue: Number(l.good_value), maxValue: Number(l.max_value),
-  source: l.source, previousSalesYen: l.previous_sales_yen == null ? null : Number(l.previous_sales_yen)});
-const investRow = (i) => ({seq: Number(i.seq), month: i.month, amountYen: Number(i.amount_yen)});
-
-function trialFrom(version, parts) {
-  const id = Number(version.id);
-  const input = {costTotalYen: Number(version.cost_total_yen), firstMonth: version.first_month,
-    rates: parts.rates.filter((r) => Number(r.version_id) === id).map(rateRow),
-    lines: parts.lines.filter((l) => Number(l.version_id) === id).map(lineRow),
-    investments: parts.investments.filter((i) => Number(i.version_id) === id).map(investRow)};
-  return {input, result: computeTrial(input)};
-}
-
 function budgetFixedFrom(fixRows) {
   const fixes = fixRows.map((f) => ({seq: Number(f.seq), action: f.action, versionNo: Number(f.version_no), createdAt: f.created_at}));
   const no = currentFixedVersionNo(fixes);
@@ -57,8 +47,9 @@ function budgetFixedFrom(fixRows) {
   return {versionNo: no, fixedOn: String(last?.createdAt ?? '').slice(0, 10)};
 }
 
-// readBusinessObject: 外の置き場（R2 example-business-data）からキーで中身を読む関数。無いときは external の原本を開けない
-export function registerKikakuRoutes(app, {db, bad, body, permittedProjects, readBusinessObject = null}) {
+// readBusinessObject: 外の置き場（R2 example-business-data）からキーで中身を読む関数。無いときは external の原本を開けない。
+// businessDataRefusal: Worker がデモの組織の要求に渡す断る文。external の中身は 403（FR-CORE-DATA-068）
+export function registerKikakuRoutes(app, {db, bad, body, permittedProjects, readBusinessObject = null, businessDataRefusal = null}) {
   if (!app || !db || typeof bad !== 'function' || typeof body !== 'function' || typeof permittedProjects !== 'function') {
     throw new Error('kikaku routes require app, db, bad, body and permittedProjects');
   }
@@ -76,6 +67,17 @@ export function registerKikakuRoutes(app, {db, bad, body, permittedProjects, rea
     if (!project || !ids.includes(projectId)) return {error: bad(c, FORBIDDEN, 403)};
     return {identity, projectId, project};
   }
+  // 置き場の企画書・売上試算のうち、名前の決まり（<案件コード>_…_v<版>_<日付>）でこの案件を指すもの（FR-PLAN-KIKAKU-059）。結び付きの表は使わない
+  async function readNamedDocuments(orgId, code) {
+    const rows = await findExternalDocumentsNamedFor(db, orgId, {code, folders: Object.values(PLANNING_FOLDERS)});
+    return namedPlanningDocuments(rows.map((r) => ({documentId: r.id, fileName: r.file_name, mediaType: r.media_type, byteLength: r.byte_length,
+      createdAt: r.created_at, storage: r.storage, externalLocation: r.external_location})), code);
+  }
+  // 結び付けた原本か、名前でこの案件を指す原本なら開ける
+  async function documentOfProject(access, documentId) {
+    if (await readDocumentForProject(db, access.identity.org_id, access.projectId, documentId)) return true;
+    return (await readNamedDocuments(access.identity.org_id, access.project.code)).some((d) => d.documentId === documentId);
+  }
   async function readBody(c) {
     try {
       const input = await body(c);
@@ -85,6 +87,8 @@ export function registerKikakuRoutes(app, {db, bad, body, permittedProjects, rea
     }
   }
   const invalid = (c, errors) => c.json({ok: false, error: errors[0]?.message ?? '入力を確かめてください', errors}, 400);
+  // 骨子（見る・書く権限は企画の項目と同じ projectAccess）
+  registerKikakuOutlineRoutes(app, {db, bad, projectAccess, readBody});
 
   // 一覧: 案件ごとの判定の1行・4つのマス・段階・担当・企画の項目・good の回収率
   app.get('/api/planning/kikaku', async (c) => {
@@ -103,7 +107,7 @@ export function registerKikakuRoutes(app, {db, bad, body, permittedProjects, rea
       const profile = rows.profiles.find((s) => Number(s.project_id) === pid) ?? null;
       const trials = (trialsBy.get(pid) ?? []).map((t) => ({createdAt: t.created_at}));
       const latest = trialsBy.get(pid)?.at(-1) ?? null;
-      const trial = latest ? trialFrom(latest, parts) : null;
+      const trial = latest ? trialFromRows(latest, parts) : null;
       const owners = rows.owners.filter((o) => Number(o.project_id) === pid && o.started_on <= today());
       const owner = owners.at(-1) ?? null;
       const ready = readiness({
@@ -157,17 +161,21 @@ export function registerKikakuRoutes(app, {db, bad, body, permittedProjects, rea
     const access = await projectAccess(c); if (access.error) return access.error;
     const {identity, projectId, project} = access;
     const orgId = identity.org_id;
-    const [rows, stages, budgetVersions, budgetFixRows] = await Promise.all([readProjectDetailRows(db, orgId, projectId), readStages(db),
-      readBudgetVersions(db, orgId, projectId), readBudgetFixes(db, orgId, projectId)]);
+    const [rows, stages, budgetVersions, budgetFixRows, latestBook] = await Promise.all([readProjectDetailRows(db, orgId, projectId), readStages(db),
+      readBudgetVersions(db, orgId, projectId), readBudgetFixes(db, orgId, projectId), readLatestTrialBook(db, orgId, projectId)]);
     const trialIds = rows.trials.map((t) => Number(t.id));
     const parts = await readTrialParts(db, orgId, trialIds);
     const wanted = Number(c.req.query('trial') || 0);
     const latest = rows.trials.find((t) => Number(t.revision) === wanted) ?? rows.trials.at(-1) ?? null;
-    const trial = latest ? {revision: Number(latest.revision), reason: latest.reason, createdAt: latest.created_at, sourceKind: latest.source_kind, ...trialFrom(latest, parts)} : null;
+    const trial = latest ? {revision: Number(latest.revision), reason: latest.reason, createdAt: latest.created_at, sourceKind: latest.source_kind, ...trialFromRows(latest, parts)} : null;
     const versionSummaries = rows.trials.map((t) => {
-      const r = trialFrom(t, parts).result;
+      const r = trialFromRows(t, parts).result;
       return {revision: Number(t.revision), reason: t.reason, createdAt: t.created_at, recovery: Object.fromEntries(SCENARIOS.map((s) => [s, r.totals[s].recoveryBps]))};
     });
+    // 売上試算の xlsx の写しの最新の版（FR-PLAN-KIKAKU-057）。まとめに出すのは、写しと画面の試算のうち新しい方（同じ時刻なら写し。FR-PLAN-TRIAL-017 と同じ）
+    const trialBook = trialBookSummary(latestBook);
+    const screenLatest = rows.trials.at(-1) ?? null;
+    const trialShown = newerTrialSource(trialBook?.createdAt ?? null, screenLatest?.created_at ?? null);
     const fixed = budgetFixedFrom(budgetFixRows);
     // 確定版があればその版、無ければいちばん新しい版を下書きとして出す（FR-PLAN-KIKAKU-056）。4つの揃いの「予」は確定版だけで埋まる
     let budget = null;
@@ -183,8 +191,13 @@ export function registerKikakuRoutes(app, {db, bad, body, permittedProjects, rea
     const documents = documentRevisions(rows.documents.map((d) => ({id: Number(d.id), documentId: Number(d.document_id), kind: d.kind, role: d.role, submittedTo: d.submitted_to,
       submittedOn: d.submitted_on, note: d.note, fileName: d.file_name, mediaType: d.media_type, byteLength: Number(d.byte_length), createdAt: d.created_at,
       storage: d.storage, externalLocation: d.storage === 'external' ? d.external_location : null})));
+    const linkedIds = new Set(documents.map((d) => d.documentId));
+    const named = namedRevisions((await readNamedDocuments(orgId, project.code)).filter((d) => !linkedIds.has(d.documentId)))
+      .map(({named: n, ...d}) => ({...d, id: `name-${d.documentId}`, role: null, source: 'name', version: n.version, versionDate: n.date, to: n.to}));
+    documents.push(...named);
     const ready = readiness({documents: documents.map((d) => ({kind: d.kind, role: d.role, submittedOn: d.submittedOn})),
-      trialVersions: rows.trials.map((t) => ({createdAt: t.created_at})), budgetFixed: fixed,
+      trialVersions: [...rows.trials.map((t) => ({createdAt: t.created_at})), ...(trialBook ? [{createdAt: trialBook.createdAt}] : [])]
+        .sort((a, b) => (String(a.createdAt) < String(b.createdAt) ? -1 : String(a.createdAt) > String(b.createdAt) ? 1 : 0)), budgetFixed: fixed,
       approvals: rows.approvals.map((a) => ({status: a.status, at: a.created_at})), stageCode: stageNow?.stage_code ?? null, stageEnteredOn: stageNow?.entered_on ?? null});
     const facts = rows.facts.map((f) => ({id: Number(f.id), materialId: f.material_id == null ? null : Number(f.material_id), body: f.body, valueInt: f.value_int == null ? null : Number(f.value_int),
       label: f.label, target: f.target, pages: f.pages, state: f.state, previousId: f.previous_id == null ? null : Number(f.previous_id), createdAt: f.created_at}));
@@ -196,10 +209,10 @@ export function registerKikakuRoutes(app, {db, bad, body, permittedProjects, rea
         synopsisShort: profileNow.synopsis_short, synopsisLong: profileNow.synopsis_long, format: profileNow.format, episodeCount: profileNow.episode_count == null ? null : Number(profileNow.episode_count),
         plannedReleaseYear: profileNow.planned_release_year == null ? null : Number(profileNow.planned_release_year), submitTo: profileNow.submit_to, reason: profileNow.reason, createdAt: profileNow.created_at, people} : null,
       profileRevisions: profileRows.map((p) => ({revision: Number(p.revision), reason: p.reason, createdAt: p.created_at})),
-      trial, trialVersions: versionSummaries, trialTypes: TRIAL_TYPES, budget, documents, externalContent: Boolean(readBusinessObject),
+      trial, trialVersions: versionSummaries, trialTypes: TRIAL_TYPES, trialBook, trialShown, budget, documents, externalContent: Boolean(readBusinessObject),
       materials: rows.materials.map((m) => ({id: Number(m.id), kind: m.kind, title: m.title, label: m.label, source: m.source, url: m.url, documentId: m.document_id == null ? null : Number(m.document_id),
         fileName: m.file_name, acquiredOn: m.acquired_on, createdAt: m.created_at})),
-      facts, board: deckBoard({facts, hasTrial: Boolean(trial), materialCount: rows.materials.length}),
+      facts, board: deckBoard({facts, hasTrial: Boolean(trial || trialBook), materialCount: rows.materials.length}),
       stages: stages.map((s) => ({code: s.code, label: s.label})), stageHistory: rows.stages.map((s) => ({seq: Number(s.seq), code: s.stage_code, label: s.label, enteredOn: s.entered_on})),
       owner: owners.at(-1) ? {userId: Number(owners.at(-1).user_id), name: owners.at(-1).display_name, startedOn: owners.at(-1).started_on} : null,
       ownerRevision: rows.owners.length, members: rows.members.map((m) => ({userId: Number(m.user_id), name: m.display_name})),
@@ -241,7 +254,7 @@ export function registerKikakuRoutes(app, {db, bad, body, permittedProjects, rea
     if (bytes.length > MAX_DOCUMENT_BYTES) return {error: bad(c, `ファイルは ${MAX_DOCUMENT_BYTES / 1024 / 1024}MB までです（いまの上限）`, 413)};
     const mediaType = typeof input.mediaType === 'string' && input.mediaType ? input.mediaType.slice(0, 160) : null;
     try {
-      return await putSourceDocument(db, identity, {kind, fileName, mediaType, bytes, receivedOn: today()});
+      return {...await putSourceDocument(db, identity, {kind, fileName, mediaType, bytes, receivedOn: today()}), bytes};
     } catch (e) {
       if (e instanceof SourceDocumentError) return {error: bad(c, e.message, 400)};
       throw e;
@@ -260,13 +273,27 @@ export function registerKikakuRoutes(app, {db, bad, body, permittedProjects, rea
       note: typeof input.note === 'string' && input.note.trim() ? input.note.trim().slice(0, 1000) : null}};
   }
 
-  async function linkDocument(c, access, fields, documentId, reused) {
+  // 試算の原本を置いたら、読める試算（4シートの型・3段の型の xlsx）なら試算の写しの版を足す（作品ごとのシナリオの比較の元。FR-PLAN-TRIAL-013）。
+  // 読めなくても原本を置くことは止めない。結果は応答の trialBook に返す（added・versionNo か、読めない理由の error）
+  async function trialBookAfterLink(access, documentId, bytes) {
+    if (!bytes) return {added: false, error: 'この原本は外の置き場にあり、ここからは読めません'};
+    try {
+      return await addTrialBookFromBytes(db, access.identity, access.projectId, {documentId, bytes});
+    } catch (error) {
+      if (error instanceof TrialBookError) return {added: false, error: error.message, field: error.field};
+      if (lostRace(error)) return {added: false, error: STALE};
+      throw error;
+    }
+  }
+
+  async function linkDocument(c, access, fields, documentId, reused, bytes = null) {
     const values = {...fields, documentId};
     const dup = await hasPlanningDocument(db, access.identity.org_id, access.projectId, values);
     if (dup) return bad(c, '同じ原本は受け取り済みです', 409);
     try {
       const id = await linkPlanningDocument(db, access.identity, access.projectId, values);
-      return c.json({ok: true, id, documentId, reused}, 201);
+      const trialBook = fields.kind === 'trial' ? await trialBookAfterLink(access, documentId, bytes) : undefined;
+      return c.json({ok: true, id, documentId, reused, ...(trialBook ? {trialBook} : {})}, 201);
     } catch (error) {
       if (isUniqueViolation(error)) return bad(c, '同じ原本は受け取り済みです', 409);
       throw error;
@@ -280,7 +307,7 @@ export function registerKikakuRoutes(app, {db, bad, body, permittedProjects, rea
     const fields = documentFields(c, input); if (fields.error) return fields.error;
     const stored = await storeUpload(c, access.identity, input, fields.value.kind);
     if (stored.error) return stored.error;
-    return linkDocument(c, access, fields.value, stored.documentId, stored.existed);
+    return linkDocument(c, access, fields.value, stored.documentId, stored.existed, stored.bytes);
   });
 
   app.post('/api/planning/kikaku/:projectId/documents/link', async (c) => {
@@ -289,16 +316,16 @@ export function registerKikakuRoutes(app, {db, bad, body, permittedProjects, rea
     const fields = documentFields(c, input); if (fields.error) return fields.error;
     const documentId = input.documentId;
     if (!Number.isSafeInteger(documentId) || documentId <= 0) return bad(c, '原本の番号を確かめてください', 400);
-    const doc = await getSourceDocument(db, access.identity.org_id, documentId);
+    const doc = await getSourceDocument(db, access.identity.org_id, documentId, {withContent: fields.value.kind === 'trial'});
     if (!doc) return bad(c, 'この原本への権限がありません', 403);
-    return linkDocument(c, access, fields.value, documentId, true);
+    return linkDocument(c, access, fields.value, documentId, true, doc.bytes ?? null);
   });
 
   app.get('/api/planning/kikaku/:projectId/documents/:documentId', async (c) => {
     const access = await projectAccess(c); if (access.error) return access.error;
     const documentId = Number(c.req.param('documentId'));
     if (!Number.isSafeInteger(documentId) || documentId <= 0) return bad(c, '原本の番号を確かめてください', 400);
-    const linked = await readDocumentForProject(db, access.identity.org_id, access.projectId, documentId);
+    const linked = await documentOfProject(access, documentId);
     if (!linked) return bad(c, FORBIDDEN, 403);
     const doc = await getSourceDocument(db, access.identity.org_id, documentId, {withContent: true});
     if (!doc?.bytes) return bad(c, 'この原本は外の置き場にあり、ここからは取り出せません', 409);
@@ -311,11 +338,11 @@ export function registerKikakuRoutes(app, {db, bad, body, permittedProjects, rea
     const access = await projectAccess(c); if (access.error) return access.error;
     const documentId = Number(c.req.param('documentId'));
     if (!Number.isSafeInteger(documentId) || documentId <= 0) return bad(c, '原本の番号を確かめてください', 400);
-    const linked = await readDocumentForProject(db, access.identity.org_id, access.projectId, documentId);
+    const linked = await documentOfProject(access, documentId);
     if (!linked) return bad(c, FORBIDDEN, 403);
-    const result = await readSourceContent(db, access.identity.org_id, documentId, {readBusinessObject, download: c.req.query('download') === '1'});
-    if (result.status !== 200) return bad(c, result.error, result.status);
-    return new Response(result.body, {status: 200, headers: result.headers});
+    const result = await readSourceContent(db, access.identity.org_id, documentId, {readBusinessObject, businessDataRefusal, download: c.req.query('download') === '1',
+      range: c.req.header('range') ?? null, ifRange: c.req.header('if-range') ?? null});
+    return sourceContentResponse(c, bad, result);
   });
 
   app.post('/api/planning/kikaku/:projectId/stage', async (c) => {
@@ -376,9 +403,9 @@ export function registerKikakuRoutes(app, {db, bad, body, permittedProjects, rea
   // 下書きを確定する（確定の行を足して前の行を指す。下書きの行は消さない）
   app.post('/api/planning/kikaku/:projectId/facts/:factId/confirm', async (c) => {
     const access = await projectAccess(c); if (access.error) return access.error;
-    const factId = Number(c.req.param('factId'));
+    const factId = positivePathId(c.req.param('factId'));
     const orgId = access.identity.org_id;
-    const f = await readFact(db, orgId, access.projectId, factId);
+    const f = factId == null ? null : await readFact(db, orgId, access.projectId, factId);
     if (!f) return bad(c, '事実が見つかりません', 404);
     if (f.state === 'human_confirmed') return bad(c, 'もう確定しています', 409);
     try {

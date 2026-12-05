@@ -4,7 +4,7 @@ import test from 'node:test';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {createApp} from '../src/app.mjs';
-import {blocksToText, missingRequired, normalizeBlocks, normalizeDriveRef, normalizeVariables, normalizeVersionInput, officeFileInfo, resolveBlocks, looksLikeZip} from '../src/production/work-templates/work-templates-model.mjs';
+import {MAX_DEFINITION_CHARS, blocksToText, definitionToDraft, missingRequired, normalizeBlocks, normalizeDriveRef, normalizeVariables, normalizeVersionInput, officeFileInfo, parseDefinitionText, resolveBlocks, looksLikeZip} from '../src/production/work-templates/work-templates-model.mjs';
 
 const VARIABLES = [
   {key: 'place', label: '宿の名前', kind: 'text', required: true},
@@ -184,7 +184,7 @@ test('FR-PROD-TMPL-006 FR-PROD-TMPL-007 FR-PROD-TMPL-008 Office の原本: 置�
   for (const [file, expected] of [[detail.files[1], v2Bytes], [detail.files[2], ZIP]]) {
     const res = await app.request(`/api/work-templates/files/${file.id}/download`, {headers: {cookie: user}});
     assert.equal(res.status, 200);
-    assert.match(res.headers.get('content-disposition'), /^attachment; filename\*=UTF-8''/);
+    assert.equal(res.headers.get('content-disposition'), `attachment; filename="______.xlsx"; filename*=UTF-8''${encodeURIComponent('架空の見積書.xlsx')}`);
     assert.deepEqual(Buffer.from(await res.arrayBuffer()), expected);
   }
   assert.equal((await app.request(`/api/work-templates/files/${detail.files[0].id}/download`, {headers: {cookie: outsider}})).status, 404);
@@ -194,6 +194,34 @@ test('FR-PROD-TMPL-006 FR-PROD-TMPL-007 FR-PROD-TMPL-008 Office の原本: 置�
   const withRef = await call(app, user, 'POST', `/api/work-templates/templates/${tid}/versions`, {name: '架空の見積書の型', driveRef: '1AbCdEfGhIjKlMnOpQrStUv_-', expectedVersion: 1, reason: 'ドライブの印を足した'});
   assert.equal(withRef.status, 200);
   assert.equal((await call(app, user, 'GET', `/api/work-templates/templates/${tid}`)).data.versions[0].drive_ref, '1AbCdEfGhIjKlMnOpQrStUv_-');
+});
+
+test('FR-CORE-DATA-069 ひな型のダウンロードは、同じ中身の原本がスクリプトの形式で記録されていても application/octet-stream の attachment で返す。Office の形式はそのまま attachment', async (t) => {
+  const {app, user} = await fixture(t);
+  const folder = (await call(app, user, 'POST', '/api/work-templates/folders', {name: '架空の書類'})).data.id;
+  const tid = (await call(app, user, 'POST', `/api/work-templates/folders/${folder}/templates`, {name: '架空の型'})).data.id;
+  const download = (fileId) => app.request(`/api/work-templates/files/${fileId}/download`, {headers: {cookie: user}});
+  // 制作担当が保管庫に、ZIP の印で始まる中身を JS の形式で先に置く → 同じ中身のひな型の原本は、その記録を指す
+  const scripted = Buffer.concat([ZIP, Buffer.from(';/* 架空のスクリプト */')]);
+  const vault = await app.request('/api/preprod/works/1/documents', {method: 'POST', headers: {cookie: user, 'content-type': 'application/json'},
+    body: JSON.stringify({fileName: '架空.js', mediaType: 'text/javascript', base64: b64(scripted), category: 'other'})});
+  assert.equal(vault.status, 200);
+  const linked = await call(app, user, 'POST', `/api/work-templates/templates/${tid}/files`, {fileName: '架空の見積書.xlsx', base64: b64(scripted)});
+  assert.deepEqual([linked.status, linked.data.duplicate], [200, true]);
+  const files = (await call(app, user, 'GET', `/api/work-templates/templates/${tid}`)).data.files;
+  const res = await download(files[0].id);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'application/octet-stream');
+  assert.match(res.headers.get('content-disposition'), /^attachment; /);
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.deepEqual(Buffer.from(await res.arrayBuffer()), scripted);
+
+  const xlsx = await call(app, user, 'POST', `/api/work-templates/templates/${tid}/files`, {fileName: '架空の見積書.xlsx', base64: b64(ZIP), reason: '中身を直した', expectedFileNo: 1});
+  assert.equal(xlsx.status, 200);
+  const office = await download((await call(app, user, 'GET', `/api/work-templates/templates/${tid}`)).data.files[0].id);
+  assert.equal(office.headers.get('content-type'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  assert.match(office.headers.get('content-disposition'), /^attachment; /);
+  assert.deepEqual(Buffer.from(await office.arrayBuffer()), ZIP);
 });
 
 test('FR-PROD-TMPL-011 毎晩の R2 の取り込みで入った原本（external）を、二重に登録せず、原本として結べる。権限・種類・場所の移動・ダウンロードの扱い', async (t) => {
@@ -362,4 +390,33 @@ test('FR-PROD-TMPL-009 DB は6表とも変更・削除を断り、連番の取�
   await assert.rejects(() => db.run("INSERT INTO work_template_files(org_id,template_id,file_no,document_id,reason,drive_ref,created_by) VALUES(1,?,2,?,'x','   ',?)", [templateId, docId, user]), 'ドライブの印は空白だけにできない');
   await assert.rejects(() => db.run('UPDATE work_template_files SET reason=NULL'), /immutable/);
   await assert.rejects(() => db.run('DELETE FROM work_template_files'), /immutable/);
+});
+
+test('FR-PROD-TMPL-015 貼った定義は受け口と同じ判定にかけ、通れば入力の形にする。読めない JSON・配列・空・やめた印・定義していない穴は断る', () => {
+  const definition = {name: '宿の報告', purpose: '宿を取ったら知らせる', source: {kind: 'other', origin: '見本'}, variables: VARIABLES, blocks: BLOCKS};
+  const text = JSON.stringify(definition, null, 2);
+  const parsed = parseDefinitionText(text);
+  assert.deepEqual(parsed, normalizeVersionInput(definition, {first: true}));
+  const draft = definitionToDraft(parsed);
+  assert.equal(draft.name, '宿の報告');
+  assert.equal(draft.scene, '');
+  assert.equal(draft.driveRef, '');
+  assert.deepEqual(draft.source, {kind: 'other', note: '', origin: '見本'});
+  assert.deepEqual(draft.blocks, parsed.blocks);
+  assert.notEqual(draft.blocks, parsed.blocks);
+  assert.equal(draft.retired, false);
+  assert.equal(draft.reason, '');
+  // 入力の形に戻しても、同じ定義として判定を通る（画面で何も直さずに「作る」を押したとき）
+  assert.deepEqual(normalizeVersionInput(draft, {first: true}), parsed);
+  assert.throws(() => parseDefinitionText('{\n  "name": "宿",\n  "blocks": [\n}'), /JSON として読めません.*括弧・引用符・カンマ/);
+  assert.throws(() => parseDefinitionText('{\n  "name": "宿",\n}'), /JSON として読めません（3行目のあたり）/);
+  assert.throws(() => parseDefinitionText('[]'), /{ で始まる/);
+  assert.throws(() => parseDefinitionText('   '), /定義を貼って/);
+  assert.throws(() => parseDefinitionText(undefined), /定義を貼って/);
+  assert.throws(() => parseDefinitionText(JSON.stringify({...definition, retired: true})), /やめた印/);
+  assert.throws(() => parseDefinitionText(JSON.stringify({...definition, name: ''})), /ひな型の名前/);
+  assert.throws(() => parseDefinitionText(JSON.stringify({...definition, blocks: [{kind: 'text', text: '{{nothing}}'}]})), /nothing/);
+  assert.throws(() => parseDefinitionText('x'.repeat(MAX_DEFINITION_CHARS + 1)), /大きすぎ/);
+  // 1版目として読むので、貼った定義の理由は使わない
+  assert.equal(parseDefinitionText(JSON.stringify({...definition, reason: '貼った理由'})).reason, null);
 });

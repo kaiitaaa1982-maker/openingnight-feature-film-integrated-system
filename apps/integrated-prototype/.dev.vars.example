@@ -1,2 +1,9 @@
 # Names only. Supply environment-specific values locally; never commit real values.
 CONTAINER_SHARED_TOKEN=change-me
+# 画面に埋め込む地図（Google Maps JavaScript API）のブラウザ用の鍵。空なら地図を出さず表だけにする。本物の値は代表が Cloudflare の設定に入れる
+GOOGLE_MAPS_BROWSER_KEY=
+# 道路使用の書類の線の図に航空写真を埋め込むサーバー用の鍵（Maps Static API だけ）。空なら白い地の線の図。core の runbooks/21 の手順6
+GOOGLE_MAPS_SERVER_KEY=
+# 道路使用の申請書の文章を書く Claude API の鍵と、組織ごとの1日の上限（1〜1000）。2つそろったときだけ AI が書く（runbooks/24）
+ANTHROPIC_API_KEY=
+ROAD_USE_AI_DAILY_LIMIT=

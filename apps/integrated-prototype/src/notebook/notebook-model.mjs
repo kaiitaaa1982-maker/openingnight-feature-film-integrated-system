@@ -1,5 +1,6 @@
 // 現場の連絡帳の型（定型の連絡）とデザイン。純関数（会社ルートの plans/2026-10-22-folder-preprod.md「現場の連絡帳」。調整役の X-23）。
 // 型はコードに持つ（第一版）。欄の値は制作の表（GET /api/production）から入れられるものを入れ、人が直す。
+import {parkingGuideText} from '../production/location-parkings-model.mjs';
 
 export const NOTEBOOK_TEMPLATES = Object.freeze([
   Object.freeze({id: 'daily', label: '日々スケのお知らせ', needsAck: true, fields: ['撮影日', '集合', '撮影するシーン', 'ロケ地と控室', '持ち物・注意'],
@@ -48,7 +49,7 @@ export function fillFields(templateId, production, choice = {}) {
   }
   if (templateId === 'location') {
     const l = locs.get(choice.locationKey);
-    if (l) { set('ロケ地', l.name); set('住所', l.address); set('控室・駐車場', [l.green_room, l.parking].filter(Boolean).join('／')); }
+    if (l) { set('ロケ地', l.name); set('住所', l.address); set('控室・駐車場', [l.green_room, l.parking, parkingGuideText(l)].filter(Boolean).join('／')); }
   }
   return blank;
 }

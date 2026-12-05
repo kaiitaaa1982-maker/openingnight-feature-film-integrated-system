@@ -280,10 +280,11 @@ export function normalizeFilters(query = {}, types = []) {
   const from = dateField && dateBounds(query.from) ? String(query.from) : '';
   const to = dateField && dateBounds(query.to) ? String(query.to) : '';
   const q = nfkc(query.q).slice(0, 100);
+  const work = nfkc(query.work).slice(0, 100);
   const warnings = query.warnings === '1' || query.warnings === true || query.warnings === 'true';
   const page = Math.max(1, Math.floor(Number(query.page) || 1));
   const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(Number(query.pageSize) || PAGE_SIZE)));
-  return {families, typeKeys, state, dateField, from, to, q, warnings, page, pageSize};
+  return {families, typeKeys, state, dateField, from, to, q, work, warnings, page, pageSize};
 }
 
 // 条件に合う種別（列に出す種別）
@@ -313,6 +314,7 @@ export function entryMatches(entry, filters) {
 
 // 作品の行が条件に合うか。row: {work_code, work_title, project_title, entries: [{state, version, typeVersion, warnings}]}（selectedTypes の分）
 export function rowMatches(row, filters) {
+  if (filters.work && row.work_code !== filters.work) return false;
   if (filters.q) {
     const text = nfkc(`${row.work_code} ${row.work_title} ${row.project_title || ''} ${row.project_code || ''}`).toLowerCase();
     if (!text.includes(filters.q.toLowerCase())) return false;

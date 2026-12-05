@@ -115,7 +115,8 @@ export function normalizeStageChange(raw, {stages}) {
 // defaultRate はその組織・稼ぎ方の既定の売上率の最新の版（無ければ null）。
 // 制作受託（rate_source=contract）は、受託の契約の版（移行 0013。フェーズ1 #10b）の最新の版の受託費率を使い（FR-REV-YOJITSU-044）、
 // 案件の売上率と既定は使わない。contractVersion は store の readLatestContractVersions の行（無ければ null）で、
-// 版が無ければ理由 contract_version_unregistered、節目が揃っていない版なら contract_version_incomplete（契約前の手入力は要確認1）。
+// 版が無ければ理由 contract_version_unregistered、節目が揃っていない版なら contract_version_incomplete、率が未入力の版なら contract_rate_unentered
+// （FR-REV-YOJITSU-044。契約前の手入力は要確認1）。
 // ほかの稼ぎ方の順は 案件の値 → 買い切りの買付は 10000 → 稼ぎ方の既定。買い切りの売上は権利売上そのもの（要件の対応表の「売上の数え方」。
 // acquisitionTerms は revenue-class-model の acquisitionTermsOf の値で、契約の分からない買付は既定の率＝窓口手数料率のまま）。
 // 決まらないときは 0 にせず null と理由（reason）を返す
@@ -126,6 +127,8 @@ export function effectiveRevenueRate({project, earningType, defaultRate, contrac
     if (!contractVersion) return result(null, 'contract', {reason: 'contract_version_unregistered'});
     const versionNo = Number(contractVersion.version_no);
     if (!contractVersionComplete(contractVersion)) return result(null, 'contract', {versionNo, reason: 'contract_version_incomplete'});
+    // 率を入れていない版（2026-11-29 から足せる。FR-REV-CWORK-035）は率を決めない。0% は「制作委託費なし」で 0 を返す（未入力と混ぜない）
+    if (contractVersion.markup_bps === null || contractVersion.markup_bps === undefined) return result(null, 'contract', {versionNo, reason: 'contract_rate_unentered'});
     return result(Number(contractVersion.markup_bps), 'contract', {versionNo});
   }
   const own = project?.revenue_rate_bps;

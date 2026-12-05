@@ -16,3 +16,6 @@
 .pp-profile { display: grid; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .pp-profile h3 { margin: 0; }
 .pp-profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16em, 1fr)); gap: 8px 12px; }
+/* 月別の提案先（取引先・サービス）の欄。名前が切れないよう広めにとる */
+.rw-filters .on-field.pp-target-field { flex: 1 1 22em; max-width: 32em; }
+.pp-target { margin: 4px 0 0; }

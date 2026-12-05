@@ -48,7 +48,8 @@
 .dg-sort:hover { background: transparent; color: var(--ink); text-decoration: underline; }
 .dg-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .dg-sort-mark { display: inline-block; min-width: 1em; color: var(--accent); font-size: 11px; }
-.dg-head-label { font-weight: 700; }
+/* 並べ替えない列の見出しも、並べ替えのボタン（.dg-sort）と同じ高さと縦の中央にそろえる（見出しの字の高さがずれない） */
+.dg-head-label { display: inline-flex; align-items: center; min-height: 32px; font-weight: 700; }
 .dg-filter { margin-top: 6px; font-weight: 400; }
 .dg-filter input, .dg-filter select { min-height: 32px; padding: 4px 8px; font-size: 12px; min-width: 7em; }
 

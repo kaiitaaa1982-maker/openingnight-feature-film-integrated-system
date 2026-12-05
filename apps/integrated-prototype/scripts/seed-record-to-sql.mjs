@@ -27,16 +27,17 @@
 //   どの文（説明の行）で落ちたかを出す（その当て直しも ROLLBACK する）。--compare を付けると、当てた後の複製と記録した写しの
 //   表ごとの行数と中身（既定値が今の時刻の列を除く）を比べる。
 // --prepare-copy: 本番の書き出し（wrangler d1 export の .sql。runbook 07 の 3-4b で取るもの）か SQLite から写しの SQLite を作り、
-//   まだ当たっていない移行（migrations/）を番号の順に当てて d1_migrations に名前を残す。書き出しは外部キーの確認を切って読み、
+//   まだ当たっていない移行（migrations/）をファイル名の順（連番、そのあと時刻）に当てて d1_migrations に名前を残す。書き出しは外部キーの確認を切って読み、
 //   読み終えてから外部キーを確かめる（違反があれば写しを作らない）。書き出しは列名つきの INSERT で rowid を書かないので、
 //   rowid の別名（INTEGER PRIMARY KEY）の無い表の隠れ rowid は写しで1から振り直される（指紋では比べない）。別名のある表は id の列として入るので同じ値になる。
 // 行の中身は出力しない（出すのは数・表の名前・説明の行だけ）。終了コード: 0 = できた・当たった / 1 = 当たらなかった・違う / 2 = 使い方の誤り・読めない
-import {closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, rmSync, statSync, writeFileSync} from 'node:fs';
+import {closeSync, existsSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {basename, resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {SEED_RECORD_FORMAT, isSessionWrite, sqlWithoutComments, staleRowidFingerprint, STALE_ROWID_MESSAGE} from './seed-all-demo.mjs';
+import {listMigrationFiles} from './migration-names.mjs';
 import {cloudR2Internals} from '../src/cloud-r2-db.mjs';
 
 export const STATEMENT_LIMIT_BYTES = 100_000;
@@ -367,7 +368,7 @@ const isSqliteFile = (path) => {
     return readSync(fd, head, 0, 16, 0) === 16 && head.toString('latin1') === 'SQLite format 3\0';
   } finally { closeSync(fd); }
 };
-const migrationNames = (dir) => readdirSync(dir).filter((name) => /^\d{4}_.+\.sql$/.test(name)).sort();
+const migrationNames = (dir) => listMigrationFiles(dir);
 export function prepareCopy({from, out, applied = null, migrationsDir = resolve(appDir, 'migrations')}) {
   if (!existsSync(from)) throw new Error(`書き出しがありません: ${from}`);
   if (existsSync(out)) throw new Error(`写しの出力先がもうあります（新しいファイル名にしてください）: ${out}`);

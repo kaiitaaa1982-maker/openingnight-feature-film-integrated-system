@@ -91,10 +91,12 @@ export function quantityPriceMismatch(line) {
 }
 
 // 最大剰余法: total を weights の比で整数に配る。剰余が同じなら並びの先を優先する。
+// 負の額は絶対値で配ってから符号を戻す（返品の内訳は売上の内訳の符号違い。docs/rules/money.md）
 export function largestRemainder(total, weights) {
   const sum = weights.reduce((a, b) => a + b, 0);
   if (total === 0 || sum <= 0) return weights.map(() => 0);
-  const big = BigInt(total), bigSum = BigInt(sum);
+  const sign = total < 0 ? -1n : 1n;
+  const big = BigInt(Math.abs(total)), bigSum = BigInt(sum);
   const parts = weights.map((w, index) => {
     const num = big * BigInt(w);
     return {index, base: num / bigSum, rest: num % bigSum};
@@ -102,7 +104,7 @@ export function largestRemainder(total, weights) {
   let left = Number(big - parts.reduce((a, p) => a + p.base, 0n));
   const order = [...parts].sort((a, b) => (a.rest === b.rest ? a.index - b.index : a.rest > b.rest ? -1 : 1));
   for (const p of order) { if (left <= 0) break; p.base += 1n; left -= 1; }
-  return parts.map((p) => Number(p.base));
+  return parts.map((p) => (p.base === 0n ? 0 : Number(sign * p.base)));
 }
 
 // 分配の前に引く費目（FR-PLAN-ACQ-040、仮説 H3）。契約に無い費目は引かず、上限を超えた分も引かずに例外にする。

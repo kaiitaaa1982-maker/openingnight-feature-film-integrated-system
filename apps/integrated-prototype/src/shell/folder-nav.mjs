@@ -4,19 +4,19 @@ import {navItems, menuHiddenPages, FOLDER_HOME_PAGE} from './nav-model.mjs';
 const group = (id, label, pages) => Object.freeze({id, label, pages: Object.freeze(pages)});
 export const FOLDER_GROUPS = Object.freeze([
   group('F01', '企画', ['企画', '予算書', 'シナリオの比較']),
-  group('F02', 'プロデュース管理', ['プロデュース管理', '企画・作品', '作品・商品マスタ']),
-  group('F03', 'プリプロダクション', ['プリプロ', '許可申請', '小道具', '台本・香盤', '制作']),
+  group('F02', 'プロデュース管理', ['プロデュース管理', '企画・作品', 'お金', '作品・商品マスタ']),
+  group('F03', 'プリプロダクション', ['プリプロ', 'ロケハン', '許可申請', '小道具', '台本・香盤', 'ロケ香盤', '制作']),
   group('F04', 'プロダクション', ['撮影の記録', '実費']),
   group('F05', 'ポストプロダクション', ['ポスプロ']),
   group('F06', '営業管理', ['全作品のウィンドウ', '提案資料', '営業作品一覧', '取引先別リスト', '番販・放送', '商品・営業', '営業資料']),
   group('F07', '販売管理', ['売上', '原本取り込み', '売上データ編集', '報告書マッピング', '売上集計シート', '帳票センター', '請求・入金', '月別消込']),
-  group('F08', 'ロイヤリティ報告管理', ['ロイヤリティフォルダ', 'ロイヤリティ作成', 'ロイヤリティ集計', 'ロイヤリティ報告書', 'ロイヤリティ契約', '権利・分配']),
+  group('F08', 'ロイヤリティ報告管理', ['ロイヤリティフォルダ', 'ロイヤリティ作成', 'ロイヤリティ集計', 'ロイヤリティ報告書', 'ロイヤリティ契約', 'ロイヤリティ条件の下書き', '権利・分配']),
   group('F09', 'MG_買付分管理', ['MG 買付']),
   group('F10', 'MG_販売分管理', ['MG契約・台帳', '権利先・MG帳票']),
   group('F11', '予実管理', ['予実管理']),
   group('F12', '経費管理', ['経費', '経費集計シート']),
   group('F13', '出金_入金管理', ['入出金', '税ルール・台帳']),
-  group('F14', 'PL_BS', ['PL・BS', '収支', '分析・Lightdash']),
+  group('F14', 'PL_BS', ['PL・BS', '報酬', '収支', '分析・Lightdash']),
   group('F15', '製作委員会プロジェクト', ['委員会月次収支', '製作委員会', '委員会の台帳']),
   group('F16', '契約', []),
   group('F17', '納品物', []),
@@ -30,7 +30,7 @@ export const FOLDER_LINK_PAGES = Object.freeze(['業務ひな型']);
 export const FOLDER_CONTEXT_PARAM = 'folder';
 // ホームは一覧の作品選択から開く。外枠の入口2画面は共通に属するがメニューには並べない。
 // チーム・取込履歴は管理者だけが開く（nav-model.mjs の ADMIN_ONLY_PAGES）。フォルダはローカル専用の販売管理見本（既存の ?p=folders を保つ）。
-export const COMMON_GROUP = group('common', '共通', ['取引先', '業務データ編集', '業務ひな型', 'デモ資料', '原本の置き場', 'チーム', '取込履歴', 'フォルダ', '表の見本', 'ホーム', '全案件', FOLDER_HOME_PAGE]);
+export const COMMON_GROUP = group('common', '共通', ['取引先', '業務データ編集', '業務ひな型', 'デモ資料', '原本の置き場', '置き場', 'チーム', '取込履歴', 'フォルダ', '表の見本', 'ホーム', '全案件', FOLDER_HOME_PAGE]);
 // 左メニューの先頭（フォルダ一覧の次）に並べる入口。共通に属するが、共通の欄には並べない。役割と表示モード（代表モードの REPRESENTATIVE_PAGES に無いとき）で隠す
 export const ENTRY_LINK_PAGES = Object.freeze(['全案件']);
 const ENTRY_PAGES = new Set(['ホーム', FOLDER_HOME_PAGE, ...ENTRY_LINK_PAGES]);

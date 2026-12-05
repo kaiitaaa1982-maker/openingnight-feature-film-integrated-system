@@ -548,7 +548,13 @@ export default function BroadcastWorkspace({request: requestProp, data, onSelect
           <h2>作品の販売と放送予定</h2>
           <p className="rp-muted">放送履歴表・番販作品一覧・承認待ちは全作品、販売条件の一覧・放送枠・売上突合は画面上部の「対象作品」で選んだ作品を表示します。放送ウィンドウ提案は選んでいる作品か全作品を選べます。</p>
         </div>
-        {work && <p className="bc-current">対象作品: <strong>{work.title}</strong>（{work.code}）{!work.canEdit && <span className="bc-badge">閲覧のみ</span>}</p>}
+        <div className="bc-heading-side">
+          {work && <p className="bc-current">対象作品: <strong>{work.title}</strong>（{work.code}）{!work.canEdit && <span className="bc-badge">閲覧のみ</span>}</p>}
+          {/* 放送の売上とウィンドウ（作品×放送局）は財務担当の帳票（制作担当は受け口が 403 を返すので出さない） */}
+          {shell.role !== 'production' && (
+            <button type="button" className="secondary" onClick={() => shell.navigate('帳票センター', {report: 'broadcast-ledger'})}>帳票センターで放送の売上とウィンドウを見る</button>
+          )}
+        </div>
       </header>
       {loadError && <Notice error={loadError} onRetry={load} />}
       {payload && !payload.works.length && <Notice tone="info" message="閲覧できる作品がありません。案件の権限を管理者に確かめてください。" />}

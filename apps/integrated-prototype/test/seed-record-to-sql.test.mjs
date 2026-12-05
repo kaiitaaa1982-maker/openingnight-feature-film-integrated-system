@@ -6,9 +6,10 @@
 //           記録どおりの件数にならなくても当たったままになる、1文が D1 の上限（100KB）を超える、R2 に置く値を D1 に直接書く、
 //           コメントで始まる定義の文・ログインの書き込みが SQL に入る、SQLite が読むと桁のずれる大きさの実数を書く、
 //           本番の書き出しから作った写しで記録した SQL が、行の削除の穴のある本番の先頭の確かめで必ず落ちる（隠れ rowid を比べる）。
+//           写しを作るときに移行の当て方が見本（元の DB に同じ移行をそのまま当てたもの）と違う、移行が書き出しの行を書き換える・消す。
 import test, {before, after} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, rmSync, readdirSync, readFileSync, writeFileSync, copyFileSync, existsSync} from 'node:fs';
+import {mkdtempSync, rmSync, readFileSync, writeFileSync, copyFileSync, existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -20,9 +21,10 @@ import {seedAllDemo, recordingDatabase, businessBatches, recordLines, openRecord
 import {seedSalesDemo} from '../scripts/seed-sales-demo.mjs';
 import {sqlValue, sqlString, bindValues, recordToSql, applySqlText, locateFailure, compareDatabases, rawTableCounts, prepareCopy, STATEMENT_LIMIT_BYTES} from '../scripts/seed-record-to-sql.mjs';
 import {splitSqlStatements} from '../../../scripts/ops/d1-reconcile.mjs';
+import {listMigrationFiles} from '../scripts/migration-names.mjs';
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const migrations = readdirSync(join(app, 'migrations')).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort();
+const migrations = listMigrationFiles(join(app, 'migrations'));
 let dir;
 before(() => { dir = mkdtempSync(join(tmpdir(), 'on-seed-sql-')); });
 after(() => { if (dir) rmSync(dir, {recursive: true, force: true}); });
@@ -43,6 +45,43 @@ function productionLike(name, {upTo = migrations.length, extra = ''} = {}) {
   if (extra) raw.exec(extra);
   raw.close();
   return path;
+}
+// 見本: 元の DB をそのまま複製し、upTo より後の移行を（--prepare-copy を通さず）番号順に当てた DB
+function referenceWithMigrations(from, name, upTo) {
+  const path = copy(from, name);
+  const raw = new DatabaseSync(path);
+  try {
+    for (const file of migrations.slice(upTo)) {
+      raw.exec(readFileSync(join(app, 'migrations', file), 'utf8'));
+      raw.prepare('INSERT INTO d1_migrations(name) VALUES(?)').run(file);
+    }
+  } finally { raw.close(); }
+  return path;
+}
+// older の各表の行（older の列だけ。型と値の文字で比べる）が、newer の同じ表に同じ数以上あるか。
+// 足りない行・無くなった表や列を「表: 何が」の文で返す（行の中身は出さない）
+function changedOrMissingRows(older, newer) {
+  const q = (name) => `"${String(name).replaceAll('"', '""')}"`;
+  const rowsOf = (raw, table, columns) => {
+    const expr = columns.map((c) => `typeof(${q(c)})||':'||CASE typeof(${q(c)}) WHEN 'real' THEN quote(${q(c)}) ELSE hex(${q(c)}) END`).join(`||'|'||`);
+    const counts = new Map();
+    for (const {v} of raw.prepare(`SELECT ${expr} AS v FROM ${q(table)}`).all()) counts.set(v, (counts.get(v) || 0) + 1);
+    return counts;
+  };
+  const problems = [];
+  const afterTables = rawTableCounts(newer);
+  for (const table of Object.keys(rawTableCounts(older))) {
+    if (!Object.hasOwn(afterTables, table)) { problems.push(`${table}: 表が無い`); continue; }
+    const columns = older.prepare(`PRAGMA table_info(${q(table)})`).all().map((c) => c.name);
+    const afterColumns = new Set(newer.prepare(`PRAGMA table_info(${q(table)})`).all().map((c) => c.name));
+    const lost = columns.filter((c) => !afterColumns.has(c));
+    if (lost.length) { problems.push(`${table}: 列が無い（${lost.join('、')}）`); continue; }
+    const want = rowsOf(older, table, columns), got = rowsOf(newer, table, columns);
+    let missing = 0;
+    for (const [row, n] of want) missing += Math.max(0, n - (got.get(row) || 0));
+    if (missing) problems.push(`${table}: 書き出しの行のうち ${missing}行が変わったか消えた`);
+  }
+  return problems;
 }
 const copy = (from, name) => { const path = join(dir, name); copyFileSync(from, path); return path; };
 
@@ -379,7 +418,7 @@ test('止める記録: 古い記録（指紋なし）・定義の文・ログイ
   assert.match(recordToSql(record([{sql: 'INSERT INTO audit_log(detail_json) VALUES(?)', params: ['{}']}], {fingerprint: current})).sql, /当てる前: users の行数 1・最大の rowid 1/);
 });
 
-test('写しを作る（--prepare-copy）: 本番の書き出し（親より先に子の行が来る .sql）を読み、当たっていない移行を当てて d1_migrations に残す。d1_migrations が無ければ --applied が要る', () => {
+test('写しを作る（--prepare-copy）: 本番の書き出し（親より先に子の行が来る .sql）を読み、当たっていない移行を当てて d1_migrations に残す。写しは元の DB に同じ移行を当てた見本と全表で同じ中身になり、書き出しの行は変えない。d1_migrations が無ければ --applied が要る', () => {
   // 0006 まで当たった本番の見立て（0007・0008 は未適用）。書き出しは表の名前の逆順（子の行が先）に作る
   const source = productionLike('export-src.sqlite', {upTo: 6});
   const dump = (withMigrations, extraRows = '') => {
@@ -409,11 +448,16 @@ test('写しを作る（--prepare-copy）: 本番の書き出し（親より先�
     assert.deepEqual(copyReadiness(check), {ok: true, by: 'd1_migrations'});
     assert.deepEqual(check.prepare('SELECT name FROM d1_migrations ORDER BY id').all().map((row) => row.name), migrations);
     assert.equal(check.prepare('PRAGMA foreign_key_check').all().length, 0);
-    const src = new DatabaseSync(source, {readOnly: true});
+    // 写しは、元の DB に同じ移行をそのまま当てた DB（見本）と全表で同じ中身になる（移行が足すマスタの行も同じに足される）
+    const reference = referenceWithMigrations(source, 'export-reference.sqlite', 6);
+    const ref = new DatabaseSync(reference, {readOnly: true});
     try {
-      const a = rawTableCounts(src), b = rawTableCounts(check);
-      for (const [table, n] of Object.entries(a)) assert.equal(b[table], n, `${table} の行は書き出しのまま`);
-    } finally { src.close(); }
+      const diff = compareDatabases(check, ref);
+      assert.deepEqual([diff.counts, diff.content], [[], []], '写しと見本の行数・中身が同じ');
+    } finally { ref.close(); }
+    // 0006 の時点にあった行は、写しでも1行も変わらず・消えずに残る（後の移行は行を足すだけで、書き出しの行を書き換えない）
+    const src = new DatabaseSync(source, {readOnly: true});
+    try { assert.deepEqual(changedOrMissingRows(src, check), [], '書き出しの行は写しでもそのまま'); } finally { src.close(); }
   } finally { check.close(); }
   // d1_migrations の無い書き出し: --applied が無ければ止め、あれば当たっているものを入れてから残りを当てる
   const withoutTable = join(dir, 'export-without.sql');
@@ -566,12 +610,19 @@ test('FR-CORE-DATA-042 staging の同じ売上記録の SQL は両DBで全表の
   const sql = stagingSql(record);
   const lite = new LocalDatabase(':memory:', {init:false});
   t.after(() => lite.close());
-  for (const name of readdirSync(resolve(app,'migrations')).filter(x => x.endsWith('.sql')).sort()) lite.raw.exec(readFileSync(resolve(app,'migrations',name),'utf8'));
+  for (const name of listMigrationFiles(resolve(app,'migrations'))) lite.raw.exec(readFileSync(resolve(app,'migrations',name),'utf8'));
   lite.raw.exec('BEGIN');
   lite.raw.exec(sql.d1);
   lite.raw.exec('COMMIT');
   assert.equal((await lite.get('SELECT count(*) n FROM works')).n,20);
   const pg = await openTestDb({t,kind:'pg'});
+  // PGlite（単独の利用者のモード）の共有のロックの表は小さく、全部の表を1つの transaction で消すと out of shared memory（53200）で止まる
+  // （表が 454 になった移行 20261130T2211 で超えた）。表を 50 ずつ別の transaction で消してから、残り（関数・型）ごと schema を作り直す。
+  // 当てる schema と記録の SQL は変えない（空の PostgreSQL に当てる、という試験の中身は同じ）
+  const tables = (await pg.queryable.query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")).rows.map((row) => row.tablename);
+  for (let i = 0; i < tables.length; i += 50) {
+    await pg.queryable.query(`DROP TABLE IF EXISTS ${tables.slice(i, i + 50).map((name) => `"${name}"`).join(', ')} CASCADE`);
+  }
   await pg.queryable.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
   await pg.queryable.query(readFileSync(resolve(app,'pg/schema.sql'),'utf8'));
   await pg.queryable.query('BEGIN');

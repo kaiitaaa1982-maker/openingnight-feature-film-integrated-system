@@ -39,13 +39,13 @@ before(async (t) => {
 after(() => base?.close());
 
 test('流す順は 売上 → 売上の流通の分類 → 制作 → 営業基幹 → 番販・放送 → PL・BS で、白紙の DB へ1回で全部入る', () => {
-  assert.deepEqual(DEMO_SEED_STEPS.map((step) => step.key), ['sales', 'distribution', 'kouban', 'eigyo', 'broadcast', 'plbs', 'expenses', 'masters', 'expense-originals', 'scenario', 'genba']);
+  assert.deepEqual(DEMO_SEED_STEPS.map((step) => step.key), ['sales', 'distribution', 'kouban', 'eigyo', 'broadcast', 'plbs', 'expenses', 'masters', 'expense-originals', 'scenario', 'genba', 'road-use', 'contract-production', 'contract-production-original', 'showcase', 'line-ledger', 'contract-production-payout', 'line-producer']);
   // 流通の分類の付け替えは、旧区分で入れた DB（2026-09-25 の本番）だけが対象。白紙の DB では売上の seed が流通マスタの ID で分類済み
   assert.deepEqual(first.map((row) => [row.key, row.skipped]), DEMO_SEED_STEPS.map((step) => [step.key, step.key === 'distribution']));
   assert.equal(first.find((row) => row.key === 'distribution').result.reclassified, 0);
   // どの seed の書き込みか分かるように記録する（順番どおりに並ぶ）
   const order = [...new Set(firstBatches.map((batch) => batch.step))];
-  assert.deepEqual(order, ['sales', 'kouban', 'eigyo', 'broadcast', 'plbs', 'expenses', 'masters', 'expense-originals', 'scenario', 'genba']);
+  assert.deepEqual(order, ['sales', 'kouban', 'eigyo', 'broadcast', 'plbs', 'expenses', 'masters', 'expense-originals', 'scenario', 'genba', 'road-use', 'contract-production', 'contract-production-original', 'showcase', 'line-ledger', 'contract-production-payout', 'line-producer']);
 });
 
 test('2回目はどの seed も入れ済みで、表の行数が変わらず、ログインのほかは書かない', () => {
@@ -87,8 +87,10 @@ test('記録は本番へ再生できる形: DDL なし・1文の値は100個ま�
 });
 
 test('入れた後、各画面の API が数字を返し、確かめる間はログインのほかは書かない', async () => {
-  // 27作品＋シナリオの比較の4作品（DEMO-SCN-W1〜W4）。経費の相殺例では作品を増やさない
-  assert.equal((await db.get("SELECT COUNT(*) n FROM works w JOIN organizations o ON o.id=w.org_id WHERE o.code='DEMO-SALES'")).n,31,'相殺例で作品を増やさない');
+  // 27作品＋シナリオの比較の4作品（DEMO-SCN-W1〜W4）＋受託制作の3案件の作品（FICT-DEMO-CP1-W1・CP2-W1・渡すの CP3-W1）＋進捗報告会のデモの作品（DEMO-S60）。
+  // 経費の相殺例では作品を増やさない
+  assert.equal((await db.get("SELECT COUNT(*) n FROM works w JOIN organizations o ON o.id=w.org_id WHERE o.code='DEMO-SALES'")).n,35,'相殺例で作品を増やさない');
+  assert.equal((await db.get("SELECT COUNT(*) n FROM works w JOIN organizations o ON o.id=w.org_id WHERE o.code='DEMO-SALES' AND w.code LIKE 'FICT-DEMO-CP%'")).n,3);
   assert.equal((await db.get("SELECT COUNT(*) n FROM works w JOIN organizations o ON o.id=w.org_id WHERE o.code='DEMO-SALES' AND w.code LIKE 'DEMO-SCN-W%'")).n,4);
   assert.equal(await db.get("SELECT id FROM works WHERE code='DEMO-EXP-OFFSET'"),null);
   const failed = checks.filter((row) => !row.ok);
@@ -142,7 +144,10 @@ test('シナリオの比較の種: 商談・活動・委託・自社出資・委
       {workId: work(o.workId), partnerId: partner(o.partnerId), stage: o.stage, expectedYen: o.expectedYen, closeDate: o.closeDate}, `商談 ${o.id}`);
   }
   const idOf = new Map(seededOpportunities.map((o) => [o.id, byName.get(seed.opportunityNames[String(o.id)]).id]));
-  const activities = await db.all('SELECT opportunity_id, occurred_on, activity_type FROM sales_activities WHERE org_id=? ORDER BY id', [org.id]);
+  // 進捗報告会のデモの作品（DEMO-S60）の商談の活動は、シナリオの比較の種ではないので照らさない
+  const scenarioOpportunities = new Set(idOf.values());
+  const activities = (await db.all('SELECT opportunity_id, occurred_on, activity_type FROM sales_activities WHERE org_id=? ORDER BY id', [org.id]))
+    .filter((row) => scenarioOpportunities.has(row.opportunity_id));
   assert.deepEqual(activities.map((row) => [row.opportunity_id, row.occurred_on, row.activity_type]),
     facts.activities.map((row) => [idOf.get(row.opportunityId), row.occurredOn, row.activityType]));
   // 売上（作品×取引先×月・税抜）

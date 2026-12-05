@@ -3,6 +3,7 @@
 // node:* を import しない（Worker でも動く）。
 import {buildProgressMatrix, monthsBetween, FREQUENCIES} from './progress-model.mjs';
 import {labelOf} from '../ui/labels.mjs';
+import {positivePathId} from '../core/path-id.mjs';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const KINDS = ['theatrical', 'digital', 'package', 'broadcast', 'other'];
@@ -75,8 +76,8 @@ export function registerProgressRoutes(app, {db, bad, body, settlementWork, perm
   app.post('/api/progress/rules/:id/close', async (c) => {
     const i = c.get('identity');
     if (i.role === 'production') return bad(c, 'この役割では変更できません', 403);
-    const id = Number(c.req.param('id'));
-    const rule = await db.get('SELECT * FROM expected_reports WHERE org_id=? AND id=?', [i.org_id, id]);
+    const id = positivePathId(c.req.param('id'));
+    const rule = id == null ? null : await db.get('SELECT * FROM expected_reports WHERE org_id=? AND id=?', [i.org_id, id]);
     if (!rule) return bad(c, '届くはずの報告が見つかりません', 404);
     if (rule.work_id && !await settlementWork(i, rule.work_id)) return bad(c, '作品の財務権限がありません', 403);
     if (!rule.work_id && !await hasFinance(i)) return bad(c, '財務の権限がある案件がないため変更できません', 403);

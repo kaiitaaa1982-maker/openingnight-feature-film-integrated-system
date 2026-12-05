@@ -38,6 +38,9 @@ tags: logging, error-handling, privacy
 
 `source-documents/source-upload.mjs` は、置き場に置けなかった失敗（中身がハッシュと合わない・通信が途中で切れた）を 400 に替えて返すので `app.onError` を通らない。理由を残すため、その1か所だけ `console.error` を書く。
 
+`expenses/project-money/project-money-routes.mjs` は、取り分の額（会社に残る額の純額と総額・負担・行き先の額）を材料の食い違いや安全な整数の超過で出せなかったとき、案件の「お金」の1枚を 500 にせずその節だけを「出せない」で 200 で返すので `app.onError` を通らない。理由を残すため、その1か所だけ `console.error` を書く。
+ログは固定の名前（`remainder_amounts_unavailable`）の JSON 1行にし、理由の語（`remainder-amounts-model.mjs` の `AMOUNT_ISSUES` の許可リスト）と組織・案件の ID だけを出す。金額・割合・受け取り手の名前は渡さない。
+
 `data-platform/cloud-pg-export.mjs` は定時実行の受け止め口で、HTTP の `app.onError` を通らないため例外とする（成功の `console.log` と失敗の `console.error` の2か所）。
 ログは固定の名前（`pg_daily_export_succeeded`・`pg_daily_export_failed`・`pg_daily_export_close_failed`）の JSON 1行にし、出すのは次だけにする。元のエラーの message・SQL・行・金額・接続文字列は渡さない。
 

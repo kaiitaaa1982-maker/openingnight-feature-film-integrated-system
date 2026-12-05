@@ -87,7 +87,9 @@ function assertSchemaMatches(sqlitePath) {
 
 function applyLocal(config, state, env) {
   const args = [wranglerPath, 'd1', 'migrations', 'apply', databaseName, '--local', '--persist-to', state, '--config', config];
-  const result = spawnSync(process.execPath, args, { cwd: app, env, encoding: 'utf8', timeout: 180_000 });
+  // wrangler は当てた移行を1行ずつ表に出すので、移行が増えると出力が spawnSync の既定の上限（1MiB）を超えて ENOBUFS で止まる
+  // （2026-11-27、移行 20261127T0900 で 1,067,438 バイト）。上限を広げ、出力の中身は今までどおり失敗のときだけ見せる
+  const result = spawnSync(process.execPath, args, { cwd: app, env, encoding: 'utf8', timeout: 180_000, maxBuffer: 64 * 1024 * 1024 });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`Local Wrangler migration failed (${result.status}):\n${result.stderr}\n${result.stdout}`);
 }

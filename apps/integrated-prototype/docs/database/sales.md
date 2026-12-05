@@ -1201,6 +1201,8 @@ erDiagram
 | 8 | reason | TEXT | 作った理由 | 不可 | - | CHECK: length(trim(reason)) BETWEEN 1 AND 1000 |
 | 9 | created_by | INTEGER | 作成した利用者（users） | 不可 | - | FK（複合）→ memberships |
 | 10 | created_at | TEXT | 作成日時 | 不可 | 現在時刻 | - |
+| 11 | distribution_code | TEXT | サービスの流通ID（distribution_master）。列を足す前のリストは空で、名前の頭の「流通ID｜」から読む | 可 | - | - |
+| 12 | sort_order | INTEGER | 取引先とサービスの一覧の並び順（1から）。空は並び順なし | 可 | - | CHECK: sort_order IS NULL OR sort_order BETWEEN 1 AND 100000 |
 
 表の制約:
 
@@ -1209,6 +1211,7 @@ erDiagram
 - 複合の参照: (org_id, created_by) → memberships(org_id, user_id)
 - 複合の参照: (org_id, partner_id) → partners(org_id, id)
 - 索引 partner_lists_partner_idx: (org_id, partner_id)
+- トリガー partner_lists_distribution_code_known: 追加の前
 - トリガー partner_lists_no_delete: 削除の前
 - トリガー partner_lists_no_update: 更新の前
 

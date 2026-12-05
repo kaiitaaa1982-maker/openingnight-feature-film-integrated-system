@@ -1,0 +1,174 @@
+/* ロケ香盤（制作 › ロケ香盤）。決まりは docs/design/integrated-system-visual.md（色7つ・角丸0・影なし・書体2つ、状態は文字の札）。
+   赤は「いま確認が要る」「止まっている」だけに使う。幅 390px・820px でも使える。 */
+.lp{--ink:#111111;--paper:#ffffff;--soft:#f3f1ec;--sub:#5e5850;--faint:#6b655c;--rule:#cfc8ba;--red:#b3261e;
+  --jp:"Noto Sans JP","Yu Gothic","Hiragino Sans","Meiryo",sans-serif;--cond:"Oswald","Noto Sans JP","Yu Gothic",sans-serif;
+  font-family:var(--jp);color:var(--ink);background:var(--paper);padding:4px 0 40px;font-size:14px;line-height:1.55}
+.lp *{border-radius:0;box-shadow:none;box-sizing:border-box}
+/* 共通の Tabs は列が内容の幅に広がる grid なので、狭い画面で中身（折り返す欄・横に長い表）が親からはみ出す。列を親の幅に固定する */
+.lp .on-tabs{grid-template-columns:minmax(0,1fr)}
+.lp .on-tab-panel{min-width:0}
+.lp h2{font-size:18px;font-weight:800;margin:0;padding:0}
+.lp h3{font-size:14px;font-weight:800;margin:0 0 6px}
+.lp-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:10px}
+.lp-sub{color:var(--sub)} .lp-faint{color:var(--faint)} .lp-red{color:var(--red)}
+.lp-num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.lp-nw{white-space:nowrap}
+.lp-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lp-block{margin-top:18px}
+.lp-row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.lp-row>*{flex:1 1 320px;min-width:0}
+.lp-section>h3{border-bottom:2px solid var(--ink);padding-bottom:4px;font-size:15px}
+
+/* 入力・ボタン（共通の styles.css の青い hover を打ち消す） */
+.lp button,.lp select,.lp input,.lp textarea{font-family:var(--jp);font-size:14px;color:var(--ink)}
+.lp-fields{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin:8px 0}
+.lp-field{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:12px;color:var(--sub)}
+.lp-field select,.lp-field input[type=text],.lp-field input[type=date]{min-height:40px;height:40px;border:1px solid var(--ink);background:var(--paper);padding:0 8px;max-width:100%;width:auto;margin:0}
+.lp-field input.lp-narrow{width:104px;text-align:right;font-variant-numeric:tabular-nums}
+.lp-field textarea{border:1px solid var(--ink);background:var(--paper);padding:6px 8px;width:100%;min-height:96px;resize:vertical;margin:0}
+.lp-field .lp-fixed{min-height:40px;display:flex;align-items:center;padding:0 8px;border:1px dashed var(--rule);color:var(--ink);font-size:14px}
+.lp-check{display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor:pointer;font-size:14px}
+.lp-check{white-space:nowrap}
+.lp .lp-check input[type=checkbox]{width:18px;height:18px;min-width:0;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--ink)}
+.lp-btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:700;cursor:pointer;text-decoration:none}
+.lp-btn.ghost{background:var(--paper);color:var(--ink);font-weight:400}
+.lp button.lp-btn:hover:not(:disabled),.lp button.lp-btn:focus-visible{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.lp button.lp-btn.ghost:hover:not(:disabled),.lp button.lp-btn.ghost:focus-visible{background:var(--soft);color:var(--ink)}
+.lp-btn:disabled{opacity:.45;cursor:not-allowed}
+.lp-btn.small{min-height:32px;padding:0 10px;font-size:13px}
+@media(max-width:700px){.lp-btn.small{min-height:40px}}
+.lp-live{margin:8px 0 0}
+.lp :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.lp-seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--ink)}
+.lp-seg button{min-height:38px;padding:0 12px;border:0;border-right:1px solid var(--ink);background:var(--paper);cursor:pointer;white-space:nowrap}
+.lp-seg button:last-child{border-right:0}
+.lp-seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:700}
+.lp .lp-seg button:hover:not(:disabled):not([aria-pressed="true"]){background:var(--soft);color:var(--ink)}
+.lp-link{border:0;background:none;padding:0;min-height:32px;cursor:pointer;font-weight:700;text-align:left;text-decoration:underline}
+.lp button.lp-link:hover:not(:disabled){background:none;color:var(--ink)}
+
+/* 札（色でなく文字） */
+.lp-tag{display:inline-block;border:1px solid var(--ink);padding:0 4px;font-size:12px;line-height:18px;white-space:nowrap;font-weight:700;background:var(--paper);color:var(--ink)}
+.lp-tag.fill{background:var(--ink);color:var(--paper)}
+.lp-tag.alert{border-color:var(--red);color:var(--red)}
+.lp-tag.stop{background:var(--red);border-color:var(--red);color:var(--paper)}
+.lp-tag.dim{border-color:var(--rule);color:var(--faint);font-weight:400}
+.lp-was{color:var(--faint);text-decoration:line-through;font-size:12px;margin-right:4px}
+
+/* 表計算の表 */
+.lp-wrap{overflow-x:auto;border:1px solid var(--ink);max-width:100%}
+.lp-grid{border-collapse:collapse;width:100%;font-size:13px;margin:0}
+.lp-grid th,.lp-grid td{border:1px solid var(--rule);padding:6px 8px;vertical-align:top;text-align:left;white-space:normal}
+.lp-grid thead th{background:var(--soft);font-weight:700;white-space:nowrap;position:sticky;top:0}
+.lp-grid th.lp-rn,.lp-grid td.lp-rn{background:var(--soft);color:var(--faint);text-align:right;width:32px;font-weight:400}
+.lp-grid .lp-sticky{position:sticky;left:0;background:var(--paper);z-index:1;white-space:nowrap}
+.lp-grid thead .lp-sticky{background:var(--soft);z-index:2}
+.lp-grid tr.lp-gone td{color:var(--faint)}
+.lp-grid tr.lp-gone td:not(.lp-rn):not(.lp-mk){text-decoration:line-through}
+.lp-grid tfoot th,.lp-grid tfoot td{background:var(--soft);font-weight:700}
+.lp-grid .lp-c{text-align:center}
+.lp-grid .lp-num{text-align:right}
+.lp-grid td.lp-num,.lp-grid th.lp-num,.lp-grid td.lp-nw,.lp-grid th.lp-nw{white-space:nowrap}
+.lp-grid td.lp-nest{padding:0;background:var(--soft)}
+.lp-grid td.lp-nest .lp-grid{background:var(--paper)}
+.lp-legend{font-size:13px;display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:6px}
+.lp-legend-diff{display:flex;gap:6px 14px;flex-wrap:wrap;flex-basis:100%}
+@media(min-width:700px){.lp-legend-diff{flex-basis:auto;border-left:1px solid var(--rule);padding-left:14px}}
+.lp-grid .lp-sticky.lp-wrapcell{white-space:normal;min-width:130px;max-width:210px}
+.lp-grid .lp-barcol{width:24%}
+@media(max-width:520px){.lp-grid .lp-barcol{display:none}}
+.lp-empty{border:1px dashed var(--rule);padding:14px;margin:8px 0}
+.lp-note{border:1px solid var(--red);padding:8px 12px;margin-top:12px}
+.lp-note h3{color:var(--red)}
+.lp-warn-list{margin:4px 0 0;padding-left:18px}
+
+/* 見通しの信号 */
+.lp-signal{border:1px solid var(--ink);padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+.lp-signal .lp-word{font-size:22px;font-weight:800;padding:2px 10px;border:2px solid var(--ink)}
+.lp-signal.lp-over{border-color:var(--red)}
+.lp-signal.lp-over .lp-word{background:var(--red);border-color:var(--red);color:var(--paper)}
+.lp-signal.lp-miss{border:2px solid var(--red)}
+.lp-signal.lp-miss .lp-word{border-color:var(--red);color:var(--red)}
+.lp-signal .lp-cap{font-size:12px;color:var(--sub)}
+.lp-signal .lp-big{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.lp-meter{width:220px;max-width:100%;height:12px;border:1px solid var(--ink);position:relative;background:var(--paper)}
+.lp-meter i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+.lp-meter.lp-over i{background:var(--red)}
+.lp-bar-cell{height:10px;background:var(--ink)}
+.lp-bar-cell.dec{background:var(--paper);border:1px solid var(--ink)}
+
+/* 稿の登録 */
+.lp-register{border:1px solid var(--ink);padding:12px 14px;margin:10px 0;background:var(--soft)}
+.lp-register pre{background:var(--paper);border:1px solid var(--rule);padding:8px;overflow-x:auto;font-size:12px;margin:6px 0 0}
+.lp-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px 12px;margin:8px 0;padding:0}
+.lp-summary div{border-top:1px solid var(--ink);padding-top:2px}
+.lp-summary dt{font-size:12px;color:var(--sub)} .lp-summary dd{margin:0;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+
+/* 進言の一覧と入力 */
+.lp-ideas{display:flex;flex-direction:column;gap:8px;margin:6px 0}
+.lp-idea{display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;gap:6px 8px;align-items:start}
+.lp-idea>span.lp-no{padding-top:10px;text-align:right;color:var(--faint)}
+.lp-idea input[type=text]{min-height:40px;border:1px solid var(--ink);padding:0 8px;width:100%;margin:0;background:var(--paper)}
+.lp-idea select{min-height:40px;border:1px solid var(--ink);background:var(--paper);padding:0 6px;margin:0;max-width:100%}
+.lp-idea .lp-problem{grid-column:2 / -1;color:var(--red);font-size:12px}
+@media (max-width:600px){
+  .lp-idea{grid-template-columns:24px minmax(0,1fr)}
+  .lp-idea select,.lp-idea .lp-btn{grid-column:2}
+  .lp-signal .lp-big{font-size:20px}
+  .lp-meter{width:100%}
+}
+
+/* 進言の紙（A4 縦）。画面では全面の覆いに出し、印刷ではこの覆いだけを紙にする */
+.lp-overlay{position:fixed;inset:0;z-index:1000;overflow:auto;background:var(--soft,#f3f1ec);color:#111111;font-family:"Noto Sans JP","Yu Gothic","Hiragino Sans","Meiryo",sans-serif;
+  --ink:#111111;--paper:#ffffff;--soft:#f3f1ec;--sub:#5e5850;--faint:#6b655c;--rule:#cfc8ba;--red:#b3261e;--cond:"Oswald","Noto Sans JP","Yu Gothic",sans-serif}
+.lp-overlay *{border-radius:0;box-shadow:none;box-sizing:border-box}
+.lp-toolbar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--paper);border-bottom:1px solid var(--ink);padding:8px 16px}
+.lp-toolbar b{font-size:15px}
+.lp-toolbar .lp-fill{flex:1}
+.lp-toolbar button{min-height:40px;padding:0 16px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);font:700 14px var(--jp,sans-serif);cursor:pointer}
+.lp-toolbar button.ghost{background:var(--paper);color:var(--ink);font-weight:400}
+.lp-overlay .lp-toolbar button:hover:not(:disabled){background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.lp-overlay .lp-toolbar button.ghost:hover:not(:disabled){background:var(--soft);color:var(--ink)}
+.lp-toolbar button:disabled{opacity:.45;cursor:not-allowed}
+.lp-overlay :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.lp-overlay .lp-sub{color:var(--sub)} .lp-overlay .lp-faint{color:var(--faint)}
+.lp-papers{padding:16px 8px}
+.lp-sheet{width:210mm;min-height:297mm;margin:0 auto 16px;background:var(--paper);border:1px solid var(--ink);padding:12mm 13mm 18mm;position:relative;font-size:10pt;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.lp-ph{border-bottom:2px solid var(--ink);padding-bottom:3mm;margin-bottom:4mm}
+.lp-pw{font-family:var(--cond);font-weight:700;letter-spacing:.14em;font-size:8pt}
+.lp-pt{font-size:16pt;font-weight:800;margin-top:1mm}
+.lp-pn{font-size:11pt;font-weight:700}
+.lp-pm{display:grid;grid-template-columns:1fr 1fr 1.3fr 1.3fr;gap:1.5mm 4mm;margin:3mm 0 0;padding:0}
+.lp-pm div{border-top:1px solid var(--rule);padding-top:1mm}
+.lp-pm dt{font-size:7.5pt;color:var(--sub)} .lp-pm dd{margin:0;font-weight:700;font-size:9pt;white-space:nowrap}
+.lp-pv{display:grid;grid-template-columns:auto 1fr 1fr 1.4fr;gap:4mm;align-items:center;border:1px solid var(--ink);padding:3mm 4mm;margin:4mm 0}
+.lp-pvw{font-size:15pt;font-weight:800;border:2px solid var(--ink);padding:1mm 3mm}
+.lp-pv.lp-over{border-color:var(--red)} .lp-pv.lp-over .lp-pvw{background:var(--red);border-color:var(--red);color:var(--paper)}
+.lp-pv.lp-miss{border:2px solid var(--red)} .lp-pv.lp-miss .lp-pvw{border-color:var(--red);color:var(--red)}
+.lp-pvb{font-size:16pt;font-weight:800;font-variant-numeric:tabular-nums}
+.lp-pk{font-size:7.5pt;color:var(--sub)}
+.lp-pnum{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.lp-pv .lp-pnum{text-align:left}
+.lp-ph3{font-size:10.5pt;font-weight:800;margin:5mm 0 2mm;border-bottom:1px solid var(--ink);padding-bottom:1mm}
+.lp-pt2{width:100%;border-collapse:collapse}
+.lp-pt2 th,.lp-pt2 td{border:1px solid var(--rule);padding:1.2mm 2mm;text-align:left;vertical-align:top}
+.lp-pt2 th{background:var(--soft);font-size:8pt}
+.lp-pt2 th.lp-pnum,.lp-pt2 td.lp-pnum{text-align:right}
+.lp-pbox{white-space:nowrap;font-size:8.5pt}
+.lp-ptext{white-space:pre-wrap;border-left:3px solid var(--ink);padding:1mm 0 1mm 4mm}
+.lp-psign{text-align:right;margin-top:2mm}
+.lp-pnote{border:1px solid var(--red);padding:2mm 3mm;margin-top:4mm;font-size:9pt}
+.lp-pnote b{color:var(--red)}
+.lp-pf{position:absolute;left:13mm;right:13mm;bottom:8mm;display:flex;justify-content:space-between;font-size:7.5pt;color:var(--faint);border-top:1px solid var(--rule);padding-top:1mm}
+@page{size:A4 portrait;margin:0}
+@media print{
+  body.lp-printing>*:not(.lp-overlay){display:none!important}
+  body.lp-printing{background:#fff!important}
+  /* styles.css の製作委員会の印刷規則（body *{visibility:hidden!important}）が body の下を全部隠すので、紙の側を見える状態に戻す */
+  body.lp-printing .lp-overlay,body.lp-printing .lp-overlay *{visibility:visible!important}
+  .lp-overlay{position:static;overflow:visible;background:none}
+  .lp-toolbar{display:none!important}
+  .lp-papers{padding:0}
+  .lp-sheet{margin:0;border:0;zoom:1!important;height:297mm;min-height:0;overflow:hidden;break-after:page}
+  .lp-sheet:last-child{break-after:auto}
+}

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {openTestDb} from './test-db.mjs';
 import {createApp} from '../src/app.mjs';
 import {dbErrorKind} from '../src/data-platform/db-errors.mjs';
+import {registerSourceDocument} from '../src/source-documents/source-documents-store.mjs';
 import {buildMatrix, cellState, currentItems, normalizeRecordInput} from '../src/production/shoot-records/shoot-records-model.mjs';
 
 const WORK = 1;
@@ -91,6 +92,19 @@ test('原本を置くとマスが変わり、同じ原本は二度受け取ら�
   // 置いた原本を読み戻せる（中身が一致する）
   const original = await call(production, `/production/shoot-records/records/${art.id}/original`);
   assert.deepEqual([original.status, original.body.base64, original.body.mimeType], [200, PNG, 'image/png']);
+});
+
+test('FR-CORE-DATA-069 同じ中身が先に text/html で共通の原本にあると、撮影の記録の原本は application/octet-stream で返す', async (t) => {
+  const {db, login, call} = await setup(t);
+  // 架空: 別の受け口で text/html として登録された原本（共通の原本は同じ SHA-256 を1行にまとめる）
+  const html = new TextEncoder().encode('<html><body><script>parent.alert(1)</script></body></html>');
+  await registerSourceDocument(db, {orgId: 1, userId: 1, kind: 'other', fileName: '架空.html', mediaType: 'text/html', receivedOn: '2026-10-04', bytes: html});
+  const production = await login('production@openingnight.invalid');
+  const base64 = Buffer.from(html).toString('base64');
+  assert.equal((await call(production, '/production/shoot-records/days/802/records', {method: 'POST', payload: {kind: 'script', fileName: '架空の記録.png', mimeType: 'image/png', base64}})).status, 201);
+  const record = (await call(production, '/production/shoot-records/days/802')).body.records.find((r) => r.kind === 'script');
+  const original = await call(production, `/production/shoot-records/records/${record.id}/original`);
+  assert.deepEqual([original.status, original.body.mimeType, original.body.base64], [200, 'application/octet-stream', base64]);
 });
 
 test('権限: 読めるのは案件に所属する人、書けるのは管理者と制作の権限を持つ人。別の組織は見えず、事故・けがの項目は書けない人に出さない', async (t) => {

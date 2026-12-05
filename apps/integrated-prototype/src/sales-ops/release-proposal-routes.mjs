@@ -5,6 +5,8 @@
 // 見られるのは全作品のウィンドウと同じ（制作担当以外で、案件の閲覧権限がある作品）。作品情報を直せるのは案件の編集権限がある作品だけ。
 // ウィンドウは全作品のウィンドウの各系列の最新の版（既定の地域）から、そのつど組み立てる（提案資料を別の表に写さない）。
 // D1 の上限: 作品IDを値として並べない（組織で読んでから権限で絞る）。登録は3文（照合・版・監査）で、1文の値は20個まで。
+// 月別は取引先（とそのサービス1つ）で絞れる（partnerId・listId）。取引先のサービスの流通ID に対応するウィンドウの種別だけを基準にし、
+// 資料の名前・見出し・_条件 に提案先を書く。取引先が売らない種別のウィンドウの列は隠し、_条件 に隠した列を書く（H-7）。絞らないときの結果は変えない。
 import {isDbConflict, isGuardViolation} from '../data-platform/db-errors.mjs';
 import {integer} from '../csv.mjs';
 import {encodeReportXlsx, specTable} from '../xlsx-report.mjs';
@@ -17,6 +19,8 @@ import {
   basisOf, isMonth, shiftMonth, monthText, selectProposalEntries, proposalMonthCounts, proposalColumns, proposalRow, emptyColumns, undatedText,
   svodProposal, svodSheetRows, SVOD_MAX_MONTHS,
 } from './release-proposal-model.mjs';
+import {readServiceLists, readDistributionMaster, readPartner, readWindowTypeDistributions} from './partner-service-store.mjs';
+import {partnerServiceRows, windowTypeKeysForCodes, narrowBasis, narrowColumns, proposalTargetText} from './partner-service-model.mjs';
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const attachment = (name, ascii) => `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(String(name).toWellFormed())}`;
@@ -164,18 +168,55 @@ export function registerReleaseProposalRoutes(app, {db, bad, body, permittedProj
   }
   const available = (basis, types) => basis.typeKeys.some((key) => types.get(key)?.active !== false && types.has(key));
 
+  // 取引先の絞り込み（partnerId と、そのサービスの listId）。指定が無ければ null。{error, status} か {partner, service, services, codes, typeKeys}
+  async function partnerFilterOf(i, c) {
+    const partnerText = c.req.query('partnerId');
+    if (!partnerText) return null;
+    const partnerId = Number(partnerText);
+    const partner = Number.isSafeInteger(partnerId) && partnerId > 0 ? await readPartner(db, i.org_id, partnerId) : null;
+    if (!partner) return {status: 404, error: '提案先の取引先がありません'};
+    const [lists, master, typeDistributions] = await Promise.all([readServiceLists(db, i.org_id, {partnerId}), readDistributionMaster(db), readWindowTypeDistributions(db, i.org_id)]);
+    const services = partnerServiceRows(lists, {master}).filter((row) => row.distribution_code);
+    const listText = c.req.query('listId');
+    let service = null;
+    if (listText) {
+      service = services.find((row) => String(row.list_id) === String(listText)) || null;
+      if (!service) return {status: 404, error: 'この取引先にそのサービスがありません'};
+    }
+    const codes = (service ? [service] : services).map((row) => row.distribution_code);
+    return {partner, service, services, codes, typeKeys: windowTypeKeysForCodes(typeDistributions, codes)};
+  }
+
+  // 取引先の選択肢（流通ID のあるサービスを持つ取引先と、そのサービス。取引先コードの順）
+  async function partnerOptions(i) {
+    const [lists, master] = await Promise.all([readServiceLists(db, i.org_id), readDistributionMaster(db)]);
+    const out = new Map();
+    for (const row of partnerServiceRows(lists, {master})) {
+      if (!row.distribution_code) continue;
+      if (!out.has(row.partner_id)) out.set(row.partner_id, {id: row.partner_id, code: row.partner_code, name: row.partner_name, services: []});
+      out.get(row.partner_id).services.push({listId: row.list_id, service: row.service, distribution_code: row.distribution_code, sales_method: row.sales_method});
+    }
+    return [...out.values()].sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : a.id - b.id));
+  }
+  const filterPublic = (filter, types) => (filter ? {partner: filter.partner, service: filter.service, text: proposalTargetText(filter.partner, filter.service),
+    codes: filter.codes, typeLabels: [...filter.typeKeys].map((key) => types.get(key)?.label || key)} : null);
+
   app.get('/api/release-proposals', wrap(async (c) => {
     const i = c.get('identity');
     const ctx = await monthlyContext(i);
     if (!ctx) return denied(c);
     const statusMode = await statusModeOf(c);
+    const filter = await partnerFilterOf(i, c);
+    if (filter?.error) return bad(c, filter.error, filter.status);
     const thisMonth = thisMonthJst();
-    const bases = PROPOSAL_BASES.map((basis) => {
+    const bases = PROPOSAL_BASES.map((original) => {
+      const basis = narrowBasis(original, filter?.typeKeys || null);
       const months = proposalMonthCounts(basis, {statusMode, works: ctx.access.works, windowsOf: ctx.windowsOf});
       return {key: basis.key, label: basis.label, typeLabels: basis.typeKeys.map((key) => ctx.types.get(key)?.label || key), available: available(basis, ctx.types),
         months, total: months.reduce((n, m) => n + m.count, 0)};
     });
-    return c.json({ok: true, bases, statusModes: STATUS_MODES, statusMode, thisMonth, defaultMonth: shiftMonth(thisMonth, 1), needsAdoption: ctx.types.size === 0, worksVisible: ctx.access.works.length});
+    return c.json({ok: true, bases, statusModes: STATUS_MODES, statusMode, thisMonth, defaultMonth: shiftMonth(thisMonth, 1), needsAdoption: ctx.types.size === 0, worksVisible: ctx.access.works.length,
+      partners: await partnerOptions(i), partnerFilter: filterPublic(filter, ctx.types)});
   }));
 
   async function monthlyReport(i, c) {
@@ -187,29 +228,39 @@ export function registerReleaseProposalRoutes(app, {db, bad, body, permittedProj
     const ctx = await monthlyContext(i);
     if (!ctx) return {status: 403, error: '営業基幹は担当範囲外です'};
     if (!ctx.types.size) return {status: 409, error: 'ウィンドウの種別がまだありません（管理者が全作品のウィンドウで初期の種別を採用してください）'};
+    const filter = await partnerFilterOf(i, c);
+    if (filter?.error) return filter;
     const [catalog, profiles, scopes] = await Promise.all([loadCatalog(i.org_id), loadProfiles(i.org_id), loadScopes(i.org_id)]);
-    const selected = selectProposalEntries(basis, {month, statusMode, works: ctx.access.works, windowsOf: ctx.windowsOf, types: ctx.types});
-    const columns = proposalColumns(basis, ctx.types);
+    // 取引先で絞るときは、基準のウィンドウを取引先のサービスの種別だけにし、ほかの種別のウィンドウの列を隠す
+    const selected = selectProposalEntries(narrowBasis(basis, filter?.typeKeys || null), {month, statusMode, works: ctx.access.works, windowsOf: ctx.windowsOf, types: ctx.types});
+    const {columns, hidden} = narrowColumns(proposalColumns(basis, ctx.types), filter?.typeKeys || null);
     const rows = selected.rows.map((entry) => proposalRow(entry, columns, {windows: ctx.windowsOf(entry.work.id), types: ctx.types,
       catalog: catalog.get(entry.work.id) || null, profile: profiles.get(entry.work.id) || null, scopes: scopes.get(entry.work.id) || []}, statusMode));
     const empty = emptyColumns(columns, rows);
     const undated = selected.undated.map((entry) => ({work_code: entry.work.code, work_title: entry.work.title, type_label: ctx.types.get(entry.typeKey)?.label || entry.typeKey,
       text: undatedText(entry, ctx.types)}));
-    return {basis, month, statusMode, columns, rows, empty, undated, types: ctx.types, dataAsOf: nowIso(), fileBase: `提案資料_${basis.label}_${month}`};
+    const target = filter ? `_${filter.partner.code}${filter.service ? `_${filter.service.service}` : ''}` : '';
+    return {basis, month, statusMode, columns, hidden, rows, empty, undated, types: ctx.types, filter, dataAsOf: nowIso(), fileBase: `提案資料_${basis.label}_${month}${target}`};
   }
 
   app.get('/api/release-proposals/:basis', wrap(async (c) => {
     const report = await monthlyReport(c.get('identity'), c);
     if (report.error) return bad(c, report.error, report.status);
-    const {basis, month, statusMode, columns, rows, empty, undated, dataAsOf, fileBase} = report;
-    return c.json({ok: true, basis: {key: basis.key, label: basis.label}, month, monthText: monthText(month), statusMode, statusText: STATUS_MODES[statusMode],
+    const {basis, month, statusMode, columns, hidden, rows, empty, undated, dataAsOf, fileBase} = report;
+    const partnerFilter = report.filter ? {...filterPublic(report.filter, report.types), hiddenColumns: hidden.map((column) => column.label)} : null;
+    return c.json({ok: true, basis: {key: basis.key, label: basis.label}, month, monthText: monthText(month), statusMode, statusText: STATUS_MODES[statusMode], partnerFilter,
       columns: columns.map(({field, ...column}) => column), rows, count: rows.length, emptyColumns: empty.map((column) => column.label), undated, dataAsOf, fileName: `${fileBase}.xlsx`});
   }));
 
   function monthlyConditionRows(report) {
-    const {basis, month, statusMode, columns, rows, empty, undated, types, dataAsOf} = report;
+    const {basis, month, statusMode, columns, hidden, rows, empty, undated, types, dataAsOf, filter} = report;
     return [
       {item: '資料', value: `${basis.label}の提案資料`},
+      ...(filter ? [
+        {item: '提案先', value: proposalTargetText(filter.partner, filter.service)},
+        {item: '提案先の絞り込み', value: `提案先のサービスの流通ID（${filter.codes.join('・') || 'なし'}）に対応するウィンドウの種別（${[...filter.typeKeys].map((key) => types.get(key)?.label || key).join('・') || 'なし'}）だけを基準にする。基準のウィンドウがどれも当てはまらなければ行は0件。ほかの種別のウィンドウの列は出さない`},
+        {item: '隠した列', value: hidden.length ? `${hidden.length}列: ${hidden.map((column) => column.label).join('、')}` : 'なし'},
+      ] : []),
       {item: '基準のウィンドウ', value: basis.typeKeys.map((key) => types.get(key)?.label || key).join('・')},
       {item: '対象月', value: `${monthText(month)}（${month}）`},
       {item: '状態の条件', value: `${STATUS_MODES[statusMode]}（取り下げは除く。基準のウィンドウで行を選び、ほかのウィンドウの列にも同じ条件を当てる。確定だけのとき予定のウィンドウは空欄、予定＋確定のとき予定のウィンドウは備考に書く）`},
@@ -234,20 +285,27 @@ export function registerReleaseProposalRoutes(app, {db, bad, body, permittedProj
     const i = c.get('identity');
     const report = await monthlyReport(i, c);
     if (report.error) return bad(c, report.error, report.status);
+    // 取引先で絞ったときは、表の上に提案先の見出しを置く（絞らないときは見出しを1行目に置く形のまま）
+    const filter = report.filter;
+    const main = filter
+      ? {name: SHEET_NAME, title: `${report.basis.label}の提案資料 ${monthText(report.month)}　提案先: ${proposalTargetText(filter.partner, filter.service)}`,
+        conditions: [`${STATUS_MODES[report.statusMode]}・${report.rows.length}件`], dataAsOf: report.dataAsOf, freezeCols: 0, columns: excelColumns(report.columns), rows: report.rows}
+      : {name: SHEET_NAME, titleBand: false, freezeCols: 0, columns: excelColumns(report.columns), rows: report.rows};
     const sheets = [
-      {name: SHEET_NAME, titleBand: false, freezeCols: 0, columns: excelColumns(report.columns), rows: report.rows},
+      main,
       conditionSheet(monthlyConditionRows(report)),
       metaSheet([{k: 'kind', v: 'release-proposal'}, {k: 'basis', v: report.basis.key}, {k: 'month', v: report.month}, {k: 'status', v: report.statusMode},
-        {k: 'org', v: String(i.org_id)}, {k: 'rows', v: String(report.rows.length)}, {k: 'empty_columns', v: String(report.empty.length)}, {k: 'generated_at', v: report.dataAsOf}]),
+        {k: 'org', v: String(i.org_id)}, {k: 'rows', v: String(report.rows.length)}, {k: 'empty_columns', v: String(report.empty.length)}, {k: 'generated_at', v: report.dataAsOf},
+        ...(filter ? [{k: 'partner', v: filter.partner.code}, ...(filter.service ? [{k: 'service_list', v: String(filter.service.list_id)}] : [])] : [])]),
     ];
-    return new Response(encodeReportXlsx({sheets}), {headers: {'content-type': XLSX_TYPE, 'content-disposition': attachment(`${cleanName(report.fileBase)}.xlsx`, `proposals-${report.basis.key}-${report.month}.xlsx`)}});
+    return new Response(encodeReportXlsx({sheets}), {headers: {'content-type': XLSX_TYPE, 'content-disposition': attachment(`${cleanName(report.fileBase)}.xlsx`, `proposals-${report.basis.key}-${report.month}${report.filter ? `-${report.filter.partner.code}` : ''}.xlsx`)}});
   }));
 
   app.get('/api/release-proposals/:basis/export.csv', wrap(async (c) => {
     const report = await monthlyReport(c.get('identity'), c);
     if (report.error) return bad(c, report.error, report.status);
     const table = specTable({columns: excelColumns(report.columns), rows: report.rows}, {mode: 'raw'});
-    return new Response(csvDocument([table.header, ...table.rows]), {headers: {'content-type': 'text/csv; charset=utf-8', 'content-disposition': attachment(`${cleanName(report.fileBase)}.csv`, `proposals-${report.basis.key}-${report.month}.csv`)}});
+    return new Response(csvDocument([table.header, ...table.rows]), {headers: {'content-type': 'text/csv; charset=utf-8', 'content-disposition': attachment(`${cleanName(report.fileBase)}.csv`, `proposals-${report.basis.key}-${report.month}${report.filter ? `-${report.filter.partner.code}` : ''}.csv`)}});
   }));
 
   // ---- SVOD --------------------------------------------------------------------------------

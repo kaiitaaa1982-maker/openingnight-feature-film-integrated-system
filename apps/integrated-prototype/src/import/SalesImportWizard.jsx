@@ -20,11 +20,12 @@ import {detectEncoding, ENCODING_LABELS} from './text-decode.mjs';
 import {detectHeaderRow, detectTotalRows, headerProblems, sheetPreview, CONFIDENCE_LABELS, PREVIEW_ROWS} from './header-detect.mjs';
 import {TARGET_LABELS} from './column-synonyms.mjs';
 import {
-  FIELD_SPECS, MODE_LABELS, CHECK_TYPES, BASIS_FIELDS, blankField, basisDateTarget, autoReportKey, buildDefinition, defaultFields, guessPeriod,
+  FIELD_SPECS, MODE_LABELS, CHECK_TYPES, BASIS_FIELDS, blankField, basisDateTarget, autoReportKey, buildDefinition, defaultFields, guessPeriod, periodFromFileName,
   sameDefinition, validateChecks, describeCheck, buildReviewRows, reviewTotals, reportLevelErrors, sourceColumnTotals, compareControls,
   overlapDecisionProblem, failedRowsSheet, defaultExclusionReason, selectionRows, friendlyMessage,
   draftBinding, mappingFitsBinding, partitionSelection, partitionAmountText, productChoicesFor, refitProductField, restrictedFileMessage, pendingListTitle,
 } from './wizard-model.mjs';
+import {choicesForKind, distinctValues, suggestedCode, unclassifiedCount} from './distribution-mapping-model.mjs';
 import {RESOLVED_PRODUCT_COLUMN, bindingText, commitProgress, guessSplitColumn, sameBinding, selectionTable} from './source-partition.mjs';
 import '../reports/reports.css';
 import './import-wizard.css';
@@ -212,7 +213,52 @@ function OperandPicker({field, headers, onChange, label, disabled}) {
   );
 }
 
-function MappingRow({spec, field, note, error, headers, onChange, products, bases, basisTarget, correction, autoKey, disabled, resolvedAllowed}) {
+// 流通区分（売上管理表の販売方式）。使わない・報告ごとに1つ・列の値ごとに読み替える（src/import/distribution-mapping-model.mjs）
+function DistributionControl({id, field, kind, headers, sampleRows, onChange, disabled, error}) {
+  const choices = choicesForKind(kind);
+  const value = field.mode === 'literal' ? `d:${field.value}` : field.mode === 'lookup' ? `col:${field.source}` : 'mode:none';
+  function choose(next) {
+    if (next.startsWith('d:')) onChange({...field, mode: 'literal', value: next.slice(2), source: '', map: []});
+    else if (next.startsWith('col:')) {
+      const column = next.slice(4);
+      const map = distinctValues(sampleRows, column).map((from) => ({from, to: suggestedCode(from, kind)}));
+      onChange({...field, mode: 'lookup', source: column, value: '', map});
+    } else onChange({...field, mode: 'none', value: '', source: '', map: []});
+  }
+  const rows = field.mode === 'lookup'
+    ? [...(field.map || []), ...distinctValues(sampleRows, field.source).filter((from) => !(field.map || []).some((entry) => entry.from === from)).map((from) => ({from, to: ''}))]
+    : [];
+  const setTo = (from, to) => onChange({...field, map: rows.map((entry) => (entry.from === from ? {from, to} : entry))});
+  return (
+    <>
+      <select id={id} value={value} disabled={disabled} onChange={(event) => choose(event.target.value)} aria-invalid={error ? true : undefined}>
+        <option value="mode:none">使わない（報告の種類の「区分未確認」）</option>
+        {choices.length > 0 && <optgroup label="報告ごとに1つ">{choices.map((choice) => <option key={choice.code} value={`d:${choice.code}`}>{choice.label}</option>)}</optgroup>}
+        <optgroup label="列の値ごとに分ける">{headers.map((header) => <option key={header} value={`col:${header}`}>{header}</option>)}</optgroup>
+      </select>
+      {field.mode === 'lookup' && (
+        <table className="iw-lookup" aria-label="流通区分の読み替え">
+          <thead><tr><th scope="col">「{field.source}」の値</th><th scope="col">流通区分</th></tr></thead>
+          <tbody>
+            {rows.map((entry) => (
+              <tr key={entry.from}>
+                <th scope="row">{entry.from}</th>
+                <td>
+                  <select aria-label={`「${entry.from}」の流通区分`} value={entry.to} disabled={disabled} onChange={(event) => setTo(entry.from, event.target.value)}>
+                    <option value="">区分未確認（決めない）</option>
+                    {choices.map((choice) => <option key={choice.code} value={choice.code}>{choice.label}</option>)}
+                  </select>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}
+
+function MappingRow({spec, field, note, error, headers, onChange, products, bases, basisTarget, correction, autoKey, disabled, resolvedAllowed, kind, sampleRows}) {
   const label = spec.key === 'basis_date' && basisTarget ? TARGET_LABELS[basisTarget] : spec.label;
   const id = `iw-map-${spec.key}`;
   const value = selectValue(spec, field);
@@ -229,7 +275,9 @@ function MappingRow({spec, field, note, error, headers, onChange, products, base
     && !((spec.key === 'product_id' || spec.key === 'recognition_basis_id') && mode === 'literal')
     && !(spec.key === 'product_id' && mode === 'resolved' && !resolvedAllowed));
   let control;
-  if (spec.key === 'report_key' && correction) {
+  if (spec.key === 'distribution_code') {
+    control = <DistributionControl id={id} field={field} kind={kind} headers={headers} sampleRows={sampleRows} onChange={onChange} disabled={disabled} error={error} />;
+  } else if (spec.key === 'report_key' && correction) {
     control = <p className="iw-fixed">訂正する元の報告の番号「{correction.reportKey}」を使います</p>;
   } else if (spec.key === 'basis_reason') {
     control = <input id={id} type="text" maxLength={1000} value={field.value || ''} disabled={disabled} placeholder="例: 月次の報告を受け取った月で計上する" onChange={(event) => onChange({...field, mode: 'literal', value: event.target.value})} aria-invalid={error ? true : undefined} />;
@@ -419,6 +467,7 @@ export function SalesImportWizard({data, request: requestProp, reload, onNavigat
   const [kindNote, setKindNote] = useState('');
   const [correction, setCorrection] = useState(null);
   const [file, setFile] = useState(null);
+  const [detected, setDetected] = useState(null);
   const [source, setSource] = useState(null);
   const [binding, setBinding] = useState(null);
   const [offer, setOffer] = useState(null);
@@ -640,6 +689,27 @@ export function SalesImportWizard({data, request: requestProp, reload, onNavigat
     if (/\.(csv|txt)$/i.test(chosen.name)) encoding = ENCODING_LABELS[detectEncoding(bytes)];
     setFile({file: chosen, name: chosen.name, size: chosen.size, bytes, encoding, kindLabel: /\.xlsx$/i.test(chosen.name) ? 'Excel' : /\.pdf$/i.test(chosen.name) ? 'PDF' : 'CSV'});
     if (source) resetFrom(1);
+    detectFormatOf(chosen.name, bytes);
+  }
+
+  // 書式の自動判定（過去に登録した取込の見出し・シート名・ファイル名の形から、取引先×報告の種類×列対応を推す）。
+  // 取引先をまだ選んでいなければ、判定した取引先と報告の種類をそのまま選ぶ。選んであれば、違うときだけ切り替えのボタンを出す
+  async function detectFormatOf(name, bytes) {
+    setDetected(null);
+    if (correction || readOnly) return;
+    try {
+      const body = await request('/sales-import/detect-format', {method: 'POST', body: {name, base64: bytesToBase64(bytes)}});
+      setDetected({...body, fileName: name});
+      if (body.status === 'matched' && !setup.partnerId) applyDetected(body.best);
+    } catch {
+      setDetected({status: 'error', fileName: name});
+    }
+  }
+
+  function applyDetected(best) {
+    if (!best) return;
+    setKindNote(`書式の判定から選びました（列対応「${best.profileName}」）`);
+    setSetup((previous) => ({...previous, partnerId: best.partnerId, kind: best.kind}));
   }
 
   // 受け取り済みの原本を開き直す（割り当て・最後の表の選択・登録の進み具合を読み込む）
@@ -791,7 +861,7 @@ export function SalesImportWizard({data, request: requestProp, reload, onNavigat
       if (fieldsFor !== key) {
         const sample = selectionRows(body.canonicalCsv, body.sourceRowNumbers).slice(0, 50).map((row) => body.headers.map((header) => row.values[header]));
         const init = defaultFields({headers: body.headers, sampleRows: sample, previous: context?.mapping ? {definition: context.mapping.definition, versionNo: context.mapping.versionNo} : null,
-          attributeTargets: context?.attributeTargets || [], productIds: productChoices.map((product) => product.id), period: guessPeriod(body.headers, sample), assignMode: setup.assignMode});
+          attributeTargets: context?.attributeTargets || [], productIds: productChoices.map((product) => product.id), period: guessPeriod(body.headers, sample) || periodFromFileName(source.fileName), assignMode: setup.assignMode});
         setFields(init.fields);
         setNotes(init.notes);
         setFieldsFor(key);
@@ -1208,6 +1278,7 @@ export function SalesImportWizard({data, request: requestProp, reload, onNavigat
   const columns = useMemo(() => reviewColumns(), []);
   const columnTotals = useMemo(() => (step === 5 ? sourceColumnTotals(activePartition?.headers || headers, reviewRows.filter((row) => row.status === 'ok')) : []), [step, activePartition, headers, reviewRows]);
   const ignoredColumns = useMemo(() => (fields && headers.length ? buildDefinition(fields, {headers, partnerId: setup.partnerId, autoKey, resolvedProduct: splitMode}).definition.ignoredColumns.filter((column) => column !== RESOLVED_PRODUCT_COLUMN) : []), [fields, headers, setup.partnerId, autoKey, splitMode]);
+  const mappingSampleRows = useMemo(() => (step === 3 && selection ? selectionRows(selection.canonicalCsv, selection.sourceRowNumbers).map((row) => row.values) : []), [step, selection]);
   const formatSuggestion = useMemo(() => {
     if (step !== 3 || !selection) return null;
     const sample = selectionRows(selection.canonicalCsv, selection.sourceRowNumbers).slice(0, 50).map((row) => row.values);
@@ -1322,6 +1393,7 @@ export function SalesImportWizard({data, request: requestProp, reload, onNavigat
           {file && (
             <p className="iw-file"><strong>{file.name}</strong>（{file.kindLabel}・{fileSizeText(file.size)}{file.encoding ? `・文字コード ${file.encoding}` : ''}）</p>
           )}
+          {file && detected?.fileName === file.name && <FormatDetection detected={detected} setup={setup} onApply={applyDetected} disabled={Boolean(correction) || readOnly || Boolean(source?.commitTerms)} />}
           {limits && <p className="rp-muted">1回の登録（作品ごとの報告1件）に取り込めるのは{int(limits.salesRows)}行まで。作品ごとに分ける原本は全体で{int(limits.sourceRows ?? limits.salesRows)}行まで（{limits.reason}）。ファイルは6MBまで。</p>}
           {offer && <RebindOffer offer={offer} onChange={setOffer} onRebind={() => acceptOffer(true)} onKeep={() => acceptOffer(false)} onCancel={() => setOffer(null)} busy={Boolean(busy)} readOnly={readOnly} />}
           {(context?.sourceFiles?.length > 0 || context?.pending?.length > 0) && (
@@ -1414,7 +1486,7 @@ export function SalesImportWizard({data, request: requestProp, reload, onNavigat
                 {FIELD_SPECS.filter((spec) => (spec.basisOnly ? fields.recognition_basis_id?.mode === 'literal' : spec.noBasisOnly ? fields.recognition_basis_id?.mode === 'none' : true)).map((spec) => (
                   <MappingRow key={spec.key} spec={spec} field={fields[spec.key] || blankField('')} note={notes[spec.key]} error={errorFor(spec.key)} headers={headers}
                     onChange={(next) => changeField(spec.key, next)} products={productChoices} bases={bases} basisTarget={basisTarget}
-                    correction={correction} autoKey={autoKey} disabled={Boolean(busy) || readOnly} resolvedAllowed={splitMode} />
+                    correction={correction} autoKey={autoKey} disabled={Boolean(busy) || readOnly} resolvedAllowed={splitMode} kind={setup.kind} sampleRows={mappingSampleRows} />
                 ))}
               </tbody>
             </table>
@@ -1571,6 +1643,10 @@ export function SalesImportWizard({data, request: requestProp, reload, onNavigat
             <div className={totals.errors ? 'iw-tile-bad' : undefined}><span>エラーの行</span><strong>{int(totals.errors)}件</strong></div>
             <div><span>取り込まない行（原本全体）</span><strong>{int(exclusions.length)}件</strong></div>
           </div>
+          {unclassifiedCount(version.definition.mappings, activeTab.preview?.rows) > 0 && (
+            <Notice tone="warn" compact title={`流通区分が決まらない行が${int(unclassifiedCount(version.definition.mappings, activeTab.preview?.rows))}件あります`}
+              message="列対応の読み替えに無い値の行です。登録すると売上管理表で「流通未分類」になります。分けるときは手順3で読み替えを足してください。" />
+          )}
           {totals.observations > 0 && <p className="rp-muted">在庫などの観測値だけの行が{int(totals.observations)}行あります（売上には数えず、報告の観測値として登録します）。</p>}
           {activeTab.previewError && <Notice error={activeTab.previewError} message={friendlyMessage(activeTab.previewError.message)} title="確認できませんでした" />}
           {activeStatus.reportErrors.length > 0 && <Notice tone="error" title="報告全体の問題" details={activeStatus.reportErrors.map((message) => ({message}))} />}
@@ -1763,3 +1839,34 @@ export default SalesImportWizard;
 export const SALES_IMPORT_STEPS = STEPS;
 export const SALES_IMPORT_BASIS_FIELDS = BASIS_FIELDS;
 export const SALES_IMPORT_ASSIGN_MODES = ASSIGN_MODES;
+
+// 書式の自動判定の結果。根拠（見出し・シート名・ファイル名）を並べ、いま選んでいる取引先・種類と違えば切り替えのボタンを出す
+function FormatDetection({detected, setup, onApply, disabled}) {
+  // 判定が出たら、下の固定の操作の帯に隠れないよう画面の中ほどへ寄せる（ファイルを選んだ結果を見えるところに出す）
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.scrollIntoView?.({block: 'center', behavior: 'smooth'}); }, [detected]);
+  if (detected.status === 'error') return <Notice tone="warn" compact message="書式を判定できませんでした。取引先と報告の種類を選んで進めてください" />;
+  if (detected.status === 'none') {
+    return <Notice tone="info" compact message={detected.sampleCount ? '登録済みの書式と一致しませんでした（初めての書式）。取引先と報告の種類を選び、手順3で列の対応を作ってください' : 'まだ登録した取込が無いので、書式を判定できません。取引先と報告の種類を選んでください'} />;
+  }
+  const best = detected.best;
+  const same = Number(setup.partnerId) === Number(best.partnerId) && setup.kind === best.kind;
+  return (
+    <section className="iw-detect" aria-label="書式の判定" ref={ref}>
+      <Notice tone={detected.status === 'matched' ? 'ok' : 'warn'} compact
+        title={detected.status === 'matched' ? `書式を判定しました：${best.partnerName}・${kindLabel(best.kind)}` : `書式の候補が複数あります（一番近いのは ${best.partnerName}）`}
+        message={`列対応「${best.profileName}」を使います。根拠：${best.reasons.join('／')}`}
+        actions={!same ? <button type="button" className="secondary" disabled={disabled} onClick={() => onApply(best)}>この取引先・報告の種類にする</button> : null} />
+      {detected.status === 'ambiguous' && (
+        <ul className="rp-muted">
+          {detected.candidates.map((item) => (
+            <li key={`${item.partnerId}-${item.kind}-${item.profileId}`}>
+              {item.partnerName}・{kindLabel(item.kind)}（列対応「{item.profileName}」）
+              <button type="button" className="text" disabled={disabled} onClick={() => onApply(item)}>これにする</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

@@ -14,6 +14,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs';
+import {listMigrationFiles} from '../scripts/migration-names.mjs';
 import {join, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {unzipSync, strFromU8} from 'fflate';
@@ -23,6 +24,7 @@ import {BULK_ENTITIES} from '../src/bulk/bulk-entities.mjs';
 import {OWNER_ONLY_TABLES} from '../src/admin/data-browser-routes.mjs';
 import {readTableSchema} from '../src/admin/er-routes.mjs';
 import * as store from '../src/revenue/revenue-store.mjs';
+import {addCompensationRows} from '../src/accounting/compensation/compensation-store.mjs';
 import {normalizeTargetInput, periodStarts} from '../src/revenue/yojitsu/yojitsu-model.mjs';
 import {fictionalYen, fictionalSeedAmounts, COMPENSATION_TABLE_NAME} from './personal-amount-fixture.mjs';
 
@@ -197,7 +199,7 @@ test('FR-REV-KPI-016 pg/local-seed.sql と移行の SQL の INSERT は、目標�
   assert.deepEqual(sqlProblems(sample, 's.sql'), ['s.sql: plan_adoptions に行を入れる', 's.sql: monthly_salaries に行を入れる',
     's.sql: x.target_amount_yen は報酬・目標・計画の額の列', 's.sql: x の行に「架空の家賃補助」']);
 
-  const files = ['pg/local-seed.sql', ...readdirSync(join(APP, 'migrations')).filter((name) => /^\d{4}_.+\.sql$/.test(name)).sort().map((name) => `migrations/${name}`)];
+  const files = ['pg/local-seed.sql', ...listMigrationFiles(join(APP, 'migrations')).map((name) => `migrations/${name}`)];
   const problems = [];
   let inserts = 0;
   for (const file of files) {
@@ -274,11 +276,24 @@ async function ownerRows(db) {
   ];
   const second = [...second1.flatMap((value, i) => withMonths(`1年目の第2版の ${EARNING[i]}`, value)),
     ...withMonths('1年目の第2版の合計', second1.reduce((a, b) => a + b, 0))];
+  // 報酬の行（フェーズ1 #17。FR-ACCT-COMP-002・005）: 持ち主の本人の1年目の11月に、給与と時間外（PL の給与手当）、通勤費2行（旅費交通費）。
+  // 1行ずつの額は本人以外のどの応答にも出ない。会社の PL には月×科目の合計だけが出る（代表の判断「本人だけ＋PLは合計」2026-11-25）ので、
+  // 合計は別の組織の管理者の応答にだけ無いことを見る（同じ組織の管理者の PL には出る）
+  const pay = {salary: yen(60), overtime: yen(61), commuteA: yen(62), commuteB: yen(63)};
+  await addCompensationRows(db, 1, EDITOR, [
+    {month: '2026-11', kind: 'salary', amount: pay.salary, paidOn: '2026-11-25', basis: '架空の給与明細', status: 'reviewed'},
+    {month: '2026-11', kind: 'overtime', amount: pay.overtime, paidOn: '2026-11-25', basis: '架空の給与明細', status: 'reviewed'},
+    {month: '2026-11', kind: 'commute', amount: pay.commuteA, paidOn: '2026-11-25', basis: '架空の給与明細', status: 'reviewed'},
+    {month: '2026-11', kind: 'commute', amount: pay.commuteB, paidOn: '2026-11-25', basis: '架空の給与明細', status: 'unverified'},
+  ], {createdBy: EDITOR});
+  const compensation = Object.entries(pay).map(([key, value]) => ({label: `報酬 ${key}`, value}));
+  const compensationTotals = [{label: '報酬の給与手当の月の合計', value: pay.salary + pay.overtime}, {label: '報酬の旅費交通費の月の合計', value: pay.commuteA + pay.commuteB},
+    {label: '報酬の月の合計', value: pay.salary + pay.overtime + pay.commuteA + pay.commuteB}];
   // 架空の額は安全な整数で、ほかの数と取り違えない桁を持ち、互いに違う
-  const all = [...ownerOnly, ...second];
+  const all = [...ownerOnly, ...compensation, ...second, ...compensationTotals];
   assert.ok(all.every(({value}) => Number.isSafeInteger(value) && value >= 100000), JSON.stringify(all));
   assert.equal(new Set(all.map(({value}) => value)).size, all.length);
-  return {ownerOnly, strict: all, targets};
+  return {ownerOnly: [...ownerOnly, ...compensation], strict: all, targets, compensationTotals};
 }
 
 // 有効な目標から導いた額（期間の合計〈通算5年〉と本人＋会社の和）
@@ -319,7 +334,7 @@ function leakFinder(secrets) {
   return (text) => [...new Set([...text.matchAll(plain), ...text.matchAll(grouped)].map((m) => label.get(m[0])))];
 }
 
-test('FR-REV-KPI-016 FR-REV-YOJITSU-006 目標・計画の持ち主でない管理者のデータ一覧（GET /api/admin/tables/:name）と一括出力の応答に、目標の額と月割り・源泉別の目標・第1版と第2版の計画の額が無い', async (t) => {
+test('FR-REV-KPI-016 FR-REV-YOJITSU-006 FR-ACCT-COMP-002 目標・計画の持ち主でない管理者のデータ一覧（GET /api/admin/tables/:name）と一括出力の応答に、目標の額と月割り・源泉別の目標・第1版と第2版の計画の額と、報酬の1行ずつの額が無い', async (t) => {
   const db = await openTestDb({t});
   const {strict} = await ownerRows(db);
   const leaks = leakFinder(strict);
@@ -363,10 +378,11 @@ test('FR-REV-KPI-016 FR-REV-YOJITSU-006 目標・計画の持ち主でない管�
     found.push(...leaks(out.text).map((leak) => `${path}: ${leak}`));
   }
   assert.deepEqual(found, []);
-  // 報酬の表（フェーズ1 #17。報酬の種類は月収・家賃補助・交通費）はまだ無い。表を足したら、この試験と下の GET の試験に報酬の行を fictionalYen で足し、
-  // その額も strict・ownerOnly に入れる（足すまでここで落ちる。表名をデータ一覧・一括出力から除くことは self-multiplier.test.mjs も見る）
-  assert.deepEqual(schema.tables.map((table) => table.name).filter((name) => COMPENSATION_TABLE_NAME.test(name)), [],
-    '報酬の表ができた。この試験に報酬の行（月収・家賃補助・交通費）を足して、データ一覧・一括出力・帳票の応答に出ないことを確かめる');
+  // 報酬の表（フェーズ1 #17）は本人だけの表（OWNER_ONLY）に入っていて、上でデータ一覧・一括出力に出ないことを見た。
+  // 報酬らしい名前の表がほかに増えたら、本人だけの表に足すまでここで落ちる
+  assert.deepEqual(schema.tables.map((table) => table.name).filter((name) => COMPENSATION_TABLE_NAME.test(name) && !OWNER_ONLY.includes(name)), [],
+    '報酬らしい表が増えた。本人だけの表（OWNER_ONLY_TABLES）に足し、データ一覧・一括出力・帳票の応答に出ないことを確かめる');
+  assert.ok(OWNER_ONLY.includes('compensation_lines'));
 });
 
 // 帳票センター（src/reports/report-catalog.mjs）の項目が読む受け口のうち、条件を渡せば試作の行だけの DB でも 200 を返すもの。
@@ -417,10 +433,20 @@ async function crawl(app, get, cookie, leaks) {
   return result;
 }
 
-test('FR-REV-KPI-014 FR-REV-KPI-016 FR-REV-YOJITSU-006 目標・計画の持ち主でない管理者と別の組織の管理者の帳票と、ほかのすべての GET の応答に、目標の額と月割り・源泉別の目標・第1版の計画の額（目標（会社）の仮置き）と導いた額（通算・本人＋会社の和）が無く、持ち主の本人の倍率の応答には目標の額がある', async (t) => {
+test('FR-REV-KPI-014 FR-REV-KPI-016 FR-REV-YOJITSU-006 FR-ACCT-COMP-002 FR-ACCT-COMP-005 目標・計画の持ち主でない管理者と別の組織の管理者の帳票と、ほかのすべての GET の応答に、目標の額と月割り・源泉別の目標・第1版の計画の額（目標（会社）の仮置き）と導いた額（通算・本人＋会社の和）と報酬の1行ずつの額が無く（別の組織には PL の月の合計も無く）、持ち主の本人の倍率の応答には目標の額がある', async (t) => {
   const db = await openTestDb({t});
-  const {ownerOnly, strict, targets} = await ownerRows(db);
+  const {ownerOnly, strict, targets, compensationTotals} = await ownerRows(db);
   const {app, login, get} = await appWithLogin(db);
+  // 探し方が働く: 同じ組織の管理者の PL には報酬の月×科目の合計が出る（1行ずつの額は出ない。下の巡回が見る）。科目は管理者が初期の科目を足して作る
+  const adminCookie = await login(EMAIL[ADMIN]);
+  assert.equal((await app.request('/api/pl-bs/accounts/defaults', {method: 'POST', headers: {cookie: adminCookie, 'content-type': 'application/json'}, body: '{}'})).status, 201);
+  const pl = await get(adminCookie, '/api/reports/pl-bs?from=2026-10&to=2027-09&asOf=2027-09');
+  assert.equal(pl.status, 200);
+  assert.equal(leakFinder(compensationTotals.slice(0, 2))(pl.text).length, 2, '管理者の PL に報酬の月の合計が無い');
+  // 持ち主の本人には報酬の行が1行ずつ返る
+  const ownPay = await get(await login(EMAIL[EDITOR]), '/api/accounting/compensation');
+  assert.equal(ownPay.status, 200);
+  assert.equal(leakFinder(ownerOnly.filter(({label}) => label.startsWith('報酬 ')))(ownPay.text).length, 4, ownPay.text);
   // 探し方が働く: 持ち主（本人）が読む本人の倍率の応答には、有効な目標の額がある
   const own = await get(await login(EMAIL[EDITOR]), '/api/revenue/metrics/self-multiplier');
   assert.equal(own.status, 200);
@@ -459,6 +485,7 @@ const UNRELATED_PROPOSAL_TABLES = {
   broadcast_proposal_drafts: '放送ウィンドウの提案から作った放送枠の下書き',
   broadcast_proposal_draft_deletions: '放送枠の下書きの削除の記録',
   workflow_script_reviews: '台本の確認の記録',
+  script_review_agreements: '台本の確認版への監督・助監督・脚本家の合意（移行 20261203T0037_script_agreements。FR-PROD-SCHED-065）。見直しの提案ではない',
   source_sampling_reviews: 'フォルダからの受け取りの抜き取りの記録（移行 0023。FR-REV-FOLDER-013）。見直しの提案ではない',
   sales_proposals: '営業管理の取引先への1回の提案（移行 0049）。見直しの提案ではない',
   sales_proposal_windows: '営業の提案で結んだウィンドウ（移行 0049）',

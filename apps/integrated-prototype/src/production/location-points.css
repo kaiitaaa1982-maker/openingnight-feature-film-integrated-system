@@ -1,0 +1,60 @@
+/* ロケ地の下の地点と写真（LocationPoints.jsx・PointsMap.jsx）。見た目の決まり: core の docs/design/integrated-system-visual.md
+   （色7つ・赤は止まっている印だけ・角丸0・影なし・§7 の表の見た目）。トークンはこの部品の中だけに置く。iPad の縦・スマホを先に考える（地図が上・表が下） */
+.lp{--ink:#111111;--paper:#ffffff;--soft:#f3f1ec;--sub:#5e5850;--faint:#6b655c;--rule:#cfc8ba;--red:#b3261e;
+  --jp:"Noto Sans JP","Yu Gothic","Hiragino Sans","Meiryo",sans-serif;
+  display:grid;gap:8px;min-width:0;margin-top:16px;color:var(--ink);font-family:var(--jp)}
+.lp *{border-radius:0;box-shadow:none}
+.lp-head{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px 12px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.lp-head h4,.lp-head h5{margin:0;font-size:14px;font-weight:800}
+.lp-head>button,.lp-head>.lp-ops{margin-left:auto}
+.lp-count{color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums}
+.lp button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.lp button:hover:not(:disabled),.lp button:focus-visible{background:var(--soft);color:var(--ink);border-color:var(--ink)}
+.lp button:disabled{border-color:var(--rule);background:var(--paper);color:var(--faint);cursor:default}
+.lp-mapwrap{display:grid;gap:6px;min-width:0}
+.lp-search{display:flex;gap:6px;min-width:0}
+.lp .lp-search input{flex:1 1 auto;min-width:0}
+.lp .lp-search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.lp-search button{flex:0 0 auto;min-height:40px}
+.lp-map{width:100%;height:clamp(240px,45vw,420px);border:1px solid var(--ink);background:var(--soft)}
+.lp-mapfail{margin:0;color:var(--faint);font-size:12px}
+.lp-wrap{max-width:100%;min-width:0;overflow-x:auto;padding-bottom:1px}
+.lp-table{width:100%;min-width:520px;table-layout:fixed;border-collapse:collapse;background:var(--paper);font-size:13px}
+.lp-no-col{width:52px}.lp-xy-col{width:28%}.lp-ph-col{width:30%}.lp-tag-col{width:76px}.lp-road-col{width:124px}
+.lp-table th,.lp-table td{border:1px solid var(--rule);padding:4px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.lp-table thead th{background:var(--soft);font-weight:700;white-space:nowrap}
+.lp-table th.lp-no{background:var(--soft);text-align:center;font-variant-numeric:tabular-nums}
+.lp-table tr.is-open td,.lp-table tr.is-open th{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+/* 画面全体の「最後の行の下線を消す」（styles.css）に負けず、§7 の表の罫線を最後の行まで引く */
+.lp .lp-table tbody tr:last-child:not(.is-open)>*{border-bottom:1px solid var(--rule)}
+.lp .lp-open{width:100%;padding:0;border:0;background:transparent;font-weight:700;font-variant-numeric:tabular-nums;text-decoration:underline}
+.lp input:not(.lp-hide){display:block;width:100%;min-width:0;min-height:40px;padding:0 6px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);font:inherit}
+.lp input:focus{outline:2px solid var(--ink);outline-offset:-2px;border-color:var(--ink)}
+.lp input:disabled{color:var(--faint)}
+.lp .is-bad input{border:2px solid var(--red)}
+.lp .is-bad input:focus{outline-offset:1px;border-color:var(--red)}
+.lp-bad-text{display:block;margin-top:2px;color:var(--red);font-size:12px;font-weight:700}
+.lp-xy{color:var(--sub);font-variant-numeric:tabular-nums}
+.lp-photos{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.lp-photo{display:inline-block;width:56px;height:42px;object-fit:cover;border:1px solid var(--rule);background:var(--soft);color:var(--faint);font-size:11px}
+.lp-photo.is-large{width:100%;height:auto;aspect-ratio:4/3;object-fit:contain}
+.lp-tag{display:inline-block;padding:0 4px;border:1px solid var(--ink);font-size:12px;white-space:nowrap}
+.lp-tag.is-alert{border-color:var(--red);color:var(--red)}
+.lp-detail{display:grid;gap:8px;padding:8px 0;border-top:1px solid var(--rule)}
+.lp-link{color:var(--ink);font-weight:700;text-decoration:underline;min-height:32px;line-height:32px}
+.lp-ops{display:inline-flex;gap:4px}
+.lp-ops button{padding:0 8px}
+.lp-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;margin:0}
+.lp-fields dd+dt{margin-top:6px}
+.lp-fields dt{color:var(--sub);font-size:12px;font-weight:700}
+.lp-fields dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.lp-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.lp-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.lp-gallery figure{display:grid;gap:4px;margin:0}
+/* 見えない欄（写真を撮る・選ぶの file の欄と、見出しの読み上げ）。ほかの画面の input の幅の決まりより強く、部品の枠の中に置く */
+.lp{position:relative}
+.lp .lp-hide{position:absolute;left:0;top:0;width:1px;min-width:0;height:1px;min-height:0;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lp-crumb { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #111111; background: #ffffff; margin-bottom: 10px; }
+.lp-crumb button { min-height: 44px; }
+.lp .lp-link-input { width: 100%; min-height: 44px; }
+.lp-ok-text { color: #111111; display: block; margin-top: 4px; }

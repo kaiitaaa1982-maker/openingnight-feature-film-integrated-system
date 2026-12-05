@@ -1,0 +1,12 @@
+{
+  "note": "変換の手順（steps）と、それを通して確かめる架空の行（rows）の組。手順の正しさは行に通して止まらないかで見る",
+  "rows": [
+    {"作品": "架空作品A", "数量": "3"},
+    {"作品": "架空作品B", "数量": "5"}
+  ],
+  "steps": [
+    {"step_id": "rename", "operation": "rename", "parameters": {"mapping": {"作品": "work_title", "数量": "quantity"}}},
+    {"step_id": "type", "operation": "type", "parameters": {"column": "quantity", "type": "integer"}},
+    {"step_id": "filter", "operation": "filter", "parameters": {"column": "quantity", "operator": "gt", "value": 0}}
+  ]
+}

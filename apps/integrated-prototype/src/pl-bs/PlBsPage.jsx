@@ -3,7 +3,7 @@
 // 帳票センターの「収支」の分類からは、作品別PL・会社PL・会社BS を1つずつ開ける（PlBsReport）。条件（年度・期間・基準・BSの基準月・タブ・作品）は URL に残る。
 // 基準（計上・入金。フェーズ1 #16）: PL・BS の画面と作品別PL は既定が計上、会社の帳票（会社PL・会社BS）は入金で開く。PL 系のタブは共通の見出しに基準を、
 // BS 系のタブ（作品別の残高・会社BS）は表の見出しに「BS は基準によらない」を出す。
-// 会社PLの「作品ごとの内訳」から、作品別PL と作品別収支を同じ期間・同じ基準で1クリックで開く
+// 会社PLの「作品ごとの内訳」から、作品別PL と作品別収支を同じ期間・同じ基準で1クリックで開く。会社PLの「受託制作」から、案件の PL・BS を開く（計画の手順11）
 import React, {useEffect, useMemo, useState} from 'react';
 import {useShell} from '../shell/context.mjs';
 import {useConditions, ConditionBar} from '../ui/ConditionBar.jsx';
@@ -19,6 +19,7 @@ import {monthLabel, PL_BS_HEADING} from '../reports/pl-bs-model.mjs';
 import {
   VIEWS, WORK_BALANCE_COLUMNS, COMPANY_BS_COLUMNS, HINT_COLUMNS, REFERENCE_COLUMNS, CHECK_COLUMNS, EXPENSE_CLASS_COLUMNS, COMPANY_WORK_COLUMNS,
   detailColumns, companyPlColumns, plBsSheets, currentBody, workPlColumns, basisHeading, BS_BASIS_HEADING, companyPlWorkRows, headingBasisText, activeViewOf, workOpeners,
+  CONTRACT_PROJECT_COLUMNS, contractProjectRows,
 } from './pl-bs-view.mjs';
 import {ManualAmounts, CompanySettings} from './PlBsManual.jsx';
 import {InvestmentPayments} from './ExpensePayments.jsx';
@@ -156,8 +157,33 @@ export function companyWorkColumns({onOpenWorkPl, onOpenWorkPnl} = {}) {
     )}];
 }
 
-// onOpenWorkPl・onOpenWorkPnl: 作品ごとの内訳の行から、作品別PL・作品別収支を開く（1クリック）
-export function CompanyPlView({body, onOpenWorkPl, onOpenWorkPnl}) {
+// 受託制作の案件の行から、その案件の PL・BS（お金の同じページの view=plbs）を開く列
+function contractColumns(onOpenProjectPlBs) {
+  return [...CONTRACT_PROJECT_COLUMNS, {key: 'open', label: '案件を開く', type: 'text', sortable: false, total: 'none', value: () => '',
+    render: (row) => (row.state === 'no_records' ? null : (
+      <button type="button" className="secondary plbs-open-btn" onClick={() => onOpenProjectPlBs?.(row)} aria-label={`${row.code}の PL・BS を開く`}>PL・BS</button>
+    ))}];
+}
+
+// 受託制作（締めた案件の会社に残る額・締める前の見込み）。会社全体を見てよい人の会社PLにだけ出る（受託制作の案件が無い組織は出さない）
+function ContractProduction({body, onOpenProjectPlBs}) {
+  const cp = body.contractProduction;
+  if (!cp) return null;
+  return (
+    <section className="plbs-detail" aria-label="受託制作">
+      <h3>受託制作</h3>
+      <div className="rp-tiles">
+        <div><span>実績（期間）</span><strong>{yen(cp.actual.period.keepYen)}</strong><small>{cp.inProfit ? `${cp.actual.periodProjectCount}件` : '利益の対象外'}</small></div>
+        <div><span>見込み</span><strong>{yen(cp.prospective.total.keepYen)}</strong><small>{`${cp.prospective.projectCount}件${cp.prospective.uncheckedCount ? `・未確認 ${cp.prospective.uncheckedCount}` : ''}`}</small></div>
+      </div>
+      <DataGrid columns={contractColumns(onOpenProjectPlBs)} rows={contractProjectRows(body)} rowKey="projectId" showTotals={false} persistKey="plbs-company-contract"
+        ariaLabel="受託制作の案件" emptyText="受託制作の案件がありません" exportSpec={{name: '受託制作の案件'}} />
+    </section>
+  );
+}
+
+// onOpenWorkPl・onOpenWorkPnl: 作品ごとの内訳の行から、作品別PL・作品別収支を開く（1クリック）。onOpenProjectPlBs: 受託制作の案件の PL・BS を開く
+export function CompanyPlView({body, onOpenWorkPl, onOpenWorkPnl, onOpenProjectPlBs}) {
   if (!body.companyPl) return <Notice tone="info" message={body.companyNote || '会社PLを見る権限がありません'} />;
   const net = body.companyPl.rows.find((row) => row.key === 'netIncome');
   const operating = body.companyPl.rows.find((row) => row.key === 'operatingProfit');
@@ -188,6 +214,7 @@ export function CompanyPlView({body, onOpenWorkPl, onOpenWorkPnl}) {
         <DataGrid columns={workColumns} rows={workRows} rowKey="workId" persistKey="plbs-company-works" ariaLabel="作品ごとの内訳" emptyText="作品がありません"
           exportSpec={{name: '作品ごとの内訳'}} />
       </section>
+      <ContractProduction body={body} onOpenProjectPlBs={onOpenProjectPlBs} />
       <ChecksLine checks={body.checks} />
     </section>
   );
@@ -259,7 +286,8 @@ export function PlBsReport({data, fiscal: fiscalProp, view: fixedView = null, on
     if (!body) return <p className="rp-muted">{state.loading ? '集計中…' : '期間未選択'}</p>;
     if (id === 'work-pl') return <WorkPlView body={body} />;
     if (id === 'work-balances') return <WorkBalancesView body={body} onChanged={reload} />;
-    if (id === 'company-pl') return <CompanyPlView body={body} onOpenWorkPl={openWorkPl} onOpenWorkPnl={openWorkPnl} />;
+    if (id === 'company-pl') return <CompanyPlView body={body} onOpenWorkPl={openWorkPl} onOpenWorkPnl={openWorkPnl}
+      onOpenProjectPlBs={(row) => navigate?.('お金', {project: String(row.projectId), view: 'plbs'})} />;
     if (id === 'company-bs') return <CompanyBsView body={body} />;
     return null;
   };

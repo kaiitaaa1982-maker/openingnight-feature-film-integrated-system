@@ -13,7 +13,7 @@ const broken = (change) => { const copy = structuredClone(demo); change(copy); r
 const has = (problems, {sheet, row, field, message}) => problems.some((p) => (sheet === undefined || p.sheet === sheet) && (row === undefined || p.row === row)
   && (field === undefined || p.field === field) && p.message.includes(message));
 
-test('見本の JSON は問題0', () => {
+test('FR-CORE-LANG-004 見本の JSON は問題0', () => {
   assert.deepEqual(checkCallSheetJson(demo), []);
   assert.doesNotThrow(() => assertCallSheetJson(demo));
 });

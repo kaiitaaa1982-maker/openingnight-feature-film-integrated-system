@@ -42,9 +42,12 @@
 .wt-block>header{display:flex;justify-content:space-between;gap:6px;align-items:center}
 .wt-cond{display:flex;gap:4px;align-items:center;font-size:11px;color:var(--sub)}
 @media print{.wt-bar button,.wt-box.soft,.wt-row button{display:none}}
-.wt input[type=checkbox]{width:auto;padding:0;margin:0 4px 0 0;vertical-align:middle}
+.wt input[type=checkbox]{width:auto;min-height:0;height:auto;padding:0;margin:0;vertical-align:middle;accent-color:var(--ink);outline-offset:2px}
+/* 共通の styles.css は label を縦の grid にするので、チェックボックスの label は横に並べ直す */
+.wt label:has(>input[type=checkbox]){display:inline-flex;align-items:center;gap:6px;min-height:32px;font-size:13px;font-weight:400;color:var(--ink);cursor:pointer}
 .wt input[type=file]{width:auto;border-style:dashed}
 .wt .wt-row>input,.wt .wt-row>select{width:auto;min-width:0}
 .wt .wt-row>input.wt-grow{flex:1 1 220px}
 .wt .wt-field select,.wt .wt-field input,.wt .wt-field textarea{width:100%}
 .wt-bar>.wt-row{flex-wrap:nowrap}
+.wt-msg{font-size:13px}

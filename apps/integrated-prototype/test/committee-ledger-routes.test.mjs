@@ -115,3 +115,34 @@ test('FR-SETL-COMM-025 報告書の前回まで累計が台帳と合わなけれ
   const view = await call(admin, `/committee/ledger/contracts/${contract}?asOf=2032-03-01`);
   assert.deepEqual(view.body.statement.D, {prior: 2606066, current: 2606066, cumulative: 5212132});
 });
+
+test('FR-SETL-COMM-027 型・日程の版・その回だけの変更・報告の受領と取り消しの本文の外側に知らない欄があれば、何も書かずに 400 を返し、欄の名前を載せる', async (t) => {
+  const db = await openTestDb({t});
+  const {contract} = await fictionalCommittee(db);
+  const {login, call} = await appWithLogin(db);
+  const admin = await login('admin@openingnight.invalid');
+  const base = `/committee/ledger/contracts/${contract}`;
+  const cases = [
+    ['/committee/ledger/templates', {code: 'STD-FICT', name: '架空の型', body: {kind: 'joint'}, reason: '架空', version: 2}, 'version'],
+    [`${base}/formula`, {termVersionId: 1, businesses: [], typo: 1}, 'typo'],
+    [`${base}/schedule-versions`, {effectiveFrom: '2031-01-01', baseKind: 'release', baseDate: '2031-05-01', reason: '架空', phases: [], memo: 'x'}, 'memo'],
+    [`${base}/round-overrides`, {tier: 'to_members', closeOn: '2031-06-30', field: 'pay_on', valueOn: '2031-08-31', reason: '架空', force: true}, 'force'],
+    [`${base}/rounds/received`, {tier: 'to_members', closeOn: '2031-06-30', report: {}, amountYen: 1}, 'amountYen'],
+    [`${base}/rounds/reverse`, {tier: 'to_members', closeOn: '2031-06-30', reason: '架空', all: true}, 'all'],
+  ];
+  // 型・式・日程・その回だけの変更・台帳の行の表（移行 0042〜0044）
+  const tables = ['committee_term_templates', 'committee_term_version_templates', 'committee_term_businesses', 'committee_term_committee_steps', 'committee_term_budget_lines',
+    'committee_schedule_versions', 'committee_round_overrides', 'committee_ledger_entries'];
+  const counts = async () => Promise.all(tables.map(async (table) => Number((await db.get(`SELECT COUNT(*) AS n FROM ${table}`)).n)));
+  const before = await counts();
+  for (const [path, payload, field] of cases) {
+    const result = await call(admin, path, {method: 'POST', payload});
+    assert.equal(result.status, 400, `${path}: ${JSON.stringify(result.body)}`);
+    assert.deepEqual(result.body.details.map((e) => e.field), [field], path);
+    assert.match(result.body.details[0].message, /^知らない欄です（受け付ける欄: /);
+    assert.equal(result.body.error, `受け付けない欄があります: ${field}`);
+  }
+  assert.deepEqual(await counts(), before);
+  // 知っている欄だけなら通る（境界の反対側）
+  assert.equal((await call(admin, '/committee/ledger/templates', {method: 'POST', payload: {code: 'STD-FICT', name: '架空の型', body: {kind: 'joint'}, reason: '架空'}})).status, 201);
+});

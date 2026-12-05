@@ -215,6 +215,144 @@
       "date": "2026-11-20",
       "author": "Claude（代表の依頼）",
       "note": "移行0069（番号は仮）で、香盤の読みの記録と、撮影の結果の行と読みの束の結びの2表を足した"
+    },
+    {
+      "version": "1.36",
+      "date": "2026-11-22",
+      "author": "Claude（代表の依頼）",
+      "note": "移行0070で、予算書の読み取りの定義の版の予行（見本の原本・比べた版・読んだ結果の指紋・件数）の1表を足した"
+    },
+    {
+      "version": "1.37",
+      "date": "2026-11-22",
+      "author": "Claude（代表の依頼）",
+      "note": "移行0071（番号は仮）で、ロケ地の下の駐車場の1表を足した"
+    },
+    {
+      "version": "1.38",
+      "date": "2026-11-23",
+      "author": "Claude（代表の依頼）",
+      "note": "移行 20261125T2054_source_document_revisions で、原本の版の結び（直した版を置く）の1表を足した"
+    },
+    {
+      "version": "1.39",
+      "date": "2026-11-24",
+      "author": "Claude（代表の依頼）",
+      "note": "移行 20261126T1945で、ロケ地の下の地点と、地点に結んだ写真の2表を足した"
+    },
+    {
+      "version": "1.40",
+      "date": "2026-11-24",
+      "author": "Claude（代表の依頼）",
+      "note": "移行 20261126T1946で、ロケハンと、ロケハンで見て回る地点の2表を足した"
+    },
+    {
+      "version": "1.41",
+      "date": "2026-11-24",
+      "author": "Claude（代表の依頼）",
+      "note": "移行 20261126T1947で、ロケ地の配置図・区画・配線・区画の備品・区画の写真と備品の画像の5表を足した"
+    },
+    {
+      "version": "1.42",
+      "date": "2026-11-24",
+      "author": "Claude（代表の依頼）",
+      "note": "移行 20261126T1948で、役の格の版・役の格・部屋割り・部屋割りの行の4表を足した"
+    },
+    {
+      "version": "1.43",
+      "date": "2026-11-24",
+      "author": "Claude（代表の依頼）",
+      "note": "移行 20261126T1949で、道路使用の依頼の1表を足した"
+    },
+    {
+      "version": "1.44",
+      "date": "2026-11-26",
+      "author": "Claude（代表の依頼）",
+      "note": "移行 20261126T2350_compensation_lines で、報酬の行の1表を足した"
+    },
+    {
+      "version": "1.45",
+      "date": "2026-11-27",
+      "author": "Claude（代表の依頼）",
+      "note": "移行20261127T0001で、企画の骨子の節の版と骨子の行の2表を足した"
+    },
+    {
+      "version": "1.46",
+      "date": "2026-11-27",
+      "author": "Claude（代表の依頼）",
+      "note": "移行 20261127T0405で、企画の試算の写しの4表を足した"
+    },
+    {
+      "version": "1.47",
+      "date": "2026-11-27",
+      "author": "Claude（代表の依頼）",
+      "note": "移行 20261127T0901_source_gdrive_documents で、Google の文書の目印の1表を足した"
+    },
+    {
+      "version": "1.48",
+      "date": "2026-11-27",
+      "author": "Claude（代表の依頼）",
+      "note": "移行 20261127T0930 で、撮影の切り替えの決まりの版・役ごとの準備の分の版・撮影日×シーンの切り替えの印の3表を足した"
+    },
+    {
+      "version": "1.49",
+      "date": "2026-11-27",
+      "author": "Claude（代表の依頼）",
+      "note": "移行 20261127T1230 で、取引先別リスト（partner_lists）にサービスの流通ID・並び順の2列を足した"
+    },
+    {
+      "version": "1.50",
+      "date": "2026-11-27",
+      "author": "Claude（代表の依頼）",
+      "note": "移行 20261127T2249 で、流通マスタ（distribution_types・distribution_master）に流通ID R007（レンタル・納品）の行を足した（表・列は変えない）"
+    },
+    {
+      "version": "1.51",
+      "date": "2026-11-28",
+      "author": "Claude（代表の依頼）",
+      "note": "移行 20261128T0622 で、報酬の行の AI への委任（compensation_delegations）を足した"
+    },
+    {
+      "version": "1.52",
+      "date": "2026-11-29",
+      "author": "Claude（代表の依頼）",
+      "note": "移行 20261129T0802 で、受託費率が未入力・0〜100% の受託制作の契約の版（contract_production_versions_v2・contract_production_milestones_v2）を、移行 20261129T0803 で、取り分の条件の版（remainder_terms_versions・_parties・_fees・_destinations）と取引先の法人か個人か（partner_legal_forms）を足した"
+    },
+    {
+      "version": "1.53",
+      "date": "2026-11-30",
+      "author": "Cursor（代表の依頼）",
+      "note": "移行 20261130T0538_work_roles で、作品ごとの役目（作品×人×役目の付与と終了の追記）の1表を足した"
+    },
+    {
+      "version": "1.54",
+      "date": "2026-12-02",
+      "author": "Cursor（代表の依頼）",
+      "note": "移行 20261202T0600_cast_members で、キャスト一覧（キャスト・マネージャー・CM の競合案件・役との結び付き）の4表を足した（#297 の 20261130T1125 を、main の最後の移行の次へ移した）"
+    },
+    {
+      "version": "1.55",
+      "date": "2026-12-03",
+      "author": "Cursor（代表の依頼）",
+      "note": "移行 20261203T0036_cast_ng_days で、キャストの NG 日（受け取り・NG 日の追加と取り下げ）の2表を足した（#298 の 0071 を、main の最後の移行の次へ移した）"
+    },
+    {
+      "version": "1.56",
+      "date": "2026-12-03",
+      "author": "Cursor（代表の依頼）",
+      "note": "移行 20261203T0037_script_agreements で、台本の確認版への合意（確認版ごと・役目ごとの合意の追記）の1表を足した（#300 の 0072 を、キャストの NG 日の次へ移した。同じ分が重なったので1分ずらした）"
+    },
+    {
+      "version": "1.57",
+      "date": "2026-12-03",
+      "author": "Codex",
+      "note": "案件別の現場制作費台帳の保存版を追加した。"
+    },
+    {
+      "version": "1.58",
+      "date": "2026-12-04",
+      "author": "Claude",
+      "note": "移行 20261204T0608_remainder_payouts で、渡すの結び（締めの記録の個人の行と取り分を払う経費の行の1対1）の1表を足した（会社ルートの plans/2026-11-28-production-money-line.md の手順12）"
     }
   ],
   "common": {
@@ -2395,6 +2533,8 @@
         "list_kind": "リストの種類（partner_list_kinds）",
         "name": "リスト名。同じ取引先・種類の中で重ならない",
         "service_name": "サービス名（1社に複数のサービスがあるとき）",
+        "distribution_code": "サービスの流通ID（distribution_master）。列を足す前のリストは空で、名前の頭の「流通ID｜」から読む",
+        "sort_order": "取引先とサービスの一覧の並び順（1から）。空は並び順なし",
         "contract_reference": "基本契約の参照",
         "reason": "作った理由"
       }
@@ -2590,6 +2730,21 @@
         "actual_start": "実績の開始日時",
         "actual_end": "実績の終了日時（開始より後）",
         "note": "備考"
+      }
+    },
+    "production_location_parkings": {
+      "domain": "production",
+      "name": "ロケ地の駐車場",
+      "description": "ロケ地1か所の駐車場を1件ずつ持つ。番号が並び順。料金・拠点からの距離・車の高さの注意はメモに書く。QR コードは地図のリンクから画面で描き、画像は持たない。制作の画面の保存で作品の分を消して入れ直し、駐車場を送らないロケ地は今の行を残す。ロケ地を消すと一緒に消える。",
+      "domain_reason": "制作の画面でロケ地の駐車場を入れる手順が作る行のため（会社ルートの plans/2026-11-22-location-parking.md）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "location_key": "ロケ地（production_locations）",
+        "parking_no": "番号（1から。並び順）",
+        "name": "地点名",
+        "address": "住所",
+        "map_url": "地図のリンク（https:// で始まるものだけ）",
+        "note": "メモ（料金・距離・車の高さの注意など）"
       }
     },
     "production_location_plans": {
@@ -3217,6 +3372,41 @@
       "columns": {
         "term_version_id": "条件版（royalty_term_versions）。経費を引く基礎の版だけ",
         "category": "差し引く経費の費目名"
+      }
+    },
+    "royalty_term_drafts": {
+      "domain": "settlement",
+      "name": "ロイヤリティ条件版の下書き",
+      "description": "1行は、契約書から AI が書いた条件書（royalty-deal/1）の独立した2回の読みと、その突き合わせ。一致した欄だけを下書きの値にし、割れた欄と人が見るもの（読めない欄・書けない条件）を残す。人が承認すると条件版になる。足すだけで直さない。",
+      "domain_reason": "ロイヤリティの条件版を足す前の、人の承認待ちの下書きだから。",
+      "columns": {
+        "agreement_id": "ロイヤリティ契約（royalty_agreements）",
+        "format": "条件書の言語（royalty-deal/1）",
+        "first_model": "1回目を読んだモデルの名前",
+        "second_model": "2回目を読んだモデルの名前。1回目と別（同じならトリガーが断る）",
+        "first_deal_json": "1回目の条件書（原文の JSON）",
+        "second_deal_json": "2回目の条件書（原文の JSON）",
+        "agreed_json": "2回の読みが一致した欄の値（条件版の入力の形。率は bp、額は円）の JSON",
+        "split_json": "割れた欄（違う値・片方だけにある・片方が読めない）の場所と2つの読みの JSON。値は下書きに入れない",
+        "needs_person_json": "人が見るもの（2回の読みの unread と unsupported の和）の JSON",
+        "source_document_id": "読んだ契約書の原本（source_documents）。無ければ空",
+        "created_via": "足した経路（person 人のログイン・service_token サービストークン・unmarked 印の無い要求）"
+      }
+    },
+    "royalty_term_draft_decisions": {
+      "domain": "settlement",
+      "name": "ロイヤリティ条件版の下書きの判定",
+      "description": "1行は、条件版の下書き1つへの人の判定（承認か差し戻し）。1つの下書きに1行だけ。承認なら足した条件版を持つ。足すだけで直さない。",
+      "domain_reason": "条件版の下書きを版にするかを人が決めた記録だから。",
+      "columns": {
+        "draft_id": "判定した下書き（royalty_term_drafts）",
+        "decision": "判定（approved 承認・returned 差し戻し）",
+        "reason": "理由。差し戻しと2版目からの承認は必ず",
+        "filled_json": "承認で人が埋めた欄（割れた欄・読めなかった欄）の、条件書と同じ表記の値の JSON。差し戻しは空",
+        "unsupported_handled": "書けない条件（unsupported）を版の外で扱うと人が明示したか（1＝明示した）",
+        "term_version_id": "承認で足した条件版（royalty_term_versions）。差し戻しは空",
+        "decided_by": "判定した人（memberships の利用者）",
+        "decided_at": "判定した日時"
       }
     },
     "royalty_term_versions": {
@@ -4450,7 +4640,7 @@
     "contract_production_versions": {
       "domain": "planning",
       "name": "受託制作の契約（版）",
-      "description": "型「受託制作」の案件の契約の版（追記だけ。変更・削除は DB が断る）。案件ごとの連番の最新の version_no が有効。総製作費（税別）・受託費率（1000〜1500 bp、既定 1000）と、受託費＝総製作費×受託費率を truncate した整数円を持ち、受託費が式どおりかを表の CHECK で確かめる。受託費は自社の売上で、制作予備費とは別の値。売上の4区分は持たず、案件の型・稼ぎ方・この版から導く（U-9 の答え）。版の番号が最新の次でない書き込み（古い画面）と、型が受託制作でない案件への版は断る",
+      "description": "型「受託制作」の案件の契約の版（追記だけ。変更・削除は DB が断る）。案件ごとの連番の最新の version_no が有効。総製作費（税別）・受託費率（1000〜1500 bp、既定 1000）と、受託費＝総製作費×受託費率を truncate した整数円を持ち、受託費が式どおりかを表の CHECK で確かめる。受託費は自社の売上で、制作予備費とは別の値。売上の4区分は持たず、案件の型・稼ぎ方・この版から導く（U-9 の答え）。版の番号が最新の次でない書き込み（古い画面）と、型が受託制作でない案件への版は断る。2026-11-29 からの版は contract_production_versions_v2 に足し、この表は前からある版を読むためだけに残す（行は書き換えない。_v2 に版のある案件には、この表へ版を足せない）",
       "domain_reason": "受託費率は案件の編集の1項目として持つ（行動指標の計画 M-4 A）ので、案件と同じ企画に置いた（フェーズ1 #10b）。",
       "columns": {
         "project_id": "案件（projects。型は受託制作だけ）",
@@ -6225,6 +6415,106 @@
         "linked_by": "結び付けた利用者（users）"
       }
     },
+    "cast_members": {
+      "domain": "production",
+      "name": "キャスト",
+      "description": "役を演じる人。組織の中で1人1件で、作品をまたいで使う。版の番号つきで上書きし、直した項目の名前だけを監査の記録に残す。",
+      "domain_reason": "キャスト一覧（要件 cast-list.md の FR-PROD-CAST-001〜009・029・039〜043。会社ルートの plans/2026-11-11-cast-list.md の PR-B）。役と同じ制作の領域に置く（置き場 src/production/cast/）。",
+      "columns": {
+        "name": "名前",
+        "name_kana": "読み",
+        "phone": "電話",
+        "email": "メール",
+        "agency_partner_id": "事務所（partners）",
+        "favorite_food": "好きな食べ物",
+        "smokes": "タバコを吸うか（1 はい・0 いいえ・空は未確認）",
+        "can_smoke_on_screen": "劇中で吸えるか（1 はい・0 いいえ・空は未確認）",
+        "notes": "備考（銘柄など）",
+        "version": "版の番号",
+        "created_by": "作った利用者（users）",
+        "updated_by": "最後に直した利用者（users）",
+        "updated_at": "最後に直した日時"
+      }
+    },
+    "cast_managers": {
+      "domain": "production",
+      "name": "キャストのマネージャー",
+      "description": "キャストのマネージャー（何人でも。連絡先つき）。キャストを直すたびに入れ直す。",
+      "domain_reason": "キャスト一覧（要件 cast-list.md の FR-PROD-CAST-001〜009・029・039〜043。会社ルートの plans/2026-11-11-cast-list.md の PR-B）。役と同じ制作の領域に置く（置き場 src/production/cast/）。",
+      "columns": {
+        "cast_id": "キャスト（cast_members）",
+        "sort_no": "並び順",
+        "name": "名前",
+        "phone": "電話",
+        "email": "メール"
+      }
+    },
+    "cast_cm_conflicts": {
+      "domain": "production",
+      "name": "キャストの CM の競合案件",
+      "description": "キャストの CM の競合案件（何件でも。業種・社名・期間は必須、商品名は備考）。キャストを直すたびに入れ直す。",
+      "domain_reason": "キャスト一覧（要件 cast-list.md の FR-PROD-CAST-001〜009・029・039〜043。会社ルートの plans/2026-11-11-cast-list.md の PR-B）。役と同じ制作の領域に置く（置き場 src/production/cast/）。",
+      "columns": {
+        "cast_id": "キャスト（cast_members）",
+        "sort_no": "並び順",
+        "industry": "業種",
+        "company": "社名",
+        "starts_on": "開始日",
+        "ends_on": "終了日",
+        "note": "備考（商品名など）"
+      }
+    },
+    "cast_role_links": {
+      "domain": "production",
+      "name": "役とキャストの結び付き",
+      "description": "作品の役（production_characters.key）とキャストの結び付き。1つの役にいま1人。外すときは元の行を指す外しの行を足す。追記だけ。役の行への外部キーは持たない（制作画面の保存が役の行を入れ直すため）。",
+      "domain_reason": "キャスト一覧（要件 cast-list.md の FR-PROD-CAST-001〜009・029・039〜043。会社ルートの plans/2026-11-11-cast-list.md の PR-B）。役と同じ制作の領域に置く（置き場 src/production/cast/）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "character_key": "役の ID（production_characters.key）",
+        "cast_id": "キャスト（cast_members）",
+        "kind": "行の種類（link 結び付き・unlink 外し）",
+        "ends_link_id": "外しの行が指す結び付きの行（cast_role_links）",
+        "linked_by": "結んだ・外した利用者（users）",
+        "linked_at": "結んだ・外した日時"
+      }
+    },
+    "cast_ng_receipts": {
+      "domain": "production",
+      "name": "キャストの NG 日の受け取り",
+      "description": "事務所などから NG 日を受け取った1回。受け取った期間・受け取った日・経路を持つ。NG 日が1日も無い受け取り（期間の全部に出られる）も残す。追記だけで、変更・削除はできない。",
+      "domain_reason": "キャストの NG 日（要件 cast-list.md の FR-PROD-CAST-010・011・014・030・036。会社ルートの plans/2026-11-11-cast-list.md の PR-C）。キャストと同じ制作の領域に置く（置き場 src/production/cast/）。",
+      "columns": {
+        "cast_id": "キャスト（cast_members）",
+        "period_from": "受け取った期間の始まり",
+        "period_to": "受け取った期間の終わり",
+        "received_on": "受け取った日",
+        "channel": "受け取った経路（agency 事務所・self 本人・phone 電話・email メール・other その他）",
+        "note": "備考",
+        "entered_by": "入れた利用者（users）",
+        "entered_at": "入れた日時"
+      }
+    },
+    "cast_ng_days": {
+      "domain": "production",
+      "name": "キャストの NG 日",
+      "description": "NG 日を1日1行で持つ。時間帯（終日・午前・午後・夕方以降・時刻の範囲）と確からしさ（確定・調整できるかもしれない）つき。取り下げるときは元の行を指す取り下げの行を足す。いまの NG 日は取り下げの無い行から導く。追記だけで、変更・削除はできない。",
+      "domain_reason": "キャストの NG 日（要件 cast-list.md の FR-PROD-CAST-010・011・014・030・036。会社ルートの plans/2026-11-11-cast-list.md の PR-C）。キャストと同じ制作の領域に置く（置き場 src/production/cast/）。",
+      "columns": {
+        "cast_id": "キャスト（cast_members）",
+        "kind": "行の種類（add 追加・withdraw 取り下げ）",
+        "receipt_id": "受け取り（cast_ng_receipts。追加の行だけ）",
+        "withdraws_id": "取り下げの行が指す追加の行（cast_ng_days）",
+        "ng_date": "NG の日",
+        "time_band": "時間帯（all_day 終日・morning 午前・afternoon 午後・evening 夕方以降・range 時刻の範囲。追加の行だけ）",
+        "time_from": "時刻の範囲の始まり（HH:MM。時間帯が時刻の範囲のときだけ）",
+        "time_to": "時刻の範囲の終わり（HH:MM。時間帯が時刻の範囲のときだけ）",
+        "certainty": "確からしさ（firm 確定・tentative 調整できるかもしれない。追加の行だけ）",
+        "reason": "取り下げの理由",
+        "entered_by": "入れた利用者（users）",
+        "entered_at": "入れた日時"
+      }
+    },
     "notebook_spaces": {
       "domain": "production",
       "name": "連絡帳のスペース",
@@ -6264,6 +6554,18 @@
         "post_id": "連絡",
         "user_id": "人",
         "kind": "種類（既読・了解）"
+      }
+    },
+    "source_document_revisions": {
+      "domain": "core",
+      "name": "原本の版の結び",
+      "description": "「直した版を置く」で足した新しい版の原本と、それが置き換えた前の版の原本の結び（追加のみ）。1通の原本から新しい版は1つだけで、新しい版の前の版も1つだけ（鎖が分かれない）。新しい版は前の版より後の行。external の原本どうしだけを結び、変更・削除はDBが断る。業務の結び付きは付け替えず古い版を指したまま",
+      "domain_reason": "全業務で共有する原本の版を保持するため（FR-CORE-DATA-071）",
+      "columns": {
+        "previous_id": "置き換えられた前の版の原本（同じ組織の source_documents。1通に1つだけ）",
+        "document_id": "新しい版の原本（同じ組織の source_documents。前の版より後の行）",
+        "created_by": "版を置いた利用者（同じ組織の所属者）",
+        "created_at": "版を置いた日時（UTC）"
       }
     },
     "source_document_moves": {
@@ -6458,6 +6760,21 @@
         "read_version_id": "読んだ定義の版（budget_read_versions）"
       }
     },
+    "budget_read_previews": {
+      "domain": "planning",
+      "name": "予算書の読み取りの定義の予行",
+      "description": "定義の版で見本の予算書を読んだ予行の記録。版ごとの連番で追記だけ。見本は共通の原本の表を指し、件数と判定だけを持つ（金額と行の文字は持たない）。承認は最後の予行を見た人だけができる",
+      "domain_reason": "予算書の読み取りの定義は予算書作成（企画の領域）の一部なので企画の領域に置く（置き場 src/planning/budget/。要件 docs/requirements/planning/budget-book.md の FR-PLAN-BUDGET-035〜041）。",
+      "columns": {
+        "read_version_id": "予行した定義の版（budget_read_versions）",
+        "run_no": "版の中の予行の回（1から連番）",
+        "source_document_id": "見本の原本（source_documents）",
+        "baseline_read_version_id": "比べた同じ定義の使用中の版（無ければ NULL）",
+        "result_hash": "読んだ結果（明細・原本の合計・検査）の SHA-256（16進64字）",
+        "summary_json": "件数と判定（明細の数・読めない件数・区分が変わる件数・総合計の照合の合否。JSON）",
+        "created_by": "予行した利用者"
+      }
+    },
     "production_actual_lines": {
       "domain": "expenses",
       "name": "制作の実費の行",
@@ -6534,6 +6851,885 @@
         "scene_id": "シーン（scenes。結果の行と同じ）",
         "result_id": "撮影の結果の行（shooting_scene_results）",
         "read_key": "読みの束の鍵（shooting_scene_reads。1つの束は1つのシーンに1行まで）"
+      }
+    },
+    "production_location_points": {
+      "domain": "production",
+      "name": "ロケ地の地点",
+      "description": "ロケ地1か所の地点（Google マップのポイント）を1件ずつ持つ。識別子は保存をまたいで変わらず、番号が並び順。座標は緯度・経度を100万倍した整数で、両方あるか両方無い。読めない座標は空のまま。制作の画面の保存で作品の分を消して入れ直し、地点を送らないロケ地は今の行を残す。ロケ地を消すと一緒に消える。",
+      "domain_reason": "制作の画面でロケハンの地点を入れる手順が作る行のため（会社ルートの plans/2026-11-23-location-scout.md）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "location_key": "ロケ地（production_locations）",
+        "point_key": "地点の識別子（保存をまたいで変わらない）",
+        "point_no": "番号（1から。並び順）",
+        "name": "地点名",
+        "lat_e6": "緯度の100万倍（-90000000〜90000000）",
+        "lng_e6": "経度の100万倍（-180000000〜180000000）",
+        "map_url": "地図のリンク（https:// で始まるものだけ）",
+        "note": "メモ"
+      }
+    },
+    "production_location_point_photos": {
+      "domain": "production",
+      "name": "地点の写真",
+      "description": "地点に結んだロケハンの写真。中身は共通の原本の表に置き、ここは原本の ID と並び順だけを持つ。地点を消すと結び付きも消える（原本は残る）。制作の保存は地点を入れ直すので、残る地点の結び付きは同じ保存の中で入れ直す。",
+      "domain_reason": "制作の画面で地点に写真を上げる手順が作る行のため（会社ルートの plans/2026-11-23-location-scout.md）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "location_key": "ロケ地（production_locations）",
+        "point_key": "地点（production_location_points）",
+        "photo_no": "番号（1から。並び順）",
+        "document_id": "写真の原本（source_documents）",
+        "created_by": "結んだ人",
+        "created_at": "結んだ時刻"
+      }
+    },
+    "production_location_scouts": {
+      "domain": "production",
+      "name": "ロケハン",
+      "description": "作品ごとのロケハン1回（日付・出発の時刻と場所・出発から1か所目までの移動の分・同行・メモ）。保存はロケハンごとの版で止める。到着の時刻は持たず、画面と印刷が出発・滞在・移動から導く。わからない値は空のまま。",
+      "domain_reason": "制作の画面でロケハン香盤を作る手順が作る行のため（会社ルートの plans/2026-11-23-location-scout.md の手順4）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "scout_key": "ロケハンの識別子",
+        "version": "版（保存のたびに1つ進む）",
+        "scout_date": "日付（YYYY-MM-DD）",
+        "depart_time": "出発の時刻（HH:MM）",
+        "depart_place": "出発の場所",
+        "first_travel_minutes": "出発から1か所目までの移動の分（0〜720）",
+        "members": "同行",
+        "note": "メモ",
+        "updated_by": "直した人",
+        "updated_at": "直した時刻"
+      }
+    },
+    "production_location_scout_stops": {
+      "domain": "production",
+      "name": "ロケハンの地点",
+      "description": "ロケハンで見て回る地点の順。地点は制作のロケ地マップの地点を指し、ロケハンが使っている地点は消せない（制作の保存は同じ保存の中でこの行を消して入れ直す）。滞在と次の地点までの移動の分（空は未定）と、移動の出所（地図・手）を持つ。ロケハンを消すと一緒に消える。",
+      "domain_reason": "制作の画面でロケハン香盤を作る手順が作る行のため（会社ルートの plans/2026-11-23-location-scout.md の手順4）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "scout_key": "ロケハン（production_location_scouts）",
+        "stop_no": "順（1から）",
+        "location_key": "ロケ地（production_locations）",
+        "point_key": "地点（production_location_points）",
+        "stay_minutes": "滞在の分（0〜720）",
+        "travel_minutes": "次の地点までの移動の分（0〜720。空は未定）",
+        "travel_source": "移動の出所（map＝地図の API・manual＝人が入れた）",
+        "note": "メモ"
+      }
+    },
+    "production_location_layouts": {
+      "domain": "production",
+      "name": "ロケ地の配置図",
+      "description": "ロケ地1か所の配置図の頭。版と喫煙スペースの有無（有・無・未確認。既定は未確認で推し量らない）を持つ。保存は配置図ごとの版で止める。制作の保存がロケ地を消して入れ直すのでロケ地へ外部キーを張らず、配置図の保存がロケ地の有無を同じ保存の中で確かめ、ロケ地を外す制作の保存が配置図も消す。",
+      "domain_reason": "制作の画面でロケ地の配置図を描く手順が作る行のため（会社ルートの plans/2026-11-23-location-scout.md の手順5a）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "location_key": "ロケ地（production_locations の key）",
+        "version": "版（保存・写真の変更のたびに1つ進む）",
+        "smoking": "喫煙スペース（yes＝有・no＝無・unverified＝未確認）",
+        "created_by": "作った人",
+        "created_at": "作った時刻",
+        "updated_by": "直した人",
+        "updated_at": "直した時刻"
+      }
+    },
+    "production_location_zones": {
+      "domain": "production",
+      "name": "配置図の区画",
+      "description": "配置図の上の区画（演出ベース・録音ベース・撮影部と照明部の機材置き場・機材部屋・制作ベース・控室・メイクルーム・喫煙所・その他）。位置と大きさは見取り図の座標（0〜10000 の1万分率）。定員は控室とメイクルームだけ。配置図を消すと一緒に消える。",
+      "domain_reason": "制作の画面でロケ地の配置図を描く手順が作る行のため（会社ルートの plans/2026-11-23-location-scout.md の手順5a）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "location_key": "配置図（production_location_layouts）",
+        "zone_key": "区画の識別子（保存をまたいで変わらない）",
+        "zone_no": "番号（並び順。1から）",
+        "kind": "種類（director_base・sound_base・camera_gear・lighting_gear・gear_room・production_base・green_room・makeup_room・smoking・other）",
+        "name": "名前",
+        "x_e4": "左の位置（0〜9999）",
+        "y_e4": "上の位置（0〜9999）",
+        "w_e4": "幅（1〜10000）",
+        "h_e4": "高さ（1〜10000）",
+        "capacity": "定員（人。1〜20。控室とメイクルームだけ）",
+        "note": "メモ"
+      }
+    },
+    "production_location_wires": {
+      "domain": "production",
+      "name": "配置図の配線",
+      "description": "配置図の上の配線の線（電源・映像・音声）。点の並びを JSON で持つ。長さ・本数は持たない。配置図を消すと一緒に消える。",
+      "domain_reason": "制作の画面でロケ地の配置図を描く手順が作る行のため（会社ルートの plans/2026-11-23-location-scout.md の手順5a）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "location_key": "配置図（production_location_layouts）",
+        "wire_no": "番号（1から）",
+        "kind": "種類（power＝電源・video＝映像・audio＝音声）",
+        "points_json": "点の並び（[[x,y],…]。2〜100点。0〜10000）"
+      }
+    },
+    "production_location_equipment": {
+      "domain": "production",
+      "name": "区画の備品",
+      "description": "区画に結ぶ備品の行（名前・数・メモ）。小道具・美術の表とは別。区画を消すと一緒に消える。",
+      "domain_reason": "制作の画面でロケ地の配置図を描く手順が作る行のため（会社ルートの plans/2026-11-23-location-scout.md の手順5a）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "location_key": "ロケ地（production_location_layouts）",
+        "zone_key": "区画（production_location_zones）",
+        "equipment_key": "備品の識別子（ロケ地の中で一意。保存をまたいで変わらない）",
+        "equipment_no": "区画の中の番号（1から）",
+        "name": "名前",
+        "quantity": "数（1〜9999）",
+        "note": "メモ"
+      }
+    },
+    "production_location_layout_photos": {
+      "domain": "production",
+      "name": "区画の写真・備品の画像",
+      "description": "区画に結んだ写真と、備品の画像（備品1つに1枚）。中身は共通の原本の表に置き、ここは原本の ID だけを持つ。区画か備品のどちらか1つを指し、消すと結び付きも消える（原本は残る）。",
+      "domain_reason": "制作の画面でロケ地の配置図を描く手順が作る行のため（会社ルートの plans/2026-11-23-location-scout.md の手順5a）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "location_key": "ロケ地（production_location_layouts）",
+        "photo_no": "番号（ロケ地の中で1から）",
+        "zone_key": "区画（production_location_zones。備品の画像なら空）",
+        "equipment_key": "備品（production_location_equipment。区画の写真なら空）",
+        "document_id": "原本（source_documents）",
+        "created_by": "結んだ人",
+        "created_at": "結んだ時刻"
+      }
+    },
+    "production_character_tier_heads": {
+      "domain": "production",
+      "name": "役の格の版",
+      "description": "作品の役の格の版（1作品1行）。格の保存を版で止める。",
+      "domain_reason": "制作の画面でロケ地の部屋割りを決める手順が作る行のため（会社ルートの plans/2026-11-23-location-scout.md の手順5b）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "version": "版（1から。保存のたびに1つ進む）",
+        "updated_by": "最後に直した利用者",
+        "updated_at": "最後に直した時刻"
+      }
+    },
+    "production_character_tiers": {
+      "domain": "production",
+      "name": "役の格",
+      "description": "役ごとの格（主演・準主演・脇役・その他）。部屋割りの基準 R3。行の無い役は格が未設定（推し量って埋めない）。役へは外部キーを張らず、消えた役の格は読むときに使わない。",
+      "domain_reason": "制作の画面でロケ地の部屋割りを決める手順が作る行のため（会社ルートの plans/2026-11-23-location-scout.md の手順5b）。",
+      "columns": {
+        "work_id": "作品（production_character_tier_heads）",
+        "character_key": "役（production_characters の key）",
+        "tier": "格（lead＝主演・second_lead＝準主演・supporting＝脇役・other＝その他）",
+        "updated_by": "付けた利用者",
+        "updated_at": "付けた時刻"
+      }
+    },
+    "production_room_assignments": {
+      "domain": "production",
+      "name": "部屋割り",
+      "description": "撮影日×ロケ地の部屋割りの頭。版と確定（誰がいつ・確定した時点の入力の指紋）。確定は要確認が0のときだけ。配置図を消すと一緒に消える。",
+      "domain_reason": "制作の画面でロケ地の部屋割りを決める手順が作る行のため（会社ルートの plans/2026-11-23-location-scout.md の手順5b）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "day_id": "撮影日（shooting_days）",
+        "location_key": "ロケ地の配置図（production_location_layouts）",
+        "version": "版（1から）",
+        "confirmed_by": "確定した利用者（確定していなければ空）",
+        "confirmed_at": "確定した時刻（確定していなければ空）",
+        "confirmed_inputs": "確定した時点の割り振りの入力（出る人・格・入り・控室と定員）の指紋（16桁の16進。確定していなければ空）",
+        "updated_by": "最後に直した利用者",
+        "updated_at": "最後に直した時刻"
+      }
+    },
+    "production_room_assignment_rows": {
+      "domain": "production",
+      "name": "部屋割りの行",
+      "description": "部屋割りの1人ずつの行。部屋（控室の区画）・当てた基準の番号・出どころ（システムの案か人の直しか）・直した理由。区画と役へは外部キーを張らず、消えた区画・出なくなった役は読むときに要確認にする。",
+      "domain_reason": "制作の画面でロケ地の部屋割りを決める手順が作る行のため（会社ルートの plans/2026-11-23-location-scout.md の手順5b）。",
+      "columns": {
+        "work_id": "作品",
+        "day_id": "撮影日",
+        "location_key": "ロケ地（production_room_assignments）",
+        "character_key": "役（production_characters の key）",
+        "row_no": "並び（1から）",
+        "zone_key": "部屋（production_location_zones の控室。空は部屋が決まっていない）",
+        "rules": "当てた基準の番号（R1〜R10。「R2・R5」の形）",
+        "source": "出どころ（auto＝保存のときにサーバーが作り直した案と同じ行・manual＝人が直した）",
+        "reason": "直した理由（1行200字まで。人が直した行だけ）"
+      }
+    },
+    "production_road_use_requests": {
+      "domain": "production",
+      "name": "道路使用の依頼",
+      "description": "制作部がロケ地の地点の上に引いた線（またはスクショの上の手書き）で「この道のこの範囲を使いたい」と申請する人へ出す依頼。Claude Code が作った道路使用許可の申請の下書き（permit_applications の準備の版）を指す。寸法は人が現地で測った値だけを持つ。状態と形（線・日付・寸法）は版を進めて上書きする（docs/rules/database.md の「状態は行を足す」の例外。ロケハン・配置図と同じ作業中の制作のデータで、正本の記録は申請の版〈permit_application_versions。追記だけ〉が持つため）。代わりに、出す・直す・下書き・取り下げのたびに前後の状態と形を audit_log に残す。",
+      "domain_reason": "制作の画面のロケ地の地点から出す依頼のため（会社ルートの plans/2026-11-23-location-scout.md の手順6）。申請そのものはプリプロの許可申請の表に置く。",
+      "columns": {
+        "work_id": "作品（works）",
+        "request_key": "依頼の識別子（UUID）",
+        "location_key": "ロケ地の識別子（production_locations.key。外部キーは張らない）",
+        "point_key": "地点の識別子（production_location_points.point_key。外部キーは張らない）",
+        "version": "版（1から。保存のたびに1つ進む。If-Match で止める）",
+        "state": "状態（requested 依頼中・drafted 下書き済み・withdrawn 取り下げ）",
+        "lines_json": "地図の上に引いた線（[[[緯度×100万,経度×100万],…],…] の JSON）",
+        "sketch_document_id": "線を手で引いたスクショの原本（source_documents）",
+        "sketch_strokes_json": "スクショの上の手書きの線（見取り図と同じ形の JSON）",
+        "starts_on": "使う日の始め",
+        "ends_on": "使う日の終わり",
+        "start_time": "使う時刻の始め（HH:MM）",
+        "end_time": "使う時刻の終わり（HH:MM）",
+        "sidewalk_width_cm": "歩道の幅（cm。現地で測った値。測る前は NULL）",
+        "use_width_cm": "撮影で使う幅（cm。現地で測った値）",
+        "length_cm": "撮影で使う長さ（cm。現地で測った値。地図の線の長さは入れない）",
+        "note": "メモ",
+        "application_id": "下書きの許可申請（permit_applications）",
+        "requested_by": "依頼を出した利用者",
+        "updated_by": "最後に直した利用者",
+        "updated_at": "最後に直した時刻"
+      }
+    },
+    "compensation_lines": {
+      "domain": "accounting",
+      "name": "報酬の行",
+      "description": "給与明細から読んだ本人の報酬を、計上月（働いた月）×種類で1行ずつ持つ。額は会社が払う総支給の側で、本人の控除は引かない。会社が負担する社会保険は持たない。読めるのは本人だけで、会社の PL へは月×科目の合計だけを渡す。変更・削除はできず、取消の行を足して入れ直す。",
+      "domain_reason": "会社の PL の人件費と、本人の倍率（年の粗利÷年の報酬）の人件費の元になるため（会社ルートの plans/2026-10-08-phase1-five-second-yojitsu.md の香盤表 #17）。",
+      "columns": {
+        "owner_user_id": "本人（memberships の利用者）。この人だけが行を読む",
+        "month": "計上月（働いた月。YYYY-MM）",
+        "kind": "種類（salary 月の給与／overtime 時間外・深夜／commute 通勤費／rent_allowance 家賃補助／other_allowance ほかの手当）",
+        "amount_yen": "額（円。取消の行は負）",
+        "paid_on": "支給日",
+        "basis": "根拠（明細の名前・計算の仕方）",
+        "status": "状態（unverified 未確認／reviewed 確認済み）",
+        "reverses_id": "取り消す元の行（取消の行だけ）"
+      }
+    },
+    "compensation_delegations": {
+      "domain": "accounting",
+      "name": "報酬の行の AI への委任",
+      "description": "本人が、自分の報酬の行を AI（組織のサービストークンのメンバー）に未確認で入れさせ・読ませるかの記録。いまの状態は本人の最新の行で決まり、行が無ければ委任していない。足せるのは本人だけで、変更・削除はできず、取り下げは行を足す。額は持たない。",
+      "domain_reason": "給与明細を会話で渡せば AI が本人の行として入れ、本人は画面で確かめるだけにするため（会社ルートの plans/2026-11-28-ai-compensation-entry.md）。",
+      "columns": {
+        "owner_user_id": "委任した本人（memberships の利用者）",
+        "allowed": "1 委任する／0 取り下げる",
+        "created_by": "記録を足した利用者（本人と同じ）"
+      }
+    },
+    "planning_outline_versions": {
+      "domain": "planning",
+      "name": "企画の骨子（節の版）",
+      "description": "企画の骨子の6節（ひとこと・座組とお金・体制・方向・回収・次）ごとの版。案件×節ごとの連番で追加のみ。行を直すのも「次」の済みの付け外しも版を足して残す",
+      "domain_reason": "企画はフォルダ原案の F01。骨子は企画の画面のタブ（会社ルートの plans/2026-11-23-kikaku-outline.md）。置き場 src/planning/kikaku/、移行 20261127T0001。",
+      "columns": {
+        "project_id": "案件（projects）",
+        "section": "節（logline ひとこと・deal 座組とお金・team 体制・direction 方向・recoup 回収・next 次）",
+        "revision": "案件×節ごとの版の連番",
+        "kind": "版を足した操作（edit 行を足す・直す・消す／done 「次」の済みの付け外し）",
+        "created_by": "版を足した利用者"
+      }
+    },
+    "planning_outline_lines": {
+      "domain": "planning",
+      "name": "企画の骨子の行",
+      "description": "骨子の節の版ごとの箇条書きの行。行ごとに AI の下書き／人が確かめた の印と、「次」の節だけ済みの印を持つ。金額は文字のまま持つ（数字の正本は試算の版）。追加のみ",
+      "domain_reason": "企画はフォルダ原案の F01。骨子は企画の画面のタブ（会社ルートの plans/2026-11-23-kikaku-outline.md）。置き場 src/planning/kikaku/、移行 20261127T0001。",
+      "columns": {
+        "version_id": "骨子の節の版（planning_outline_versions）",
+        "section": "節（版と同じ値。版との外部キーで食い違いを止める）",
+        "position": "節の中の並び（1から）",
+        "body": "行の本文（500字まで）",
+        "state": "ai_draft AI の下書き／human_confirmed 人が確かめた",
+        "done": "済み（1）。「次」の節の行だけ"
+      }
+    },
+    "planning_trial_books": {
+      "domain": "planning",
+      "name": "試算の写し（版）",
+      "description": "企画の試算の原本（xlsx）から読んだ値の版。4シートの型か3段の型を読み、シナリオごとの結果を持つ（入力は持たない）。比較は保存せず毎回計算する。案件ごとの連番で追加のみ。同じ原本から2つの版を作らない",
+      "domain_reason": "作品ごとのシナリオの比較（F01。会社ルートの plans/2026-11-27-work-scenario-compare.md）。置き場 src/planning/trial-compare/、移行 20261127T0405。",
+      "columns": {
+        "project_id": "案件（projects）",
+        "version_no": "案件ごとの版の連番",
+        "form": "four_sheet 4シートの型／three_stage 3段の型",
+        "document_id": "読んだ原本（source_documents）",
+        "horizon_from": "回収スケジュールの最初の月（YYYY-MM）",
+        "horizon_to": "回収スケジュールの最後の月（YYYY-MM）",
+        "reason": "版の理由"
+      }
+    },
+    "planning_trial_book_scenarios": {
+      "domain": "planning",
+      "name": "試算の写しのシナリオ",
+      "description": "写しの版の中のシナリオ（試算の列）。名前は試算に書いてあるまま。権利元収入と総事業費は要約のシートの値",
+      "domain_reason": "作品ごとのシナリオの比較（F01。会社ルートの plans/2026-11-27-work-scenario-compare.md）。置き場 src/planning/trial-compare/、移行 20261127T0405。",
+      "columns": {
+        "project_id": "案件（projects）",
+        "version_id": "試算の写しの版",
+        "scenario_no": "シナリオの並び（1〜12）",
+        "label": "シナリオの名前（要約のシートの見出し）",
+        "schedule_label": "回収スケジュールの短い名前",
+        "revenue_yen": "権利元収入（円）",
+        "total_cost_yen": "総事業費（円）"
+      }
+    },
+    "planning_trial_book_channels": {
+      "domain": "planning",
+      "name": "試算の写しの流通の内訳",
+      "description": "シナリオごとの流通の内訳（要約のシートの行）。和は権利元収入とセルごとの丸めの差まで",
+      "domain_reason": "作品ごとのシナリオの比較（F01。会社ルートの plans/2026-11-27-work-scenario-compare.md）。置き場 src/planning/trial-compare/、移行 20261127T0405。",
+      "columns": {
+        "version_id": "試算の写しの版",
+        "scenario_no": "シナリオの並び",
+        "line_no": "行の並び（1〜40）",
+        "label": "流通の名前",
+        "amount_yen": "権利元収入（円）"
+      }
+    },
+    "planning_trial_book_months": {
+      "domain": "planning",
+      "name": "試算の写しの月の入出金",
+      "description": "シナリオごとの月の入金と出資（回収スケジュールの行）。0 の月は持たない。回収できる月は最後の出資の月以降で数える",
+      "domain_reason": "作品ごとのシナリオの比較（F01。会社ルートの plans/2026-11-27-work-scenario-compare.md）。置き場 src/planning/trial-compare/、移行 20261127T0405。",
+      "columns": {
+        "version_id": "試算の写しの版",
+        "scenario_no": "シナリオの並び",
+        "month": "月（YYYY-MM）",
+        "paid_in_yen": "入金（円）",
+        "investment_yen": "出資（円）"
+      }
+    },
+    "source_gdrive_documents": {
+      "domain": "core",
+      "name": "Google の文書の目印",
+      "description": "ドライブの Google のドキュメント・スプレッドシート・スライドの目印（○○.gdoc など）の場所・ドライブのファイル ID・最終更新・写しの種類。管理者が同期の道具の手元の一覧（gdrive-index-*.tsv）を取り込んだ行（追加のみ）。同じ文書は最終更新のいちばん新しい行（同じなら連番の大きい、後から取り込んだ行）だけを使い、受け口がその行から写しのキーを作る。変更・削除はDBが断る",
+      "domain_reason": "全業務で共有する原本の置き場から、Google の文書の写しを引くため（FR-CORE-DATA-076・077）",
+      "columns": {
+        "file_id": "ドライブのファイル ID（英数字と - _）",
+        "revision": "同じ文書の中の取り込みの連番（1から。飛び・重なりはDBが断る）。同じ最終更新で場所が違えば大きい方を使う",
+        "location": "目印の場所（current/ で始まる置き場のキーの形。名前は ○○.gdoc・.gsheet・.gslides）",
+        "kind": "写しの種類（docx・xlsx・pptx）",
+        "modified_time": "ドライブの最終更新（UTC・ミリ秒までの ISO 8601。24字）",
+        "imported_by": "一覧を取り込んだ管理者（同じ組織の所属者）",
+        "imported_at": "取り込んだ日時（UTC）"
+      }
+    },
+    "shooting_transition_rule_versions": {
+      "domain": "production",
+      "name": "切り替えの決まりの版",
+      "description": "組織ごとの撮影の切り替えの所要時間（連続・シーン替え・衣装替え・昼→夜・準備・移動）を、種類ごとに 1 から続く版で持つ（追記だけ）。いまの値は種類ごとに最新の版で、行の無い種類は計算の既定値（brain の wiki/10_manual/shooting-transition-times.md）で見る。",
+      "domain_reason": "撮影日の切り替えの所要時間を確かめる制作の手順が読む行のため（会社ルートの plans/2026-11-24-shooting-transitions.md）。",
+      "columns": {
+        "kind": "切り替えの種類（continuous・scene_change・look_change・day_to_night・cast_prep・location_move）",
+        "version_no": "版（種類ごとに1から）",
+        "min_minutes": "最小の分（0〜1440）",
+        "max_minutes": "最大の分。NULL は上限が決まっていない",
+        "note": "根拠のメモ（誰がいつ決めたか）"
+      }
+    },
+    "production_character_prep_versions": {
+      "domain": "production",
+      "name": "役の準備の分の版",
+      "description": "作品の役ごとの準備（メイク直しなど）の分を、役ごとに 1 から続く版で持つ（追記だけ）。最小と最大が両方 NULL は未確定で決まりの幅で見積もり、両方 0 は準備の時間を取らない人。役の表は制作の保存で入れ直すので、外部キーで結ばず作品と役のキーで持つ。",
+      "domain_reason": "撮影日の切り替えの所要時間を確かめる制作の手順が読む行のため（会社ルートの plans/2026-11-24-shooting-transitions.md）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "character_key": "役のキー（production_characters の key）",
+        "version_no": "版（役ごとに1から）",
+        "prep_min_minutes": "準備の最小の分。NULL は未確定",
+        "prep_max_minutes": "準備の最大の分。NULL は未確定",
+        "note": "根拠のメモ"
+      }
+    },
+    "production_transition_marks": {
+      "domain": "production",
+      "name": "切り替えの印",
+      "description": "撮影日×シーンの切り替えの印（前のシーンから続く流れか・準備が要る役）。日々スケの JSON の取り込みと制作の画面が書き、制作の保存で作品の分を入れ直す（印を送らない保存では今の印を残す）。印の無いシーンは行を持たない。",
+      "domain_reason": "撮影日の切り替えの所要時間を確かめる制作の手順が読む行のため（会社ルートの plans/2026-11-24-shooting-transitions.md）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "day_id": "撮影日（shooting_days）",
+        "scene_id": "シーン（scenes）",
+        "continuous": "前のシーンから続く流れなら1",
+        "prep_keys_json": "準備が要る役のキーの JSON の配列（その撮影日にそのシーンへ出る役だけ）"
+      }
+    },
+    "contract_production_version_numbers": {
+      "domain": "planning",
+      "name": "受託制作の契約の版の番号の控え",
+      "description": "2026-11-29 からあとに足した受託制作の契約の版の番号（追記だけ。技術の表で、業務の値を持たない）。contract_production_versions と contract_production_versions_v2 のどちらに版を足しても、行を入れた直後のトリガーが案件と版の番号をここへ入れる。主キーが同じ番号を1つしか受けないので、PostgreSQL で2つの表へ同時に同じ番号の版を足すと、あとの方が一意の違反で落ちる",
+      "domain_reason": "版の番号を2つの表に通して数えるため（移行 20261129T0802。D1 は書き込みが直列なので版の番号のトリガーが先に断り、この表は控えになるだけ）。",
+      "columns": {
+        "project_id": "案件（projects）",
+        "version_no": "版の番号"
+      }
+    },
+    "contract_production_versions_v2": {
+      "domain": "planning",
+      "name": "受託制作の契約（版。率が未入力・0〜100%）",
+      "description": "2026-11-29 から足す受託制作の契約の版（追記だけ）。版の番号は contract_production_versions と通して数え、2つの表の最新の番号が有効。受託費率（＝制作委託費率）は既定の値を持たず、未入力（NULL）か 0〜10000 bp。受託費（＝制作委託費）は率が未入力なら NULL、あれば総製作費×率を truncate した整数円で、表の CHECK で式どおりかを確かめる。0% は受託費 0円（制作委託費なし）で、未入力と別。ほかの列と決まり（番号・型・追記だけ）は contract_production_versions と同じ",
+      "domain_reason": "移行 0013 の表の受託費率の CHECK（1000〜1500）・既定（1000）・NOT NULL を SQLite（D1）は ALTER で変えられず、表の作り直しは既存の行を書き直すので、同じ形の表を足した（会社ルートの plans/2026-11-28-production-money-line.md の手順7。brain の D-064 決定2）。",
+      "columns": {
+        "project_id": "案件（projects。型は受託制作だけ）",
+        "version_no": "案件ごとの版の連番（contract_production_versions と通して数える）",
+        "budget_yen": "総製作費（税別。1円〜1兆円）",
+        "markup_bps": "受託費率（＝制作委託費率。bp。0〜10000。未入力は NULL。既定なし）",
+        "fee_yen": "受託費（＝制作委託費。総製作費×受託費率を truncate した整数円。率が未入力なら NULL）",
+        "milestone_count": "支払いの節目の行の数（1〜60）",
+        "contract_reference": "契約書（PDF）の参照",
+        "note": "メモ"
+      }
+    },
+    "contract_production_milestones_v2": {
+      "domain": "planning",
+      "name": "受託制作の契約の支払いの節目（版。率が未入力・0〜100%）",
+      "description": "contract_production_versions_v2 の版の支払いの節目（追記だけ）。決まりは contract_production_milestones と同じ（連番・行の数・月初の日の順・割合の和 10000）",
+      "domain_reason": "contract_production_versions_v2 の子の行。",
+      "columns": {
+        "project_id": "案件",
+        "version_no": "版の番号",
+        "seq": "節目の連番（1から）",
+        "due_on": "節目の月（月初の日）",
+        "share_bps": "節目の割合（bp。和が 10000）"
+      }
+    },
+    "partner_legal_forms": {
+      "domain": "ledger",
+      "name": "取引先の法人か個人か",
+      "description": "取引先が法人か個人かの記録（取引先ごとの連番の追記だけ。変更・削除は DB が断る）。いまの型は最新の行で、行の無い取引先は unverified と読む（いまある取引先の行は書き換えず、推測で法人・個人にしない）",
+      "domain_reason": "取り分の受け取り手の源泉と所得の区分を確かめるのに要る（要件 FR-EXP-REMAIN-014）。取引先の表（partners）は列を足さずに残し、型を追記だけの行で持つ。",
+      "columns": {
+        "partner_id": "取引先（partners）",
+        "seq": "取引先ごとの連番（1から）",
+        "legal_form": "corporation（法人）・individual（個人）・unverified"
+      }
+    },
+    "remainder_terms_versions": {
+      "domain": "expenses",
+      "name": "取り分の条件（版）",
+      "description": "制作を受託した案件の取り分の条件の版（案件ごとの連番の追記だけ。最新の版がいまの条件。型「受託制作」の案件だけ）。どの欄にも既定の値を持たず、未入力は NULL。制作委託費の率と額は持たない（受託制作の契約の版が持つ）。子の行の数を持ち、最後の行で割合の和を確かめる。「契約書で確かめた」（contract_check='checked'）の版は契約書の原本を指す",
+      "domain_reason": "残金の行き先と取り分の工程（要件 docs/requirements/expenses/remainder-share.md）の表。会社ルートの plans/2026-11-28-production-money-line.md の手順7。",
+      "columns": {
+        "project_id": "案件（projects。型は受託制作だけ）",
+        "version_no": "案件ごとの版の連番（1から）",
+        "fee_placement": "制作委託費が予算書の合計の inside（内）か outside（外）か。未入力は NULL",
+        "receiving_account": "制作費を受け取る口座（project_account 案件の口座・company_account 会社の口座）。未入力は NULL",
+        "deficit_bearing": "赤字の負担（company_all 制作会社が全部負う・same_ratio 残金と同じ割合・client_contract 発注元へ追加の契約・per_recipient 受け取り手ごとの割合）。未入力は NULL",
+        "source_document_id": "契約書の原本（source_documents。任意）",
+        "contract_check": "契約書で確かめたか（checked・unchecked。版に1つ）",
+        "party_count": "受け取り手の行の数（0〜30）",
+        "fee_count": "プロデューサーフィーの行の数（0〜30）",
+        "destination_count": "残金の行き先の行の数（0〜30）",
+        "contract_version_no": "その版を足した時点の受託制作の契約の最新の版の番号（契約の版が無ければ NULL。移行 20261130T2211 より前の版も NULL）。「契約書で確かめた」はこの版までと読み、最新の契約の版の番号がこれより大きければ制作委託費から出した額を未確認にする"
+      }
+    },
+    "remainder_terms_parties": {
+      "domain": "expenses",
+      "name": "取り分の条件の受け取り手",
+      "description": "条件の版の受け取り手（追記だけ）。自社（self。取引先を指さない）か取引先（external。取引先を1つ指す）で、役（制作会社・制作プロデューサー・ラインプロデューサー・プロデューサー）を持つ。取引先の行は、その版を足した時点の法人か個人か（partner_legal_forms の最新の連番）を持ち、過去の版はその時点の型で読む。赤字の負担が「受け取り手ごとの割合」の版だけ負担の割合を持てる（和は 10000 を超えず、全員分が入った版はちょうど 10000）",
+      "domain_reason": "remainder_terms_versions の子の行。",
+      "columns": {
+        "project_id": "案件",
+        "version_no": "版の番号",
+        "seq": "受け取り手の連番（1から）",
+        "side": "self（自社）か external（取引先）",
+        "partner_id": "取引先（partners。external だけ）",
+        "legal_form_seq": "その版を足した時点の法人か個人かの連番（partner_legal_forms の seq。external だけ。型の行が無い取引先は NULL＝unverified）",
+        "role": "役（production_company・production_producer・line_producer・producer）。未入力は NULL",
+        "deficit_share_bps": "赤字の負担の割合（bp。0〜10000）。未入力は NULL"
+      }
+    },
+    "remainder_terms_fees": {
+      "domain": "expenses",
+      "name": "取り分の条件のプロデューサーフィー",
+      "description": "条件の版のプロデューサーフィーの行（定額。追記だけ）。受け取り手の行を連番で指す（自社でも取引先でもよい）。1つの受け取り手に付けられるフィーの行は1つ",
+      "domain_reason": "remainder_terms_versions の子の行。",
+      "columns": {
+        "project_id": "案件",
+        "version_no": "版の番号",
+        "seq": "フィーの行の連番（1から）",
+        "party_seq": "受け取り手の行の連番（remainder_terms_parties）",
+        "fee_yen": "定額（税抜の整数の円。1円以上）。未入力は NULL"
+      }
+    },
+    "remainder_terms_destinations": {
+      "domain": "expenses",
+      "name": "取り分の条件の残金の行き先",
+      "description": "条件の版の残金の行き先の行（追記だけ）。種類は company（会社に入れる）・person（取引先の受け取り手へ払う）・pool（次の作品へ回す）。行ごとに割合か額のどちらか一方。割合の和は 10000 を超えず、行がすべて割合の版は和がちょうど 10000",
+      "domain_reason": "remainder_terms_versions の子の行。",
+      "columns": {
+        "project_id": "案件",
+        "version_no": "版の番号",
+        "seq": "行き先の行の連番（1から）",
+        "kind": "company・person・pool",
+        "party_seq": "受け取り手の行の連番（person だけ。取引先の行）",
+        "share_bps": "割合（bp。1〜10000）",
+        "amount_yen": "額（整数の円。1円以上）",
+        "pool_holding": "プールの持ち方（keep_in_company 会社の中に残す・carry_over 案件をまたいで繰り越す）。未入力は NULL",
+        "pool_target": "プールの送り先（work 作品・undecided 未定）。未入力は NULL",
+        "pool_work_id": "送り先の作品（works。送り先が work のとき）"
+      }
+    },
+    "work_role_grants": {
+      "domain": "production",
+      "name": "作品ごとの役目",
+      "description": "作品×人×役目の付与と終了。役目を外すときは書き換えず、元の付与の行を指す終了の行を足す。いまの役目は終了の無い付与の行。追記だけ。",
+      "domain_reason": "撮影の持ち場（監督・助監督・制作部など）を作品ごとに決める制作の業務。キャストの連絡先・NG 日・健康の情報、台本の合意、香盤の確定、経費の制作費と実費がこの表を読む（要件 schedule-commit.md の FR-PROD-SCHED-062・063。会社ルートの plans/2026-11-11-cast-list.md の PR-A）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "user_id": "役目を持つ利用者（users）",
+        "role_code": "役目（director 監督・assistant_director 助監督・writer 脚本家・producer プロデューサー・line_producer 制作プロデューサー・production_dept 制作部・art 美術・costume 衣装・script_supervisor スクリプター・catering 食事の担当・health_viewer 健康情報の閲覧）",
+        "seat": "助監督の席次（chief チーフ・second セカンド・third サード。助監督のときだけ）",
+        "kind": "行の種類（grant 付与・end 終了）",
+        "ends_grant_id": "終了の行が指す付与の行（work_role_grants）",
+        "reason": "付けた・外した理由",
+        "granted_by": "付けた・外した利用者（users）",
+        "granted_at": "付けた・外した日時"
+      }
+    },
+    "remainder_closings": {
+      "domain": "expenses",
+      "name": "締めの記録",
+      "description": "制作を受託した案件の締め（実費の確定の記録。案件ごとの連番の追記だけ。最新の番号がいまの締め）。締めた人・日時、予算書の確定版・条件の版・契約の版の番号と、その時点の予算・制作委託費・自社のフィー・予算の内にある自社の取り分・実費の合計・残金（負は超過）・会社の分・会社に残る額を固定する。額は取り分の額の純関数が出した値を写すだけ。DB は式の恒等と、締める時点の最新の版を指すことを守る。型「受託制作」の案件だけ",
+      "domain_reason": "残金の行き先と取り分の工程（要件 docs/requirements/expenses/remainder-share.md の FR-EXP-REMAIN-030〜034）の表。会社ルートの plans/2026-11-28-production-money-line.md の手順9。",
+      "columns": {
+        "project_id": "案件（projects。型は受託制作だけ）",
+        "closing_no": "案件ごとの締めの連番（1から）",
+        "budget_version_no": "予算書の確定版の番号（締める時点の確定版）",
+        "terms_version_no": "取り分の条件の版の番号（締める時点の最新）",
+        "contract_version_no": "受託制作の契約の版の番号（締める時点の最新）",
+        "fee_placement": "制作委託費が予算書の内（inside）か外（outside）か",
+        "budget_ex_tax_yen": "予算（予算書の確定版の総合計。税抜の整数の円）",
+        "commission_yen": "制作委託費（契約の版の受託費）",
+        "self_fee_yen": "自社が受け取るプロデューサーフィーの計",
+        "own_share_yen": "予算の内にある自社の取り分（自社のフィー＋内のときの制作委託費）",
+        "actual_ex_tax_yen": "実費の合計（取消を除く。税抜）",
+        "actual_line_count": "実費の行の数（取消を除く）",
+        "remainder_yen": "残金（予算−自社の取り分−実費。負は超過）",
+        "company_part_yen": "会社の分（残金の会社の行の和。超過のときは会社の負担を負で）",
+        "company_keep_yen": "会社に残る額（制作委託費＋自社のフィー＋会社の分）",
+        "line_count": "行の数（0〜30）",
+        "closed_by": "締めた人（memberships）",
+        "closed_at": "締めた日時（UTC）"
+      }
+    },
+    "remainder_closing_lines": {
+      "domain": "expenses",
+      "name": "締めの記録の行",
+      "description": "締めの記録の行（追記だけ）。残金のときは行き先（company 会社・person 個人・pool プール）、超過のときは負担（company 会社・person 個人・client 発注元）の行ごとの額。最後の行で、行の和が残金（超過は超過の額）と、会社の行の和が会社の分と一致しなければ断る",
+      "domain_reason": "remainder_closings の子の行。",
+      "columns": {
+        "project_id": "案件",
+        "closing_no": "締めの番号",
+        "seq": "行の連番（1から）",
+        "kind": "company・person・pool・client",
+        "destination_seq": "条件の版の行き先の行の連番（行き先の行と、残金と同じ割合の負担）",
+        "party_seq": "条件の版の受け取り手の行の連番（個人の行と、受け取り手ごとの負担）",
+        "partner_id": "受け取り手の取引先（partners。個人の行だけ）",
+        "role": "受け取り手の役（条件の版の時点）",
+        "legal_form": "受け取り手の法人か個人か（条件の版の時点）",
+        "share_bps": "割合（bp）。額の行は NULL",
+        "amount_yen": "額で入れた行の額。割合の行は NULL",
+        "pool_holding": "プールの持ち方（プールの行だけ。必ず入る）",
+        "pool_target": "プールの送り先（work・undecided。プールの行だけ。必ず入る）",
+        "pool_work_id": "送り先の作品（works。送り先が work のとき）",
+        "yen": "締めた時点の額（整数の円。0以上）"
+      }
+    },
+    "remainder_payouts": {
+      "domain": "expenses",
+      "name": "渡すの結び",
+      "description": "締めの記録の個人の行と、その取り分を払う経費の行を1対1で結ぶ（追記だけ）。行ごとの連番で、前の結びの経費が取消（置き換えなし）になったときだけ同じ行に次の結びを足せる（同じ締めの行を2回渡せない）。結べるのは最新の締めの、額が1円以上の個人の行だけ。経費は同じ案件・支払先が受け取り手・税抜が行の額。渡したかは結んだ経費の出金から読む",
+      "domain_reason": "remainder_closing_lines と expenses を結ぶ表。取り分の支払を経費の流れに乗せる（計画の手順12）。",
+      "columns": {
+        "project_id": "案件",
+        "closing_no": "締めの番号",
+        "line_seq": "締めの記録の行の連番（個人の行）",
+        "payout_no": "同じ行の結びの連番（1から。前の結びの経費を取り消したときだけ次を足せる）",
+        "expense_id": "取り分を払う経費の行（expenses。1つの結びにだけ使う）"
+      }
+    },
+    "remainder_close_marks": {
+      "domain": "expenses",
+      "name": "締めの止め（案件ごと）",
+      "description": "締めの材料（実費の行・取消・確認、条件の版、受託制作の契約の版、予算書の確定、締め）が書かれるたびに1つ進む、案件ごとの止めの行。締めの受け口は読む前にこの値を読み、締めの batch の最初で進めてから読んだ値の次かを確かめる（PostgreSQL では行のロックで材料の書き込みと締めを直列にする）。業務の値は持たない。進める以外の変更と削除は断る",
+      "domain_reason": "残金の行き先と取り分の工程（要件 docs/requirements/expenses/remainder-share.md の FR-EXP-REMAIN-032）の表。会社ルートの plans/2026-11-28-production-money-line.md の手順9。",
+      "columns": {
+        "project_id": "案件（projects）",
+        "change_count": "締めの材料が書かれた回数（0から。1ずつ進む）"
+      }
+    },
+    "road_use_ai_calls": {
+      "domain": "production",
+      "name": "道路使用の申請書の文章を AI に頼んだ回",
+      "description": "画面の「申請書を作る」で Claude API に申請書の目的・方法と略図の注意事項の文を頼む前に1行足す（brain の D-070）。組織ごとの1日（日本時間）の回数の上限は、番号（seq）を 1 から数えて (組織・日・番号) を一意にすることで守る（同時に押されても上限を超えない）。入力は要約だけを持ち、依頼のメモの本文は残さない。金額は持たない。追記だけで、書き換えと削除はトリガーが断る。",
+      "domain_reason": "制作の画面の道路使用の依頼から呼ぶため（会社ルートの plans/2026-12-01-road-use-ai-in-system.md の手順3）。",
+      "columns": {
+        "day": "回数を数える日（日本時間の日付 YYYY-MM-DD）",
+        "seq": "その日の組織の何回目か（1〜1000）",
+        "work_id": "作品（works）",
+        "request_key": "道路使用の依頼の識別子（production_road_use_requests.request_key。外部キーは張らない）",
+        "request_version": "頼んだときの依頼の版",
+        "input_json": "AI へ渡した入力の要約（場所・期間・区間の数・寸法を測ったか・地図からの長さ・作品名・メモの字数）",
+        "created_by": "押した人（memberships の利用者）",
+        "created_at": "頼んだ日時（UTC）"
+      }
+    },
+    "road_use_ai_results": {
+      "domain": "production",
+      "name": "道路使用の申請書の文章を AI に頼んだ結果",
+      "description": "road_use_ai_calls の1回ごとの結果を1行足す（brain の D-070）。ok は検査を通して書類に使った文を持つ。rejected は決まり A の語・URL・数字などの検査で断った、failed は呼び出しの失敗。結果の行が無い回は、呼び出しの途中で止まった回。追記だけで、書き換えと削除はトリガーが断る。",
+      "domain_reason": "road_use_ai_calls と同じ。",
+      "columns": {
+        "call_id": "頼んだ回（road_use_ai_calls）",
+        "model": "答えたモデルの名前",
+        "status": "結果（ok 文を使った・rejected 検査で断った・failed 呼び出しの失敗）",
+        "reason": "断った・失敗したわけ（ok のときは無い）",
+        "output_json": "検査を通して使った文（ok のときだけ）",
+        "input_tokens": "入力のトークンの数（分からなければ無い）",
+        "output_tokens": "出力のトークンの数（分からなければ無い）",
+        "created_at": "結果を残した日時（UTC）"
+      }
+    },
+    "business_data_sync_runs": {
+      "domain": "core",
+      "name": "置き場の同期の記録",
+      "description": "代表の PC の同期（ドライブ → R2 → システム。1時間ごと）が終わるたびに足す1行。始めた日時・済んだか止まったか・止まった段と件数だけを持ち、ファイル名・キー・中身は持たない。「置き場」の画面が最後の同期と止まりを出す。変更・削除はできない。",
+      "domain_reason": "ドライブと R2 とシステムが揃っているかを、ログを開かずに画面で見るため（会社ルートの plans/2026-11-30-business-data-versions.md）。",
+      "columns": {
+        "ran_at": "同期を始めた日時（ISO 8601・時差つき。PC の時計）",
+        "status": "ok 済んだ／failed 止まった",
+        "stage": "止まった段（upload ドライブ → R2／versions 前の版の取り込み／import システムへの取り込み）。済んだときは空",
+        "uploaded_new": "R2 へ新しく上げた件数",
+        "replaced": "R2 で置き換えた件数（前の版は versions/ へ）",
+        "unchanged": "変わらなかった件数",
+        "imported_new": "システムへ新しく取り込んだ原本の件数",
+        "versions_new": "システムへ取り込んだ前の版の件数",
+        "rejected": "取り込みで断られた行の件数",
+        "created_by": "記録を足した利用者"
+      }
+    },
+    "production_road_use_marks": {
+      "domain": "production",
+      "name": "道路使用の依頼のカメラと被写体の印",
+      "description": "制作部が道路使用の依頼の地図の上に置く、カメラの位置と向き・被写体の位置の印（手順書の決まり H。brain の D-070 の3）。略図に描く。AI は推し量らない。依頼の行と同じ作業中のデータで、依頼を直すたびに全部入れ直す（依頼の版で止め、監査は依頼の行の audit_log に直す前と後の印の数を残す）。",
+      "domain_reason": "道路使用の依頼（production_road_use_requests）の一部のため。",
+      "columns": {
+        "work_id": "作品（works）",
+        "request_key": "道路使用の依頼の識別子（production_road_use_requests）",
+        "mark_no": "依頼の中の印の並び（1〜20）",
+        "kind": "種類（camera カメラ・subject 被写体）",
+        "label": "印の名前（シーンの番号など。20字まで。改行・制御文字なし）",
+        "lat_e6": "緯度の100万倍の整数",
+        "lng_e6": "経度の100万倍の整数",
+        "heading_deg": "カメラの向き（北が0・時計回りの度。0〜359。無ければ未確認。被写体は持たない）"
+      }
+    },
+    "production_road_use_phrases": {
+      "domain": "production",
+      "name": "道路使用の申請書の定型文",
+      "description": "組織ごとの道路使用の申請書の定型文（目的（表紙の撮影の概要）・方法・略図の注意事項）。画面で足す・止める。選んだ文はそのまま書類に入り、AI は残りの文だけを書く（会社ルートの plans/2026-12-02-road-use-flow-and-package.md の手順2）。行は足すだけで、番号ごとに版を重ねる。最新の版の active が 0 なら止めた文。番号の 1〜100 は最初から入っている文（アプリの BUILTIN_PHRASES）で、止めたときだけ行が入る。",
+      "domain_reason": "道路使用の依頼（production_road_use_requests）から作る申請書の文のため。",
+      "columns": {
+        "phrase_no": "組織の中の定型文の番号（1〜100 は最初から入っている文、足した文は 101 から）",
+        "version": "番号ごとの版（1から。止めると1つ足す）",
+        "kind": "種類（purpose 目的・method 方法・note 略図の注意事項）",
+        "text": "文（100字まで。改行なし。決まり A の語を含まない）",
+        "active": "使えるか（1 使える・0 止めた）",
+        "created_by": "行を足した利用者"
+      }
+    },
+    "production_road_use_details": {
+      "domain": "production",
+      "name": "道路使用の依頼の車両と使うシーン",
+      "description": "道路使用の依頼ごとの「撮影で車両を使うか」（使わない・使う・未確認）と、使うシーン（その作品の香盤のシーン番号の並び。台本の抜粋に使う）。分からなければ未確認のまま残し、略図と出す前に確かめる所に出す。依頼の行と同じ作業中のデータで、依頼を直すたびに入れ直す（会社ルートの plans/2026-12-02-road-use-flow-and-package.md の手順3）。",
+      "domain_reason": "道路使用の依頼（production_road_use_requests）の一部のため。",
+      "columns": {
+        "work_id": "作品（works）",
+        "request_key": "道路使用の依頼の識別子（production_road_use_requests）",
+        "vehicle_use": "撮影で車両を使うか（unverified 未確認・none 使わない・use 使う）",
+        "vehicle_count": "使う車両の台数（1〜50。使うときだけ。分からなければ空）",
+        "vehicle_note": "車両の一言（例: 劇用車1台が走る。40字まで。使うときだけ）",
+        "scenes_json": "使うシーンの番号（scenes.scene_no）の JSON の文字の配列"
+      }
+    },
+    "script_review_agreements": {
+      "domain": "production",
+      "name": "台本の確認版への合意",
+      "description": "台本の確認版（workflow_script_reviews）ごとに、監督・助監督・脚本家の役目を持つ人が役目ごとに押した合意。新しい確認版には引き継がない。追記だけ。",
+      "domain_reason": "確認版への3者の合意を、作品ごとの役目（work_role_grants）と結び、日程案の前提にする制作の業務（要件 schedule-commit.md の FR-PROD-SCHED-065・066）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "review_id": "確認版（workflow_script_reviews）",
+        "role_code": "合意した役目（director 監督・assistant_director 助監督・writer 脚本家）",
+        "user_id": "合意した利用者（users）",
+        "agreed_at": "合意した日時"
+      }
+    },
+    "post_schedule_versions": {
+      "domain": "production",
+      "name": "仕上げ予定の版",
+      "description": "作品別カレンダーの予定と日別の備考・仮指定。編集ごとに版を追加する。",
+      "domain_reason": "仕上げ工程の計画と現場向け予定表の出力に使う。",
+      "columns": {
+        "event_key": "予定を識別するキー",
+        "title": "活動内容の表示名",
+        "version": "予定の版番号",
+        "start_on": "開始予定日",
+        "end_on": "終了予定日",
+        "day_details": "日ごとの備考と仮予定の指定",
+        "work_id": "作品",
+        "project_id": "案件"
+      }
+    },
+    "line_ledger_versions": {
+      "domain": "expenses",
+      "name": "現場制作費台帳の保存版",
+      "description": "案件ごとに、承認予算と発注・請求・実出金の入力明細を保存する。",
+      "domain_reason": "案件別のお金画面で経費を管理する。",
+      "columns": {
+        "org_id": "組織",
+        "project_id": "案件",
+        "version_no": "保存版の番号",
+        "ledger_json": "制作費条件と管理Noで結ぶ明細",
+        "created_by": "登録した利用者"
+      }
+    },
+    "script_revisions": {
+      "domain": "production",
+      "name": "台本の稿",
+      "description": "作品ごとの連番の版として登録した台本の稿（決定稿・改稿・差し込みを含む1冊）。ラベル・受け取った日・シーン数を持つ。追記だけで、変更・削除・番号の飛びはできない。",
+      "domain_reason": "ロケ香盤と予算の見通し（要件 line-producer-outlook.md の FR-PROD-LPO-001〜044。会社ルートの plans/2026-12-04-line-producer-outlook.md）。台本と予算を扱う制作の領域に置く（置き場 src/production/line-producer/）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "revision_no": "稿の番号（作品ごとの連番）",
+        "label": "稿のラベル（例 決定稿＋差し込み）",
+        "received_on": "稿を受け取った日",
+        "note": "メモ",
+        "source_document_id": "原本（source_documents）。任意",
+        "scene_count": "登録したシーン数（シーンの行の数と DB が突き合わせる）"
+      }
+    },
+    "script_revision_scenes": {
+      "domain": "production",
+      "name": "台本の稿のシーン",
+      "description": "稿ごとの1シーン1行。S#・昼夜・場所・あらすじ・尺・頁を持つ。追記だけ。順（ord）は1から飛ばず、シーン数を超えない。",
+      "domain_reason": "ロケ香盤と予算の見通し（要件 line-producer-outlook.md の FR-PROD-LPO-001〜044。会社ルートの plans/2026-12-04-line-producer-outlook.md）。台本と予算を扱う制作の領域に置く（置き場 src/production/line-producer/）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "revision_id": "稿（script_revisions）",
+        "ord": "稿の中の登場順（1から連番）",
+        "scene_no": "シーン番号（S#。稿の中で一意）",
+        "day_night": "昼夜（D 昼・N 夜・DN 昼夜）。不明は空",
+        "location": "場所。不明は空",
+        "synopsis": "あらすじ。任意",
+        "estimated_minutes": "尺の見込み（分）。不明は空",
+        "page_eighths": "頁（8分の1頁を1とする整数）。不明は空"
+      }
+    },
+    "script_revision_scene_roles": {
+      "domain": "production",
+      "name": "台本の稿のシーンの出演",
+      "description": "稿のシーンに出る役の名前を1行ずつ持つ。役の名前は台本の文字のまま（人の名前ではない）。追記だけ。",
+      "domain_reason": "ロケ香盤と予算の見通し（要件 line-producer-outlook.md の FR-PROD-LPO-001〜044。会社ルートの plans/2026-12-04-line-producer-outlook.md）。台本と予算を扱う制作の領域に置く（置き場 src/production/line-producer/）。",
+      "columns": {
+        "revision_id": "稿（script_revisions）",
+        "scene_id": "稿のシーン（script_revision_scenes）",
+        "ord": "シーンの中の順（1から連番）",
+        "role_name": "役の名前（台本の文字のまま）"
+      }
+    },
+    "script_scene_matches": {
+      "domain": "production",
+      "name": "台本の稿のシーンの結び",
+      "description": "S# が動いた場面を、人が前の稿のどの場面と同じと決めたか（またはそのシーンを新しい場面と決めたか）の記録。追記だけで、同じ場面への結びは最新の行が有効。結ぶ先は直前の稿に限る。",
+      "domain_reason": "ロケ香盤と予算の見通し（要件 line-producer-outlook.md の FR-PROD-LPO-001〜044。会社ルートの plans/2026-12-04-line-producer-outlook.md）。台本と予算を扱う制作の領域に置く（置き場 src/production/line-producer/）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "revision_id": "結ぶ側の稿（script_revisions）",
+        "scene_no": "結ぶ側のシーン番号",
+        "kind": "結びの種類（same 前の稿の場面と同じ・new 新しい場面）",
+        "prev_revision_id": "前の稿（script_revisions。種類が same のときだけ）",
+        "prev_scene_no": "前の稿のシーン番号（種類が same のときだけ）",
+        "matched_by": "結んだ利用者（users）",
+        "matched_at": "結んだ日時"
+      }
+    },
+    "budget_driver_marks": {
+      "domain": "production",
+      "name": "予算書の行の量の印",
+      "description": "予算書の行が、台本から数えたどの量（シーン数・夜シーン数・撮影日数など）に比例するかの印。driver が fixed の行は印を外す。追記だけで、同じ行の最新の印が有効。予算書の版と作品の案件が同じでなければ入れられない。",
+      "domain_reason": "ロケ香盤と予算の見通し（要件 line-producer-outlook.md の FR-PROD-LPO-001〜044。会社ルートの plans/2026-12-04-line-producer-outlook.md）。台本と予算を扱う制作の領域に置く（置き場 src/production/line-producer/）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "budget_version_id": "予算書の版（budget_versions）",
+        "category_code": "費目の区分（A〜K）",
+        "line_no": "区分の中の行番号",
+        "driver": "量の種類（fixed 固定・scene_count・total_minutes・location_count・night_scenes・cast_count・shoot_days・cast_person_days・props_count・props_vehicle）",
+        "basis": "比べ方（ratio 基準稿との比・qty 予算書の想定量との比べ。driver が fixed のときは空）",
+        "marked_by": "印を付けた利用者（users）",
+        "marked_at": "印を付けた日時"
+      }
+    },
+    "budget_outlook_settings": {
+      "domain": "production",
+      "name": "予算の見通しの設定",
+      "description": "見通しの前提（基準稿と、1日の撮影分）。予算書の版ごと・作品ごと。追記だけで最新が有効。後の行に値の無い欄は前の行の値を残す。",
+      "domain_reason": "ロケ香盤と予算の見通し（要件 line-producer-outlook.md の FR-PROD-LPO-001〜044。会社ルートの plans/2026-12-04-line-producer-outlook.md）。台本と予算を扱う制作の領域に置く（置き場 src/production/line-producer/）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "budget_version_id": "予算書の版（budget_versions）",
+        "base_revision_id": "基準稿（script_revisions）。空は指定なし",
+        "day_minutes": "1日の撮影分（分。30〜1440）。空は未入力",
+        "set_by": "設定した利用者（users）",
+        "set_at": "設定した日時"
+      }
+    },
+    "outlook_advices": {
+      "domain": "production",
+      "name": "予算の進言",
+      "description": "ラインプロデューサーから企画側のプロデューサーへの進言。稿・予算書の版・基準稿・前提・見通しの結果・工夫の案・本文を、出した時点で固定して残す。結果はサーバーが計算し直した値で、送られた値ではない。追記だけで、変更・削除はできない。",
+      "domain_reason": "ロケ香盤と予算の見通し（要件 line-producer-outlook.md の FR-PROD-LPO-001〜044。会社ルートの plans/2026-12-04-line-producer-outlook.md）。台本と予算を扱う制作の領域に置く（置き場 src/production/line-producer/）。",
+      "columns": {
+        "work_id": "作品（works）",
+        "budget_version_id": "予算書の版（budget_versions）",
+        "revision_id": "今の稿（script_revisions）",
+        "base_revision_id": "基準稿（script_revisions）。空は指定なし",
+        "day_minutes": "固定した時点の1日の撮影分（分）。空は未入力",
+        "signal": "信号（ok 収まる・within_contingency 予備費の範囲・over 予備費を超える・unknown 前提が足りない）",
+        "incomplete": "数を出せなかった行があるか（0 なし・1 あり）",
+        "delta_yen": "見込みの差額（円）。信号が unknown のときは空",
+        "ideas_json": "工夫の案（text と、作品の中身に触れるかの touchesContent の配列）",
+        "body": "本文。任意",
+        "result_json": "固定した見通しの結果（印のある行・差額の大きい行・駆動量・数を出せなかった行）"
+      }
+    },
+    "permit_applicant_versions": {
+      "domain": "production",
+      "name": "許可申請の申請者の版",
+      "description": "組織ごとの許可申請の申請者（住所・会社名・代表者の肩書と名前・電話）の版。道路使用許可申請書の表紙に入れる。追記だけで、いちばん新しい版を使う。本番の組織の値は代表が画面から入れる（会社ルートの plans/2026-12-03-road-use-ux-and-sketch.md の手順6）。",
+      "domain_reason": "許可申請（permit_applications）の表紙の欄のため。",
+      "columns": {
+        "version_no": "組織の中の版（1から）",
+        "address": "申請者の住所（60字まで。表紙の枠に収まる長さ）",
+        "company": "会社名（40字まで）",
+        "representative": "代表者の肩書と名前（40字まで）",
+        "tel": "電話（20字まで）",
+        "created_by": "版を足した利用者"
+      }
+    },
+    "production_road_use_leads": {
+      "domain": "production",
+      "name": "道路使用の依頼の現場責任者",
+      "description": "道路使用の依頼ごとの現場責任者（住所・名前・電話）。申請書の表紙の現場責任者の欄に入れる。依頼の行と同じ作業中のデータで、依頼を直すたびに入れ直す。行が無い依頼は未確認と読み、出す前に確かめる所に出す。監査には字数だけを残す（会社ルートの plans/2026-12-03-road-use-ux-and-sketch.md の手順6）。",
+      "domain_reason": "道路使用の依頼（production_road_use_requests）の一部のため。",
+      "columns": {
+        "work_id": "作品（works）",
+        "request_key": "道路使用の依頼の識別子（production_road_use_requests）",
+        "lead_name": "現場責任者の名前（40字まで）",
+        "lead_address": "現場責任者の住所（200字まで）",
+        "lead_tel": "現場責任者の電話（30字まで）"
       }
     }
   }

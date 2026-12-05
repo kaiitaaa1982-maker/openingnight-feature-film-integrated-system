@@ -22,7 +22,7 @@ test('home work queue shows role-appropriate items with counts and links', async
   assert.equal(byId['mg-unverified'].count, 0);
   assert.ok(byId['workbench-approvals'], 'admin sees approval queues');
   const production = await get(await login('production@openingnight.invalid'));
-  assert.deepEqual(production.items.map((item) => item.id), ['prep-tasks', 'unassigned-scenes', 'leftover-scenes', 'scene-reads-pending'], 'production sees no finance items');
+  assert.deepEqual(production.items.map((item) => item.id), ['prep-tasks', 'schedule-unassigned', 'unassigned-scenes', 'script-marks', 'leftover-scenes', 'scene-reads-pending'], 'production sees no finance items (schedule issues and script marks are for every role)');
   const scenes = byId['unassigned-scenes'];
   assert.equal(scenes.page, '制作');
   assert.deepEqual(scenes.params, {tab: 'day'});

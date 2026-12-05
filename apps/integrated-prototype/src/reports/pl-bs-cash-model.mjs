@@ -11,6 +11,7 @@
 // 入金ベースの PL は、税抜にした入出金を計上の本体（pl-bs-model.mjs の buildPlBs）へ cash: true で渡して作る。BS は計上の材料から作る（入金ベースの BS は作らない。計画の「計上と入金」）
 import {splitByAllocation} from '../money-allocation.mjs';
 import {buildPlBs, splitByWeights, sumOf, monthOfDate, ORIGIN_LABELS} from './pl-bs-model.mjs';
+import {isAccrualOnlyContractNote, isCashContractNote} from './pl-bs-contract-model.mjs';
 
 export const BASES = Object.freeze(['accrual', 'cash']);
 export const DEFAULT_BASIS = 'accrual';
@@ -150,7 +151,13 @@ const SKIP_FOR_COMMITTEE = new Set(['receipt', 'expense', 'royalty']);
 function cashFlowsOf(input) {
   const works = input.works || [];
   const visible = new Set(works.map((work) => Number(work.id)));
-  const committee = new Set(works.filter((work) => work.committee).map((work) => Number(work.id)));
+  // 型「受託制作」の案件の作品（委員会の契約があっても受託制作。pl-bs-model.mjs と同じ決め方）への入金は受け取る制作費（預り金）で、売上でない。
+  // 経費の出金も会社の PL の費用でない（計画の手順11b。代表 2026-12-03）。請求額と違う額の入金・出金も未確定の行に出さない
+  const contract = new Set(works.filter((work) => work.contract).map((work) => Number(work.id)));
+  const committee = new Set(works.filter((work) => work.committee && !work.contract).map((work) => Number(work.id)));
+  const contractProjects = new Set([...(input.contractProduction?.projects ?? []).map((p) => Number(p.projectId)),
+    ...works.filter((work) => work.contract && work.projectId != null).map((work) => Number(work.projectId))]);
+  const contractExpense = (expense) => (expense.workId != null ? contract.has(Number(expense.workId)) : contractProjects.has(Number(expense.projectId)));
   const side = input.cashSide || {};
   const receipts = cashReceiptParts(side);
   const expenses = cashExpenseParts({expenses: (input.expenses || []).filter((row) => Number(row.id) > 0), payments: side.expensePayments || []});
@@ -160,22 +167,30 @@ function cashFlowsOf(input) {
   const cashInput = {
     ...input,
     saleLines: receipts.settled.filter((part) => visible.has(part.workId))
-      .map((part) => ({saleId: part.saleId, workId: part.workId, month: part.month, amount: part.amount, tax: 0, channelGroup: channelOf.get(part.saleId) || 'other'})),
+      .map((part) => ({saleId: part.saleId, receiptId: part.receiptId, workId: part.workId, month: part.month, amount: part.amount, tax: 0, channelGroup: channelOf.get(part.saleId) || 'other'})),
     expenses: expenses.settled.map((part) => ({...part.expense, id: part.paymentId, month: part.month, exTax: part.exTax, tax: 0, incTax: 0})),
     royaltyAccruals: royalty.settled.map((part) => ({workId: part.workId, month: part.month, royaltyYen: part.amount, holdSalesYen: 0})),
     committee: (input.committee || []).map((row) => ({...row, acquisitions: [], error: null, holdNote: null})),
     expensePayments: [], royaltyPayments: [], royaltyRecoups: [], royaltyAdvances: [], receipts: [], investmentPayments: [], committeeReceipts: [], mg: [], expenseSettlement: null,
+    // 受託制作の作品への請求額と違う額の入金（税込）。売上にも未確定にもせず、件数と額を注記に出す（buildPlBs の contractDepositNote）
+    contractDepositUnsettled: receipts.unsettled.filter((part) => part.month && contract.has(part.workId))
+      .map((part) => ({key: part.receiptId, month: part.month, amount: part.amount})),
+    // 受託制作の作品の経費の、税込額と違う額の出金（出金の額のまま）。PL にも未確定にもせず、件数と額を注記に出す
+    contractExpenseUnsettled: expenses.unsettled.filter((part) => part.month && contractExpense(part.expense))
+      .map((part) => ({key: part.paymentId, month: part.month, amount: part.amount})),
   };
   const all = [
     ...receipts.unsettled.map(({workIds, ...row}) => ({direction: 'in', kind: 'receipt', ...row})),
-    ...expenses.unsettled.map(({expense, ...row}) => ({direction: 'out', kind: 'expense', workId: expense.workId == null ? null : Number(expense.workId), expenseId: Number(expense.id), ...row})),
+    ...expenses.unsettled.filter((part) => !contractExpense(part.expense))
+      .map(({expense, ...row}) => ({direction: 'out', kind: 'expense', workId: expense.workId == null ? null : Number(expense.workId), expenseId: Number(expense.id), ...row})),
     ...royalty.unsettled.map((row) => ({direction: 'out', kind: 'royalty', ...row})),
     ...(input.committeeReceipts || []).map((row) => ({direction: 'in', kind: 'committee_receipt', workId: Number(row.workId), on: row.receivedOn, month: monthOfDate(row.receivedOn), amount: row.amount, reason: 'committee_receipt'})),
     ...(input.investmentPayments || []).filter((row) => selfPartnerId && Number(row.partnerId) === Number(selfPartnerId))
       .map((row) => ({direction: 'out', kind: 'investment', workId: Number(row.workId), on: row.paidOn, month: monthOfDate(row.paidOn), amount: row.amount, reason: 'investment_payment'})),
   ];
   // 見えない作品の分は落とす。委員会作品の売上の入金（預り金）・経費・ロイヤリティの支払は委員会の口座の分なので PL の未確定にも出さない
-  const unsettled = all.filter((row) => row.month && (row.workId === null || (visible.has(row.workId) && !(committee.has(row.workId) && SKIP_FOR_COMMITTEE.has(row.kind)))))
+  const unsettled = all.filter((row) => row.month && (row.workId === null || (visible.has(row.workId) && !(committee.has(row.workId) && SKIP_FOR_COMMITTEE.has(row.kind))
+    && !(contract.has(row.workId) && row.kind === 'receipt'))))
     .map((row) => ({...row, reasonLabel: unsettledReasonLabel(row.reason)}));
   return {cashInput, unsettled};
 }
@@ -253,7 +268,11 @@ export function buildPlBsForBasis(input = {}, basis = DEFAULT_BASIS) {
     ...fields,
     conditions: {...accrual.conditions, basis},
     headingNotes: cash.headingNotes,
-    notes: [...new Set([...cash.notes, ...accrual.notes])],
+    // 受託制作の締めた額・外した売上明細の注記は入金の側（利益に入れない・外した入金）だけを出す。会社の受託の段も入金の PL の形（inProfit が false）
+    notes: [...new Set([...cash.notes, ...accrual.notes.filter((note) => !isAccrualOnlyContractNote(note))])],
+    // 会社全体の注記は BS（計上と同じ）のものに、入金ベースの受託制作の件数と額の注記を足す
+    companyNotes: [...accrual.companyNotes.filter((note) => !isAccrualOnlyContractNote(note)), ...cash.companyNotes.filter(isCashContractNote)],
+    ...(cash.contractProduction ? {contractProduction: cash.contractProduction} : {}),
     months: cash.months, firstMonth: cash.firstMonth,
     workPl, workDetail,
     companyPl: {...cash.companyPl, rows: [...plRows, ...companyRows]},

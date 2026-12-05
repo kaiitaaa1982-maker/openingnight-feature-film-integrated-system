@@ -1,0 +1,28 @@
+/* 報酬の画面。見た目の決まり: core の docs/design/integrated-system-visual.md（色7つ・赤の面は「! 赤字」だけ・角丸0・影なし）。
+   表は共通の表（EditSheet。src/ui/edit-sheet.css）。トークンはこの画面の中だけに置く */
+.cp{--ink:#111111;--paper:#ffffff;--soft:#f3f1ec;--sub:#5e5850;--faint:#6b655c;--rule:#cfc8ba;--red:#b3261e;
+  --jp:"Noto Sans JP","Yu Gothic","Hiragino Sans","Meiryo",sans-serif;
+  display:grid;gap:10px;min-width:0;color:var(--ink);background:var(--paper);font-family:var(--jp);font-size:15px}
+.cp *{border-radius:0;box-shadow:none}
+.cp-mute{color:var(--faint)}
+.cp-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.cp-sum{display:inline-flex;align-items:baseline;gap:2px 6px;font-variant-numeric:tabular-nums}
+.cp-sum b{font-size:24px;font-weight:800}
+.cp-k{color:var(--sub);font-size:13px;font-weight:700}
+.cp-u{color:var(--faint);font-size:13px;margin-left:2px}
+.cp-margin{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--ink);font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.cp-margin.is-deficit{background:var(--red);border-color:var(--red);color:var(--paper)}
+.cp-margin.is-deficit .cp-u{color:var(--paper)}
+.cp-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.cp-tools button{min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit;cursor:pointer}
+.cp-tools button:hover{background:var(--soft);color:var(--ink)}
+.cp-tools button.cp-primary{background:var(--ink);color:var(--paper);font-weight:800}
+.cp-tools button.cp-ai{margin-left:auto}
+.cp-tools button.cp-ai.is-on{background:var(--ink);color:var(--paper);font-weight:800}
+.cp-tools button:disabled{border-color:var(--rule);background:var(--paper);color:var(--faint);cursor:default}
+.cp-n{color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
+.cp-reverse{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.cp-reverse input{min-height:44px;min-width:0;width:16em;max-width:100%;padding:0 8px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit}
+.cp-fail{margin:0;padding:8px 12px;border:1px solid var(--red);color:var(--red);font-weight:700}
+.cp-sheet{min-width:0}
+.cp-notes{margin:0;padding-left:1.2em;color:var(--faint);font-size:13px}
