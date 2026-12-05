@@ -46,7 +46,8 @@ async function fixture({t, bucket = null}) {
   const db = bucket ? new R2LargeValueDatabase(raw, bucket) : raw;
   const app = new Hono();
   app.use('/api/*', async (c, next) => {
-    c.set('identity', {org_id: Number(c.req.header('x-org') || 1), user_id: Number(c.req.header('x-user') || 1), role: c.req.header('x-role') || 'admin', noProjects: c.req.header('x-no-projects') === '1'});
+    // 人のログインの identity（src/cloud-worker.mjs のメールつき JWT・src/app.mjs の resolveLocal が付ける印）。台本の確定は人のログインだけが通る（FR-PROD-SCHED-110）
+    c.set('identity', {org_id: Number(c.req.header('x-org') || 1), user_id: Number(c.req.header('x-user') || 1), role: c.req.header('x-role') || 'admin', noProjects: c.req.header('x-no-projects') === '1', via: 'access', auth_kind: 'person'});
     await next();
   });
   // 作品への権限: 組織の案件すべて。x-no-projects の人は案件の権限を持たない

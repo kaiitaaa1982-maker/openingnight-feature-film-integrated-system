@@ -2,8 +2,10 @@
 // 一覧: 案件ごとに1行（確定・下書き・総合計・札）。1冊: 判定の1行・重要な数字（区分ごとの小計と前の版との差、区分／部署の切り替え）・例外だけ。
 // 明細は区分を押すと開く。操作は「予算書を置く」「直して版にする」「確定する」「取り消す」。値は受け口から読むだけで、合計は受け口が明細から導いた値。
 // 型（テンプレ）のタブ: 型の一覧・費目・版、Excel で落とす、案件の版や予算書 xlsx から型を作る。1冊から「型から作る」「型にも足す」「Excel で落とす」
+// 読み取りのタブ: 予算書の読み取りの定義の一覧・版を足す・予行と承認（BudgetReadDefinitions.jsx。FR-PLAN-BUDGET-053）
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Notice} from '../../ui/Notice.jsx';
+import BudgetReadDefinitions from './BudgetReadDefinitions.jsx';
 import './budget.css';
 
 const yen = (value) => (value == null ? '—' : Number(value).toLocaleString('ja-JP'));
@@ -41,20 +43,21 @@ function readFileBase64(file) {
   });
 }
 
-export default function Budget({request}) {
+export default function Budget({request, onNavigate}) {
   const [tab, setTab] = useState('books');
   return (
     <>
       <div className="bd-tabs" role="tablist" aria-label="予算書">
         <button type="button" role="tab" aria-selected={tab === 'books'} onClick={() => setTab('books')}>予算書</button>
         <button type="button" role="tab" aria-selected={tab === 'templates'} onClick={() => setTab('templates')}>型</button>
+        <button type="button" role="tab" aria-selected={tab === 'reads'} onClick={() => setTab('reads')}>読み取り</button>
       </div>
-      {tab === 'books' ? <BudgetBooks request={request} /> : <Templates request={request} />}
+      {tab === 'books' ? <BudgetBooks request={request} onNavigate={onNavigate} /> : tab === 'templates' ? <Templates request={request} /> : <BudgetReadDefinitions request={request} />}
     </>
   );
 }
 
-function BudgetBooks({request}) {
+function BudgetBooks({request, onNavigate}) {
   const [list, setList] = useState(null);
   const [projectId, setProjectId] = useState(null);
   const [error, setError] = useState(null);
@@ -63,7 +66,7 @@ function BudgetBooks({request}) {
     try { setList((await request('/planning/budgets')).budgets); } catch (failure) { setError(failure); }
   }, [request]);
   useEffect(() => { load(); }, [load]);
-  if (projectId != null) return <BudgetBook request={request} projectId={projectId} onBack={() => { setProjectId(null); load(); }} />;
+  if (projectId != null) return <BudgetBook request={request} projectId={projectId} onNavigate={onNavigate} onBack={() => { setProjectId(null); load(); }} />;
   return (
     <section className="bd" data-page="budget-list">
       {error && <Notice error={error} onRetry={load} retryLabel="読み直す" />}
@@ -87,7 +90,7 @@ function BudgetBooks({request}) {
   );
 }
 
-function BudgetBook({request, projectId, onBack}) {
+function BudgetBook({request, projectId, onNavigate, onBack}) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [message, setMessage] = useState(null);
@@ -131,6 +134,8 @@ function BudgetBook({request, projectId, onBack}) {
     <section className="bd" data-page="budget-book" data-ready={v ? `${data.project.id}:${v.versionNo}` : `${data.project.id}:none`}>
       <button type="button" className="bd-back" onClick={onBack}>← 一覧</button>
       <h2>{data.project.title}<span className="bd-sub">{data.project.code}</span></h2>
+      {/* 実費と残金へ（案件のお金の1枚。会社ルートの plans/2026-11-28-production-money-line.md の手順3） */}
+      {onNavigate && <button type="button" className="bd-go" onClick={() => onNavigate('お金', {project: String(projectId)})}>お金へ</button>}
       {error && <Notice error={error} />}
       {message && <p className="bd-message" role="status">{message}</p>}
       <DropZone onFile={importFile} busy={busy} />

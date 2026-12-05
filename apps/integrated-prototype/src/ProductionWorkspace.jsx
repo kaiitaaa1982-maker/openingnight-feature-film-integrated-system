@@ -1,4 +1,6 @@
-// 制作（撮影の編成）。香盤・日々スケ・衣装香盤・ロケ地マップ・準備タスクの5つのタブ（選んだタブと撮影日は URL に残す）。
+// 制作（撮影の編成）。香盤・日々スケ・衣装香盤・準備タスク・役目の5つのタブ（選んだタブと撮影日は URL に残す）。
+// section="scout" はロケハンの画面（ページ ID `ロケハン`）。上に4つの段（地点・回る順・道路使用・許可申請）を出し、地点（ロケ地マップ）・回る順（ロケハン香盤）・道路使用を出す（会社ルートの plans/2026-11-23-location-scout.md の手順10）。
+// 香盤・日々スケの古いタブ（tab=location・scout）の URL は、ロケハンの画面へ移す。
 // 保存は2種類ある:
 // - 役・ロケ地・香盤の詳細（頁・予定尺・ロケ地・出演）・衣装・移動などの項目・入り時間 → 「制作情報を保存」でまとめて保存
 // - シーンと撮影日（日々スケ）→ それぞれの保存ボタンで、その場で保存
@@ -6,7 +8,7 @@
 // 香盤表・日々スケ・衣装香盤は Excel と印刷（印刷用HTML）で出せる（シート定義は work/production-print.mjs）。
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import './production-ui.css';
-import ProductionLocationPlan from './ProductionLocationPlan.jsx';
+import LocationLayout from './production/location-layouts/LocationLayout.jsx';
 import {PrepTaskPanel} from './FieldOperations.jsx';
 import CallSheetImport from './production/CallSheetImport.jsx';
 import {useShell} from './shell/context.mjs';
@@ -20,13 +22,35 @@ import {downloadReportXlsx, reportBaseName} from './xlsx-report.mjs';
 import {downloadDocument} from './report-output.mjs';
 import {jstToday} from './work/catalog-model.mjs';
 import CallSheetCheck from './production/CallSheetCheck.jsx';
+import TransitionCheck from './production/TransitionCheck.jsx';
+import {withMark} from './production/transition-view-model.mjs';
+import LocationParkings from './production/LocationParkings.jsx';
+import {addressMapHref, parkingProblems, parkingsOf} from './production/location-parkings-model.mjs';
+import LocationPoints from './production/LocationPoints.jsx';
+import DayLocations from './production/day-locations/DayLocations.jsx';
+import {focusedLocations, nextRoadFocus, pointProblems, pointsOf, withPointPhotos} from './production/location-points-model.mjs';
+import ScoutSchedule from './production/location-scouts/ScoutSchedule.jsx';
+import ScoutSteps from './production/location-scouts/ScoutSteps.jsx';
+import RoadTag from './production/location-scouts/RoadTag.jsx';
+import RoadUseSummary from './production/location-scouts/RoadUseSummary.jsx';
+import {legacyTabStep, pointRef, roadTag, roadTagsByPoint, scoutStep, stepCounts} from './production/location-scouts/scout-steps-model.mjs';
+import ScriptMarksNotice from './production/script-register/ScriptMarksNotice.jsx';
+import WorkRoles from './production/work-roles/WorkRoles.jsx';
+import ScriptAgreements from './production/script-agreements/ScriptAgreements.jsx';
+import {RoleCardActions, RoleCleanupPlan} from './production/RoleCleanup.jsx';
+import {applyRoleCleanup, previewRoleCleanup} from './production/role-cleanup-model.mjs';
+import {marksBySceneNo} from './production/script-register/script-marks-model.mjs';
+import CastList from './production/cast/CastList.jsx';
+import {NgOverlapNotice} from './production/cast/CastNgDays.jsx';
+import UnassignedNotice from './production/schedule-issues/UnassignedNotice.jsx';
+import {reasonsBySceneId} from './production/schedule-issues/unassigned-model.mjs';
 import {
   PRODUCTION_TABS, productionTab, OUTCOME_LABELS, SLOT_KIND_LABELS, splitDayTime, joinDayTime, rebaseDayTime, dayTimeText,
   timeRangeError, shootDateText, countGraphChanges, wardrobeGaps, gapSummary, pageText, koubanGroups, dayLabel, koubanSheet, koubanCharacters,
   dayTimeline, dailyScheduleSheet, callSheet, costumeSheet, sceneCostumeSheet, productionPrintHtml,
 } from './work/production-print.mjs';
 
-const initial = {characters: [], locations: [], locationPlans: [], sceneDetails: [], appearances: [], looks: [], sceneLooks: [], daySlots: [], calls: [], dayCrews: []};
+const initial = {characters: [], locations: [], locationPlans: [], sceneDetails: [], appearances: [], looks: [], sceneLooks: [], daySlots: [], calls: [], dayCrews: [], transitionMarks: []};
 // 撮影日ごとのスタッフの数は、読み込んだ撮影日（days の crew_count）から作り、保存では dayCrews として送る
 const crewRows = (data) => data?.dayCrews || (data?.days || []).map((day) => ({day_id: day.id, crew_count: day.crew_count ?? null}));
 const copyGraph = (data) => Object.fromEntries(Object.keys(initial).map((key) => [key, (key === 'dayCrews' ? crewRows(data) : data?.[key] || []).map((row) => ({...row}))]));
@@ -121,7 +145,7 @@ function ProductionOutput({name, title, sheets, pending = 0, paper, label = '出
   );
 }
 
-export default function ProductionWorkspace({data, request: requestProp, onNavigate, onSwitchOrg}) {
+export default function ProductionWorkspace({data, request: requestProp, onNavigate, onSwitchOrg, section = 'schedule'}) {
   const shell = useShell();
   const request = requestProp || shell.request;
   const readOnly = Boolean(shell.readOnly);
@@ -134,10 +158,30 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
   const [roleName, setRoleName] = useState(''), [lookCharacter, setLookCharacter] = useState(''), [locationName, setLocationName] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false), [dayScope, setDayScope] = useState('day');
   const [callSheetOpen, setCallSheetOpen] = useState(false);
+  // 台本を「まず登録」したときに残した印（FR-PROD-STRUCT-016）。読めなければ知らせの中で言う
+  const [scriptMarks, setScriptMarks] = useState(null);
+  const markLabels = useMemo(() => marksBySceneNo(scriptMarks?.marks), [scriptMarks]);
+  // 日程案で撮影日に入らなかったシーン（FR-PROD-SCHED-025）。読めなければ知らせの中で言う
+  const [unassigned, setUnassigned] = useState(null);
+  const unassignedReasons = useMemo(() => reasonsBySceneId(unassigned?.issues), [unassigned]);
   const [tabParam, setTab] = useParamState(shell, 'tab', 'kouban');
   const [dayParam, setDayParam] = useParamState(shell, 'day', null);
   const [costumeView, setCostumeView] = useParamState(shell, 'view', 'looks');
   const tab = productionTab(tabParam);
+  const scoutMode = section === 'scout';
+  const go = onNavigate || shell.navigate;
+  // ロケハンの画面の段（URL の step）と、段の件数・札のための道路使用の依頼とロケハンの一覧
+  const [stepParam, setStepParam] = useParamState(shell, 'step', null);
+  const [roadUse, setRoadUse] = useState(null), [scoutList, setScoutList] = useState(null), [focusPoint, setFocusPoint] = useState(null);
+  // 道路使用の依頼を開いているロケ地の key（開いている間はほかのロケ地を畳む）
+  const [roadFocus, setRoadFocus] = useState(null);
+  useEffect(() => { setRoadFocus(null); }, [workId, scoutMode]);
+  // 読めなかったとき（権限なし・通信の失敗）は「読み込み中」と分けて知らせる。roadCanWrite は依頼を出せる人か（受け口の canWrite）
+  const [scoutLoadError, setScoutLoadError] = useState(null), [roadCanWrite, setRoadCanWrite] = useState(false), [scoutReloadNo, setScoutReloadNo] = useState(0);
+  const legacyStep = scoutMode ? null : legacyTabStep(tabParam);
+  useEffect(() => {
+    if (legacyStep) go?.('ロケハン', {step: legacyStep}, {replace: true});
+  }, [legacyStep]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ok = (message) => setNotice({tone: 'ok', message});
   const warn = (message, details) => setNotice({tone: 'warn', message, details});
@@ -151,12 +195,24 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
       setSnapshot(result);
       setGraph(copyGraph(result));
       setConfirmDiscard(false);
+      try {
+        const marks = await request(`/workflow/script-marks?workId=${workId}`);
+        if (n === loadNo.current) setScriptMarks(marks);
+      } catch (error) {
+        if (n === loadNo.current) setScriptMarks({error: error.message || '読み込みに失敗しました'});
+      }
+      try {
+        const issues = await request(`/workflow/unassigned-scenes?workId=${workId}`);
+        if (n === loadNo.current) setUnassigned(issues);
+      } catch (error) {
+        if (n === loadNo.current) setUnassigned({error: error.message || '読み込みに失敗しました'});
+      }
     } catch (error) {
       if (n === loadNo.current) fail(error);
     }
   }
   useEffect(() => {
-    setSnapshot(null); setGraph(initial); setNotice(null); setDayEdit(null); setSceneEdit(null); setNewScene(emptyScene()); setConfirmDiscard(false); setCallSheetOpen(false);
+    setSnapshot(null); setScriptMarks(null); setUnassigned(null); setGraph(initial); setNotice(null); setDayEdit(null); setSceneEdit(null); setNewScene(emptyScene()); setConfirmDiscard(false); setCallSheetOpen(false);
     load();
   }, [workId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -166,12 +222,26 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
   const sceneDirty = sceneEdit ? (JSON.stringify(sceneEdit) !== sceneEditBase ? 1 : 0) : (newScene.scene_no || newScene.location || newScene.synopsis ? 1 : 0);
   const unsavedCount = graphChanges + dayDirty + sceneDirty;
   const registerUnsaved = shell.registerUnsaved;
-  useEffect(() => { registerUnsaved?.('production-workspace', unsavedCount, '制作（香盤・日々スケ・衣装）'); }, [registerUnsaved, unsavedCount]);
-  useEffect(() => () => registerUnsaved?.('production-workspace', 0, '制作（香盤・日々スケ・衣装）'), [registerUnsaved]);
+  const unsavedLabel = scoutMode ? 'ロケハン（地点）' : '制作（香盤・日々スケ・衣装）';
+  useEffect(() => { registerUnsaved?.('production-workspace', unsavedCount, unsavedLabel); }, [registerUnsaved, unsavedCount, unsavedLabel]);
+  useEffect(() => () => registerUnsaved?.('production-workspace', 0, ''), [registerUnsaved]);
 
   function change(key, fn) { setGraph((current) => ({...current, [key]: fn(current[key])})); }
   function editRow(key, where, patch) { change(key, (rows) => rows.map((row) => (where(row) ? {...row, ...patch} : row))); }
+  // 地点の写真はその場で受け口へ書くので、保存済みの写しと編集中の写しを同じに直す（未保存の件数に数えない）。
+  // 写真の受け口は制作の版を1つ進めるので、保存済みの版も応答の版にそろえる（ほかの人の変更が間にあれば、次の保存が 409 で知らせる）
+  function setPointPhotos(locationKey, pointKey, photosOf, version) {
+    setSnapshot((current) => (current ? {...current, ...(Number.isSafeInteger(version) && version === current.version + 1 ? {version} : {}), locations: withPointPhotos(current.locations, locationKey, pointKey, photosOf)} : current));
+    change('locations', (rows) => withPointPhotos(rows, locationKey, pointKey, photosOf));
+  }
   function removeRow(key, where) { change(key, (rows) => rows.filter((row) => !where(row))); }
+  // 役の整理（まとめる・役を削除〈出演・入り時間・衣装ごと〉）を編集中の制作情報に当てる。反映は「制作情報を保存」（FR-PROD-SCHED-130・131）
+  function cleanupRoles(actions) {
+    const moved = previewRoleCleanup(graph, actions).reduce((n, row) => n + row.appearances, 0);
+    setGraph((current) => applyRoleCleanup(current, actions));
+    const merged = actions.filter((a) => a.kind === 'merge').length, deleted = actions.length - merged;
+    ok(`役の整理を当てました（まとめる ${merged}・削除 ${deleted}・動いた出演 ${moved}）。「制作情報を保存」で反映し、「変更を取り消す」で戻せます`);
+  }
   function detail(scene) { return graph.sceneDetails.find((item) => item.scene_id === scene.id) || {scene_id: scene.id, page_eighths: null, estimated_minutes: null, location_key: null, note: null}; }
   function setDetail(sceneId, patch) { change('sceneDetails', (rows) => (rows.some((item) => item.scene_id === sceneId) ? rows.map((item) => (item.scene_id === sceneId ? {...item, ...patch} : item)) : [...rows, {scene_id: sceneId, page_eighths: null, estimated_minutes: null, location_key: null, note: null, ...patch}])); }
 
@@ -199,7 +269,15 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
         if (message) problems.push({row: target ? shootDateText(target.shoot_date) : '撮影日未確認', column: slot.label || '項目', message});
       }
     });
-    if (problems.length) { warn('時刻を確認してください。保存していません。', problems); return; }
+    const timeProblems = problems.length;
+    graph.locations.forEach((location) => {
+      parkingProblems(parkingsOf(location)).forEach((problem) => problems.push({row: location.name, column: `駐車場${problem.index + 1}`, message: problem.message}));
+    });
+    const parkingCount = problems.length - timeProblems;
+    graph.locations.forEach((location) => {
+      pointProblems(pointsOf(location)).forEach((problem) => problems.push({row: location.name, column: `地点${problem.index + 1}`, message: problem.message}));
+    });
+    if (problems.length) { warn(timeProblems ? '時刻を確認してください。保存していません。' : parkingCount ? '駐車場を確認してください。保存していません。' : '地点を確認してください。保存していません。', problems); return; }
     setBusy(true); setNotice(null);
     try {
       await request(`/production/${workId}`, {method: 'PUT', headers: {'If-Match': String(snapshot.version)}, body: JSON.stringify(graph)});
@@ -269,6 +347,21 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
     }
   }
 
+  // 日程案の未割当を、登録済みの撮影日の最後に足す（FR-PROD-SCHED-094）
+  async function assignUnassigned(day, issue) {
+    if (!day || readOnly || graphFirst()) return;
+    setBusy(true); setNotice(null);
+    try {
+      const result = await request('/workflow/unassigned-scenes/assign', {method: 'POST', body: JSON.stringify({dayId: day.id, version: day.version, sceneIds: [issue.sceneId]})});
+      await load();
+      ok(result.message);
+    } catch (error) {
+      fail(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function saveScene(event) {
     event.preventDefault();
     if (readOnly || graphFirst()) return;
@@ -301,13 +394,63 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
     setNotice(null);
     requestAnimationFrame(() => sceneEditorRef.current?.scrollIntoView({block: 'start', behavior: 'smooth'}));
   }
-  function openLocationScene(scene) { setTab('kouban'); openScene(scene); }
+  function openLocationScene(scene) {
+    if (scoutMode) { go?.('制作', {tab: 'kouban'}); return; }
+    setTab('kouban'); openScene(scene);
+  }
   function selectDay(target) {
     if (dayDirty) { warn('編集中の日々スケがあります。保存するか「修正をやめる」を押してから撮影日を切り替えてください。'); return; }
     setDayEdit(null);
     setDayParam(String(target.id));
   }
+  // 日々スケの撮影日のロケ地から、ロケハンの画面の地点のそのロケ地のカードへ（直すのはそこ）。
+  // URL の loc は開いたときの1回だけ読み、段「地点」で開いたときだけ使う（ほかの段で残しておくと、あとで地点へ移ったときに急に動くため）
+  const [focusLocation, setFocusLocation] = useState(() => (scoutMode && (stepParam == null || stepParam === 'points') ? shell.getParam('loc', null) : null));
+  useEffect(() => {
+    if (scoutMode && shell.getParam('loc', null)) shell.setParam('loc', null, {replace: true});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const hasPoints = (snapshot?.locations || []).some((l) => pointsOf(l).length > 0);
+  const step = scoutStep(stepParam, {hasPoints});
+  // 段の指定が無いときの既定（地点が無ければ地点、あれば回る順）は、最初に読めたときに URL へ書いて固定する。
+  // 書かないと、最初の地点を保存した瞬間に段が「回る順」へ勝手に変わる
+  useEffect(() => {
+    if (scoutMode && snapshot && stepParam == null) setStepParam(step);
+  }, [scoutMode, snapshot == null]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 段を移るのは画面の移動と同じ道を通す（回る順の未保存の編集があれば確認が出る。shell.setParam は未保存の確認を通らない）
+  function changeStep(id) {
+    if (id === step) return true;
+    return go?.('ロケハン', {step: id}, {replace: true}) !== false;
+  }
+  function openLocation(key) {
+    if (!scoutMode) { go?.('ロケハン', {step: 'points', loc: key}); return; }
+    if (changeStep('points')) setFocusLocation(key);
+  }
+  // 札を押す: 申請があれば許可申請のその申請、なければ地点の段でその地点の詳細（依頼はそこで出す・直す）
+  function openRoadTag(tag, locationKey, pointKey) {
+    if (tag.permitId) { go?.('許可申請', {permit: String(tag.permitId)}); return; }
+    if (!locationKey || !pointKey || !changeStep('points')) return;
+    setFocusLocation(locationKey);
+    setFocusPoint((current) => ({locationKey, pointKey, n: (current?.n || 0) + 1}));
+  }
+  useEffect(() => {
+    if (!scoutMode || !workId) return undefined;
+    let alive = true;
+    setScoutLoadError(null);
+    request(`/production/${workId}/road-use-requests`).then((r) => { if (alive) { setRoadUse(r.requests || []); setRoadCanWrite(Boolean(r.canWrite)); } })
+      .catch((error) => { if (alive) { setRoadUse(null); setScoutLoadError(error); } });
+    request(`/production/${workId}/location-scouts`).then((r) => alive && setScoutList(r.scouts || []))
+      .catch((error) => { if (alive) { setScoutList(null); setScoutLoadError(error); } });
+    return () => { alive = false; };
+  }, [scoutMode, workId, step, snapshot?.version, scoutReloadNo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!scoutMode || step !== 'points' || !focusLocation || !snapshot) return;
+    const key = focusLocation;
+    setFocusLocation(null);
+    requestAnimationFrame(() => [...(workspaceRef.current?.querySelectorAll('[data-location-key]') || [])].find((el) => el.getAttribute('data-location-key') === key)
+      ?.scrollIntoView({block: 'start', behavior: 'smooth'}));
+  }, [scoutMode, step, focusLocation, snapshot]);
   function openLocationDay(target) {
+    if (scoutMode) { go?.('制作', {tab: 'day', day: String(target.id)}); return; }
     setTab('day');
     selectDay(target);
     requestAnimationFrame(() => workspaceRef.current?.scrollIntoView({block: 'start', behavior: 'smooth'}));
@@ -389,6 +532,11 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
   const sceneForm = sceneEdit || newScene;
   const setSceneForm = (patch) => (sceneEdit ? setSceneEdit({...sceneEdit, ...patch}) : setNewScene({...newScene, ...patch}));
 
+  // 地点の道路使用の札（依頼を読み終えるまでは出さない）
+  const roadTags = roadTagsByPoint(roadUse || []);
+  const roadTagFor = (locationKey, pointKey, name = '') => (roadUse == null ? null
+    : <RoadTag tag={roadTags.get(pointRef(locationKey, pointKey)) || roadTag([])} pointName={name} canWrite={roadCanWrite && !readOnly} onOpen={(tag) => openRoadTag(tag, locationKey, pointKey)} />);
+
   const koubanPanel = (
     <>
       <details ref={sceneEditorRef} className="production-add" open={sceneEdit ? true : undefined}>
@@ -416,6 +564,8 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
       </>}>
         <ProductionOutput label="香盤表" name={`香盤表${workTitle ? `_${workTitle}` : ''}`} title={`${workTitle} 香盤表`.trim()} pending={graphChanges}
           paper={characters.length > 10 ? 'A3 landscape' : 'A4 landscape'} sheets={() => [koubanSheet(production, {workTitle, dataAsOf: new Date().toISOString()})]} />
+        <ScriptMarksNotice marks={scriptMarks} onOpen={(artifactId) => (onNavigate || shell.navigate)?.('台本・香盤', {artifact: String(artifactId)})} />
+        <UnassignedNotice unassigned={unassigned} days={days} busy={busy || readOnly} onAssign={assignUnassigned} />
         {scenes.length === 0
           ? (
             <>
@@ -434,7 +584,7 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
                 <thead>
                   <tr>
                     <th scope="col" className="production-sticky-col">S#</th><th scope="col">昼夜</th><th scope="col">頁</th><th scope="col">場所</th><th scope="col">内容</th>
-                    {castOrder.map((character) => <th scope="col" key={character.key} className="production-cast-head" title={`${character.name}（${character.actor_name || '俳優未定'}）`}>{character.short_name || character.name}</th>)}
+                    {castOrder.map((character) => <th scope="col" key={character.key} className="production-cast-head" title={`${character.name}（${character.castName || character.actor_name || '俳優未定'}）`}>{character.short_name || character.name}</th>)}
                     <th scope="col">予定尺（分）</th>
                   </tr>
                 </thead>
@@ -446,7 +596,7 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
                         const item = detail(scene), location = locByKey.get(item.location_key);
                         return (
                           <tr key={scene.id}>
-                            <th scope="row" className="production-sticky-col"><button type="button" className="production-scene-open" onClick={() => openScene(scene)}>S#{scene.scene_no}</button></th>
+                            <th scope="row" className="production-sticky-col"><button type="button" className="production-scene-open" onClick={() => openScene(scene)}>S#{scene.scene_no}</button>{markLabels.has(scene.scene_no) && <span className="production-mark" title={`台本の確かめていない印: ${markLabels.get(scene.scene_no)}`}>要確認 {markLabels.get(scene.scene_no)}</span>}{unassignedReasons.has(scene.id) && <span className="production-unassigned-tag" title={`日程案の未割当: ${unassignedReasons.get(scene.id)}`}>未割当</span>}</th>
                             <td>{scene.day_night ? labelOf('dayNight', scene.day_night) : '—'}</td>
                             <td><input aria-label={`S#${scene.scene_no} の頁（1/8頁単位の小数）`} type="number" min="0" step="0.125" value={item.page_eighths == null ? '' : Number(item.page_eighths) / 8} onChange={(event) => setDetail(scene.id, {page_eighths: event.target.value === '' ? null : Math.round(Number(event.target.value) * 8)})} />{item.page_eighths != null && <small>{pageText(item.page_eighths)}頁</small>}</td>
                             <td><select aria-label={`S#${scene.scene_no} のロケ地`} value={item.location_key || ''} onChange={(event) => setDetail(scene.id, {location_key: nullable(event.target.value)})}><option value="">{scene.location || '未定'}</option>{locations.map((loc) => <option key={loc.key} value={loc.key}>{loc.name}</option>)}</select>{location?.address && <small>{location.address}</small>}</td>
@@ -472,19 +622,18 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
       </Section>
       <Section title="役・キャスト" extra={<span className="count">{characters.length} 役</span>}>
         <form className="production-inline" onSubmit={addRole}><input aria-label="追加する役名" placeholder="役名" value={roleName} onChange={(event) => setRoleName(event.target.value)} /><button disabled={readOnly}>役を追加</button></form>
+        <RoleCleanupPlan graph={graph} workId={workId} disabled={readOnly || busy} onApply={cleanupRoles} />
         <div className="production-cards">
           {characters.map((character) => (
             <article className="production-mini" key={character.key}>
               <Field label="役名" value={character.name} onChange={(value) => editRow('characters', (x) => x.key === character.key, {name: value})} />
               <Field label="略称（香盤の見出し）" value={character.short_name} onChange={(value) => editRow('characters', (x) => x.key === character.key, {short_name: value})} />
               <Field label="俳優" value={character.actor_name} onChange={(value) => editRow('characters', (x) => x.key === character.key, {actor_name: value})} />
-              <button type="button" className="secondary" onClick={() => {
-                if (graph.appearances.some((a) => a.character_key === character.key) || graph.looks.some((l) => l.character_key === character.key) || graph.calls.some((a) => a.character_key === character.key)) {
-                  warn(`「${character.name}」には出演・衣装・入り時間があります。先にそれらを外してから削除してください。`);
-                  return;
-                }
-                removeRow('characters', (x) => x.key === character.key);
-              }}>役を削除</button>
+              <p className="production-cast-link" data-cast-status={character.castStatus || 'none'}>
+                {character.castStatus === 'linked' ? <>キャスト <strong>{character.castName}</strong></> : character.castStatus === 'unmatched' ? <span className="tag">未照合</span> : null}
+              </p>
+              <button type="button" className="secondary" disabled={readOnly || busy} onClick={() => cleanupRoles([{kind: 'delete', key: character.key}])}>役を削除</button>
+              <RoleCardActions character={character} characters={characters} disabled={readOnly || busy} onApply={cleanupRoles} />
             </article>
           ))}
         </div>
@@ -563,6 +712,10 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
             </div>
           </div>
           <CallSheetCheck day={day} graph={graph} characters={characters} scenes={scenes} readOnly={readOnly} onCrew={(value) => setCrew(day, value)} />
+          <TransitionCheck day={day} graph={{...graph, scenes, transitions: snapshot.transitions}} readOnly={readOnly}
+            onMark={(sceneId, patch) => change('transitionMarks', (rows) => withMark(rows, day.id, sceneId, patch))} />
+          {/* その日のロケ地（手順7。読むだけ。保存済みの配置図・部屋割り・地点と写真・道路使用。直すのはロケハンの地点） */}
+          <DayLocations workId={workId} dayId={day.id} workTitle={workTitle} request={request} refreshKey={snapshot.version} onOpenLocation={openLocation} />
         </Section>
       )}
       {dayEdit && (
@@ -622,7 +775,7 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
             {characters.map((character) => {
               const looks = graph.looks.filter((look) => look.character_key === character.key);
               return looks.length ? (
-                <Section key={character.key} title={`${character.name}｜${character.actor_name || '俳優未定'}`} extra={<span className="count">{looks.length} ルック</span>}>
+                <Section key={character.key} title={`${character.name}｜${character.castName || character.actor_name || '俳優未定'}`} extra={<span className="count">{looks.length} ルック</span>}>
                   <div className="production-cards">
                     {looks.map((look) => (
                       <article className="production-look" key={look.key}>
@@ -671,23 +824,24 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
 
   const locationPanel = (
     <>
-      <Section title="ロケ地を追加"><form className="production-inline" onSubmit={addLocation}><input aria-label="追加するロケ地名" value={locationName} onChange={(event) => setLocationName(event.target.value)} placeholder="ロケ地名" /><button disabled={readOnly}>ロケ地を追加</button></form></Section>
+      {!roadFocus && <Section title="ロケ地を追加"><form className="production-inline" onSubmit={addLocation}><input aria-label="追加するロケ地名" value={locationName} onChange={(event) => setLocationName(event.target.value)} placeholder="ロケ地名" /><button disabled={readOnly}>ロケ地を追加</button></form></Section>}
       {locations.length === 0 && <p className="empty">ロケ地はまだありません。追加すると、香盤の場所欄で選べるようになります。</p>}
       <div className="production-locations">
-        {locations.map((location) => {
+        {/* 道路使用の依頼を開いている間は、そのロケ地の地点だけを出す（地図が並びすぎて迷わないように。会社ルートの plans/2026-12-03-road-use-ux-and-sketch.md の手順1） */}
+        {focusedLocations(locations, roadFocus).map((location) => {
           const used = scenes.filter((scene) => detail(scene).location_key === location.key);
           const shootDays = days.filter((item) => item.assignments.some((a) => used.some((scene) => scene.id === a.scene_id)));
           const plan = graph.locationPlans.find((item) => item.location_key === location.key);
           return (
-            <article className="card production-location" key={location.key}>
+            <article className="card production-location" key={location.key} data-location-key={location.key}>
               <header><h3>{location.name}</h3><span>{used.length} シーン ／ {pageText(used.reduce((n, scene) => n + (Number(detail(scene).page_eighths) || 0), 0)) || '0'} 頁</span></header>
-              <div className="production-location-layout">
+              {!roadFocus && <><div className="production-location-layout">
                 <div>
                   <div className="production-formgrid">{[['name', '名称'], ['address', '住所'], ['floor', '階'], ['green_room', '控室'], ['parking', '駐車'], ['facilities', '設備'], ['contact', '連絡先'], ['note', '備考']].map(([field, label]) => <Field key={field} label={label} value={location[field]} onChange={(value) => editRow('locations', (x) => x.key === location.key, {[field]: value})} />)}</div>
                   <div className="production-locationfoot">
                     <div className="production-location-links"><strong>使用シーン</strong>{used.length ? used.map((scene) => <button type="button" className="production-scene-open" key={scene.id} onClick={() => openLocationScene(scene)}>S#{scene.scene_no}</button>) : '未指定'}</div>
                     <div className="production-location-links"><strong>撮影日</strong>{shootDays.length ? shootDays.map((item) => <button type="button" className="secondary" key={item.id} onClick={() => openLocationDay(item)}>{shootDateText(item.shoot_date)} {item.unit}</button>) : '未編成'}</div>
-                    {location.address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.address)}`} target="_blank" rel="noopener noreferrer">住所を地図で開く ↗</a>}
+                    {addressMapHref(location.address) && <a href={addressMapHref(location.address)} target="_blank" rel="noopener noreferrer">住所を地図で開く ↗</a>}
                     <button type="button" className="secondary" onClick={() => {
                       if (used.length) { warn(`「${location.name}」を使っているシーンが${used.length}件あります。香盤の場所欄から外してから削除してください。`); return; }
                       removeRow('locationPlans', (x) => x.location_key === location.key);
@@ -695,13 +849,24 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
                     }}>ロケ地を削除</button>
                   </div>
                 </div>
-                <ProductionLocationPlan key={`${workId}:${location.key}:${snapshot.version}`} locationName={location.name} value={plan?.strokes || []} onChange={(strokes) => setLocationPlan(location.key, strokes)} disabled={busy || readOnly} />
+                {/* 配置図（移行 20261126T1947。区画・配線・備品・喫煙スペース）。手書きの見取り図は配置図の「手書き」で直し、「制作情報を保存」で保存する */}
+                <LocationLayout workId={workId} location={location} request={request} editable={!readOnly} disabled={busy}
+                  saved={Boolean(snapshot?.locations?.some((x) => x.key === location.key))}
+                  plan={plan?.strokes || []} onPlanChange={(strokes) => setLocationPlan(location.key, strokes)} planDisabled={busy || readOnly} planResetKey={`${workId}:${location.key}:${snapshot.version}`} />
               </div>
+              <LocationParkings location={location} workTitle={workTitle} request={request} locationName={location.name} parkings={parkingsOf(location)} editable={!readOnly} disabled={busy} onChange={(parkings) => editRow('locations', (x) => x.key === location.key, {parkings})} /></>}
+              <LocationPoints key={`${workId}:${scoutMode ? 1 : 0}`} workId={workId} location={location} request={request} editable={!readOnly} disabled={busy}
+                savedKeys={new Set(pointsOf(snapshot?.locations?.find((x) => x.key === location.key)).map((p) => p.key))}
+                onChange={(points) => editRow('locations', (x) => x.key === location.key, {points})}
+                onPhotos={(pointKey, photosOf, version) => setPointPhotos(location.key, pointKey, photosOf, version)} onError={fail}
+                roadTagFor={scoutMode ? (point) => roadTagFor(location.key, point.key, point.name) : undefined}
+                focusPoint={focusPoint?.locationKey === location.key ? {key: focusPoint.pointKey, n: focusPoint.n} : null}
+                onFocus={(key) => setRoadFocus((now) => nextRoadFocus(now, location.key, Boolean(key)))} />
             </article>
           );
         })}
       </div>
-      <Section title="移動予定" extra={<span className="count">日々スケと共通</span>}>
+      {!roadFocus && <Section title="移動予定" extra={<span className="count">日々スケと共通</span>}>
         {graph.daySlots.some((slot) => slot.kind === 'move') ? (
           <div className="production-table-wrap">
             <table>
@@ -724,20 +889,31 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
             </table>
           </div>
         ) : <p className="empty">日々スケで「移動」を追加すると、ここに表示されます。</p>}
-      </Section>
+      </Section>}
     </>
   );
 
-  const panels = {kouban: koubanPanel, day: dayPanel, costume: costumePanel, location: locationPanel,
-    prep: <PrepTaskPanel workId={workId} workTitle={workTitle} request={request} refreshKey={`${snapshot.version}:${days.length}:${scenes.length}`} />};
+  // 香盤の上に、組んだ撮影日とキャストの NG 日の重なりを出す（FR-PROD-CAST-014）
+  const panels = {kouban: <><NgOverlapNotice workId={workId} request={request} refreshKey={snapshot.version} />{koubanPanel}</>, day: dayPanel, costume: costumePanel,
+    prep: <PrepTaskPanel workId={workId} workTitle={workTitle} request={request} refreshKey={`${snapshot.version}:${days.length}:${scenes.length}`} />,
+    roles: <><WorkRoles workId={workId} request={request} /><ScriptAgreements workId={workId} request={request} /></>,
+    cast: <CastList workId={workId} request={request} />};
+  const scoutPanels = {points: locationPanel,
+    // ロケハン香盤（移行 20261126T1946）。地点は保存済みの地点から選ぶので、保存済みの写し（snapshot）を渡す。保存はロケハンごとの受け口
+    route: <ScoutSchedule workId={workId} workTitle={workTitle} locations={snapshot.locations} request={request} roadTagFor={roadTagFor} />,
+    road: <RoadUseSummary requests={roadUse} error={scoutLoadError} onRetry={() => setScoutReloadNo((n) => n + 1)} canWrite={roadCanWrite && !readOnly}
+      onOpen={(tag, r) => openRoadTag(tag, r.pointMissing ? null : r.locationKey, r.pointMissing ? null : r.pointKey)} />};
+  const counts = stepCounts({locations: snapshot.locations, scouts: scoutList, requests: roadUse});
 
   return (
     <div className="production-workspace stack" ref={workspaceRef}>
-      <section className="card production-head">
+      {scoutMode && <ScoutSteps step={step} counts={counts} onSelect={changeStep} onOpenPermits={() => go?.('許可申請', {pwork: String(workId)})} />}
+      {/* ロケハンの画面では、制作情報の保存（地点・ロケ地）は段「地点」か未保存の変更があるときだけ出す。回る順と道路使用は別の受け口で保存する */}
+      {(!scoutMode || step === 'points' || graphChanges > 0) && <section className="card production-head">
         <div>
-          <h2>撮影の編成</h2>
-          <button type="button" className="text" onClick={() => (onNavigate || shell.navigate)?.('台本・香盤')}>台本を取り込む ↗</button>
-          {!readOnly && <button type="button" className="text" onClick={() => setCallSheetOpen(true)}>日々スケを取り込む</button>}
+          <h2>{scoutMode ? 'ロケ地と地点' : '撮影の編成'}</h2>
+          {!scoutMode && <button type="button" className="text" onClick={() => (onNavigate || shell.navigate)?.('台本・香盤')}>台本を取り込む ↗</button>}
+          {!scoutMode && !readOnly && <button type="button" className="text" onClick={() => setCallSheetOpen(true)}>日々スケを取り込む</button>}
         </div>
         <div className="production-save">
           <span className={graphChanges ? 'production-pending' : ''} aria-live="polite">{pendingText}</span>
@@ -745,7 +921,7 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
           {graphChanges > 0 && !confirmDiscard && <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmDiscard(true)}>変更を取り消す</button>}
           {!graphChanges && <button type="button" className="secondary" disabled={busy} onClick={load}>再読込</button>}
         </div>
-      </section>
+      </section>}
       {confirmDiscard && (
         <Notice tone="warn" title={`未保存の変更 ${graphChanges}件を取り消しますか`} message="取り消すと、保存済みの内容に戻ります。入力した内容は元に戻せません。"
           actions={<><button type="button" onClick={discardChanges}>取り消して保存済みに戻す</button><button type="button" className="secondary" onClick={() => setConfirmDiscard(false)}>戻らない</button></>} />
@@ -753,9 +929,16 @@ export default function ProductionWorkspace({data, request: requestProp, onNavig
       {readOnly && <Notice tone="info" message="閲覧専用の表示です。保存はできません。" compact />}
       {callSheetOpen && !readOnly && <CallSheetImport work={data.selectedWork} request={request} disabled={unsavedCount > 0} onDone={load} onClose={() => setCallSheetOpen(false)} />}
       {noticeView}
-      <Tabs label="制作の表示" value={tab} onChange={(id) => setTab(id)} tabs={PRODUCTION_TABS.map((item) => ({...item, badge: item.id === 'costume' && gapInfo.total ? gapInfo.total : undefined}))}>
-        {(active) => <div className="stack">{panels[active]}</div>}
-      </Tabs>
+      {scoutMode ? (
+        <div className="stack">
+          {scoutLoadError && step !== 'road' && <Notice tone="warn" compact message="道路使用の依頼かロケハンの一覧を読めませんでした。札と件数は出していません。" error={scoutLoadError} onRetry={() => setScoutReloadNo((n) => n + 1)} />}
+          {scoutPanels[step]}
+        </div>
+      ) : (
+        <Tabs label="制作の表示" value={tab} onChange={(id) => setTab(id)} tabs={PRODUCTION_TABS.map((item) => ({...item, badge: item.id === 'costume' && gapInfo.total ? gapInfo.total : undefined}))}>
+          {(active) => <div className="stack">{panels[active]}</div>}
+        </Tabs>
+      )}
     </div>
   );
 }

@@ -1,0 +1,11 @@
+{
+  "date": "2026-11-25",
+  "model": "claude-sonnet-5-5",
+  "language": "royalty-deal/1",
+  "guideHash": "4296ca6d9641c6fb",
+  "total": 10,
+  "passed": 10,
+  "factsMatched": 10,
+  "answered": 10,
+  "failedCases": []
+}

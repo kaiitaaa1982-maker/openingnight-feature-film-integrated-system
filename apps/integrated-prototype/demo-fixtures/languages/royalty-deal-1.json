@@ -1,0 +1,18 @@
+{
+  "format": "royalty-deal/1",
+  "source": {"document": "架空の脚本契約書（架空）.pdf", "pages": 8},
+  "holder": {"partyName": "架空 花子", "category": "screenplay"},
+  "effectiveFrom": {"value": "2027-04", "clause": "第10条", "page": 6},
+  "terms": {
+    "calcMethod": {"value": "rate", "clause": "第6条1項", "page": 4},
+    "baseKind": {"value": "after_window_fee_and_expenses", "clause": "第6条1項", "page": 4},
+    "rate": {"value": "12.5％", "clause": "第6条1項", "page": 4},
+    "windowFeeRate": {"value": "20%", "clause": "第6条2項", "page": 4},
+    "advance": {"value": "300,000円", "clause": "第7条", "page": 5},
+    "minPayment": {"value": "10,000円", "clause": "第8条", "page": 5},
+    "channels": {"value": ["rental", "sell", "digital"], "clause": "第2条", "page": 2},
+    "expenseCategories": {"value": ["宣伝費"], "clause": "第6条3項", "page": 4}
+  },
+  "unread": [],
+  "unsupported": []
+}

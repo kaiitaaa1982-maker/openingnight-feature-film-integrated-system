@@ -1,5 +1,5 @@
 // チーム（管理者）。メンバーを案件ごとの役割で招待し、参加の確定・取り消しを行う。
-// 試作では末尾が .invalid の架空のメールだけを使い、外部へは送らない。期限は日本時間で入力・表示する。
+// 本番の組織で人のログインの管理者だけが実在のメールで招ける（サーバーが realEmailAllowed で知らせる）。デモの組織は架空のメール（.invalid）だけ。招待のメールは送らない。期限は日本時間で入力・表示する。
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {useShell} from '../shell/context.mjs';
 import {Notice} from '../ui/Notice.jsx';
@@ -52,7 +52,7 @@ export function TeamPage({data, request: requestProp}) {
     setTeam((previous) => ({...previous, loading: true, error: null}));
     try {
       const body = await request('/team');
-      setTeam({loading: false, members: body?.members || [], invitations: body?.invitations || []});
+      setTeam({loading: false, members: body?.members || [], invitations: body?.invitations || [], realEmailAllowed: body?.realEmailAllowed === true});
     } catch (error) {
       setTeam((previous) => ({...previous, loading: false, error}));
     }
@@ -77,7 +77,7 @@ export function TeamPage({data, request: requestProp}) {
 
   async function invite(event) {
     event.preventDefault();
-    const checked = validateInvitation(form, {projects});
+    const checked = validateInvitation(form, {projects, realEmailAllowed: team.realEmailAllowed === true});
     setErrors(checked.errors);
     if (!checked.ok) return;
     setBusy('invite');
@@ -85,7 +85,7 @@ export function TeamPage({data, request: requestProp}) {
     try {
       await request('/team/invitations', {method: 'POST', body: JSON.stringify(checked.payload)});
       const project = projectTitle(projects, checked.payload.projectId) || '選んだ案件';
-      setResult({tone: 'ok', message: `${checked.payload.email} を「${project}」の${ROLE_SHORT[checked.payload.role]}として招待する準備をしました。試作のため外部へは送っていません。参加の確定は下の「招待」で行います。`});
+      setResult({tone: 'ok', message: `${checked.payload.email} を「${project}」の${ROLE_SHORT[checked.payload.role]}として招待する準備をしました。招待のメールは送っていません。参加の確定は下の「招待」で行います。`});
       setForm((previous) => ({...previous, email: ''}));
       await load();
     } catch (error) {
@@ -101,7 +101,7 @@ export function TeamPage({data, request: requestProp}) {
     try {
       await request(`/team/invitations/${encodeURIComponent(row.id)}/${action}`, {method: 'POST', body: '{}'});
       setResult({tone: 'ok', message: action === 'accept'
-        ? `${row.email} の参加を確定しました（試作）。「${row.project_title}」を${ROLE_SHORT[row.role] || labelOf('role', row.role)}として扱えます。`
+        ? `${row.email} の参加を確定しました。「${row.project_title}」を${ROLE_SHORT[row.role] || labelOf('role', row.role)}として扱えます。`
         : row.status === 'accepted'
           ? `${row.email} から「${row.project_title}」の権限を外しました。`
           : `${row.email} への招待を取り消しました。`});
@@ -124,7 +124,7 @@ export function TeamPage({data, request: requestProp}) {
     {key: 'expires_at', label: '期限（日本時間）', type: 'text', value: (row) => dateTimeJst(row.expires_at)},
     {key: 'actions', label: '操作', type: 'text', searchable: false, sortable: false, value: () => '', render: (row) => (
       <span className="adm-row-actions">
-        {row.state.canAccept && <button type="button" className="secondary" disabled={readOnly || Boolean(busy)} onClick={() => act(row, 'accept')}>{busy === `accept-${row.id}` ? '処理中…' : '参加を確定（試作）'}</button>}
+        {row.state.canAccept && <button type="button" className="secondary" disabled={readOnly || Boolean(busy)} onClick={() => act(row, 'accept')}>{busy === `accept-${row.id}` ? '処理中…' : '参加を確定'}</button>}
         {row.state.canRevoke && <button type="button" className="text" disabled={readOnly || Boolean(busy)} onClick={() => setConfirmRevoke(row.id)}>{row.state.revokeLabel}</button>}
         {!row.state.canAccept && !row.state.canRevoke && <span className="adm-muted">—</span>}
       </span>
@@ -144,11 +144,11 @@ export function TeamPage({data, request: requestProp}) {
     <div className="stack adm-page">
       <section className="card">
         <h2>メンバーを招待する</h2>
-        <p className="adm-muted">案件ごとに役割を決めて招待します。試作のため、末尾が .invalid の架空のメールだけを使い、外部へは送りません。</p>
+        <p className="adm-muted">{team.realEmailAllowed ? '案件ごとに役割を決めて招待します。招待のメールはシステムから送らないので、本人へは別に伝えてください。' : '案件ごとに役割を決めて招待します。デモの組織では、末尾が .invalid の架空のメールだけを使い、外部へは送りません。'}</p>
         {readOnly && <Notice tone="info" message="設計キャンバスのプレビューです。招待・参加の確定・取り消しはできません（表示だけ）。" compact />}
         <form className="on-form-grid" onSubmit={invite} noValidate>
           <FormField type="email" label="メール" name="email" value={form.email} onChange={(value) => update('email', value)} required error={errors.email}
-            placeholder="例: reviewer@pilot.invalid" hint="架空のメール（末尾 .invalid）だけ使えます。" disabled={readOnly} />
+            placeholder={team.realEmailAllowed ? '例: name@example.com' : '例: reviewer@pilot.invalid'} hint={team.realEmailAllowed ? '入口（Access）にも同じメールを足すまで、本人はログインできません。' : '架空のメール（末尾 .invalid）だけ使えます。'} disabled={readOnly} />
           <EntityPicker label="案件" items={projectItems} value={form.projectId} onChange={(id) => update('projectId', id)} required error={errors.projectId}
             emptyText={projects.length ? "未選択（候補から案件を選んでください）" : "選べる案件がありません"} hint="案件名かコードで探して選びます。" disabled={readOnly} />
           <FormField type="select" label="役割" name="role" value={form.role} onChange={(value) => update('role', value)} options={INVITE_ROLE_OPTIONS}

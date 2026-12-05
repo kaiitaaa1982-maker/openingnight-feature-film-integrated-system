@@ -19,8 +19,9 @@ const K18 = [
   ['作品の月別収支', '収支'], ['PL・BS', 'PL・BS'], ['帳票センター', '帳票センター'],
 ];
 const K18_PAGES = K18.map(([, page]) => page);
-// 代表モードの画面 = K-18 の11画面に、全案件（2026-11-10 代表が足した）を加えた12画面。順はホームの次に全案件
-const REP_PAGES = ['ホーム', '全案件', ...K18_PAGES.slice(1)];
+// 代表モードの画面 = K-18 の11画面に、全案件（2026-11-10 代表が足した）・案件のお金（2026-11-28 代表が足した）・ポスプロ（2026-12-04 代表が足した）を加えた14画面。
+// 順はホームの次に全案件、案件・作品の次にお金、その次にポスプロ（フォルダの並び F02 → F05）
+const REP_PAGES = ['ホーム', '全案件', '企画・作品', 'お金', 'ポスプロ', ...K18_PAGES.slice(2)];
 const AREAS = ['work', 'eigyo', 'sales'];
 
 // 4つの領域の左メニューに出る全画面（売上基幹は2段目の業務をまたいで全部）
@@ -33,25 +34,25 @@ function memoryStorage(initial = {}) {
 
 // ---- 表示モードの定義（nav-model.mjs）----
 
-test('代表モードのメニューは K-18 の11項目と全案件だけで、計画の語は画面のページIDか表示名と一致する', () => {
+test('FR-EXP-PCOST-065 FR-PROD-POST-012 代表モードのメニューは K-18 の11項目と全案件・お金・ポスプロだけで、計画の語は画面のページIDか表示名と一致する', () => {
   assert.equal(K18.length, 11);
   for (const [word, page] of K18) assert.ok(word === page || displayLabel(page) === word, `${word} は ${page} のページIDでも表示名でもない`);
-  assert.deepEqual([...REPRESENTATIVE_PAGES], REP_PAGES, 'REPRESENTATIVE_PAGES は K-18 の順（ホームの次に全案件）');
+  assert.deepEqual([...REPRESENTATIVE_PAGES], REP_PAGES, 'REPRESENTATIVE_PAGES は K-18 の順（ホームの次に全案件、案件・作品の次にお金とポスプロ）');
   const shown = menuPages(viewModeHiddenPages('representative'));
-  assert.equal(shown.length, 12);
+  assert.equal(shown.length, 14);
   assert.deepEqual([...shown].sort(), [...REP_PAGES].sort());
-  // 領域ごとの内訳: 業務基幹4・営業基幹1・売上基幹7（全部が計上の中）
+  // 領域ごとの内訳: 業務基幹6・営業基幹1・売上基幹7（全部が計上の中）
   const byArea = Object.fromEntries(AREAS.map((area) => [area, visibleGroups(area, viewModeHiddenPages('representative')).flatMap((group) => group.items.map((item) => item.page)).sort()]));
-  assert.deepEqual(byArea.work, ['ホーム', '全案件', '作品・商品マスタ', '企画・作品'].sort());
+  assert.deepEqual(byArea.work, ['ホーム', '全案件', '作品・商品マスタ', '企画・作品', 'お金', 'ポスプロ'].sort());
   assert.deepEqual(byArea.eigyo, ['商品・営業']);
   assert.deepEqual(byArea.sales, ['PL・BS', '売上', '帳票センター', '月別消込', '経費', '請求・入金', '収支'].sort());
 });
 
-test('代表モードで外す画面は12画面以外の全部で、新しい画面は足すまで代表モードに出ない', () => {
+test('代表モードで外す画面は14画面以外の全部で、新しい画面は足すまで代表モードに出ない', () => {
   const hidden = viewModeHiddenPages('representative');
-  assert.equal(hidden.size, ALL_PAGES.length - 12);
+  assert.equal(hidden.size, ALL_PAGES.length - 14);
   for (const page of REP_PAGES) assert.ok(!hidden.has(page), page);
-  assert.deepEqual([...hidden, ...REP_PAGES].sort(), [...ALL_PAGES].sort(), '外す画面と12画面で全画面になる（重ならない）');
+  assert.deepEqual([...hidden, ...REP_PAGES].sort(), [...ALL_PAGES].sort(), '外す画面と14画面で全画面になる（重ならない）');
   for (const page of ['全作品のウィンドウ', '売上集計シート', 'MG契約・台帳', '制作', 'チーム', '取込履歴']) assert.ok(hidden.has(page), page);
 });
 
@@ -71,9 +72,9 @@ test('既定は全表示で、全表示は何も外さず既存のメニュー�
   assert.deepEqual(Object.keys(NAV_GROUPS), ['work', 'eigyo', 'sales'], '既存のメニュー定義に領域を足していない（管理・設計は 2026-11-02 に外した）');
 });
 
-test('役割で隠す画面と代表モードは重ねて効く（制作担当は12画面のうち業務基幹の4つだけ）', () => {
+test('FR-EXP-PCOST-065 FR-PROD-POST-012 役割で隠す画面と代表モードは重ねて効く（制作担当は14画面のうち業務基幹の5つだけ。お金は制作担当に隠し、ポスプロは制作の仕事なので出す）', () => {
   const merged = (role) => menuHiddenPages('representative', hiddenPagesForRole(role));
-  assert.deepEqual(menuPages(merged('production')).sort(), ['ホーム', '全案件', '作品・商品マスタ', '企画・作品'].sort());
+  assert.deepEqual(menuPages(merged('production')).sort(), ['ホーム', '全案件', '作品・商品マスタ', '企画・作品', 'ポスプロ'].sort());
   assert.deepEqual(menuPages(merged('editor')).sort(), [...REP_PAGES].sort());
   assert.deepEqual(menuPages(merged('admin')).sort(), [...REP_PAGES].sort());
   // 代表モードの集合は役割の集合を壊さない
@@ -246,7 +247,7 @@ test('AppShell: 全フォルダと共通が並び、管理・設計の欄と旧�
     assert.equal(h.text(h.allMenuLinks()[0]), 'フォルダ一覧');
     // 全案件はフォルダ一覧の次（代表 2026-11-06「全ての案件が表示される前提で UI を整えてほしい」）
     assert.equal(h.text(h.allMenuLinks()[1]), '全案件');
-    assert.deepEqual(h.menuSlugs(), ['all-works', 'partners', 'work-data', 'work-templates', 'demo', 'source-tree', 'team', 'import-history', 'folders', 'sheet-sample']);
+    assert.deepEqual(h.menuSlugs(), ['all-works', 'partners', 'work-data', 'work-templates', 'demo', 'source-tree', 'storage', 'team', 'import-history', 'folders', 'sheet-sample']);
     // 業務ひな型は全フォルダから開けるので、空の F16・F17 も押せる
     assert.deepEqual(h.folderButtons().filter((n) => n.props.disabled).map((n) => h.text(n).slice(0, 3)), []);
   } finally { h.close(); }
@@ -395,7 +396,7 @@ test('AppShell: localStorageが無い・壊れている・読み書き不能で�
       assert.equal(h.pressedMode(), '全表示');
       h.click('代表モード');
       assert.equal(h.pressedMode(), '代表モード');
-      assert.deepEqual(h.menuSlugs().sort(), ['all-works', 'catalog', 'planning']);
+      assert.deepEqual(h.menuSlugs().sort(), ['all-works', 'catalog', 'money', 'planning']);
     } finally { h.close(); }
   }
 });

@@ -1,0 +1,77 @@
+/* 見る画面の PowerPoint（PptxView.jsx）。docs/design/integrated-system-visual.md の §1 の7色・影なし。
+   画面の部品（帯・ボタン・札）は角丸0。原本の図形の形（角丸四角・楕円など）は原本の中身なので、形のまま SVG の path で描く。
+   原本の文字の色は使わずインクの色、図形の塗り・表の見出しは var(--soft) の面、線は var(--ink) か var(--rule)。スライドの背景は白。
+   トークンは source-viewer.css の .sv にある */
+
+/* 帯の下の1行: 出していないもの・途中までの札 */
+.px-omit { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; padding: 0 12px; border-bottom: 1px solid var(--rule); color: var(--sub); font-size: 13px; }
+/* 崩れるスライドの番号と、PDF の写しが無い・読めない理由（PptxView.jsx の px-copy）。写しで見せているときは写しの札と番号 */
+.px-copy { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.px-more { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; color: var(--ink); }
+
+/* スライドの枠。拡大したときに送るのはこの中だけ（ページ全体は横にはみ出さない） */
+.px-stage { flex: 1 1 auto; min-height: 0; display: flex; overflow: auto; padding: 16px; background: var(--soft); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.sv .px-stage:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+/* スライド。図形はスライドの px で絶対に置く。はみ出した物は PowerPoint のスライドショーと同じく切る */
+.px-slide {
+  --px-serif: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS Mincho", serif;
+  position: relative; flex: 0 0 auto; margin: auto; overflow: hidden;
+  background: var(--paper); border: 1px solid var(--rule); color: var(--ink);
+  font-family: var(--jp); font-size: 24px; line-height: 1.2; text-align: left;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  user-select: text;
+}
+.px-sh { position: absolute; transform-origin: 50% 50%; }
+.px-svg { position: absolute; left: 0; top: 0; overflow: visible; }
+
+/* 図形の中の文字の枠。縦位置は上・中・下 */
+.px-tx { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: visible; }
+.px-tx.top { justify-content: flex-start; }
+.px-tx.middle { justify-content: center; }
+.px-tx.bottom { justify-content: flex-end; }
+.px-tx-in { min-width: 0; }
+.px-tx.nw .px-p { white-space: pre; }
+/* 縦書き。ea は日本語を立てて英数字を寝かせる、rot は全部を寝かせる、stack は全部を立てる、rot270 は下から上 */
+.px-tx.v-ea, .px-cv.v-ea { writing-mode: vertical-rl; text-orientation: mixed; }
+.px-tx.v-rot, .px-cv.v-rot { writing-mode: vertical-rl; text-orientation: sideways; }
+.px-tx.v-stack, .px-cv.v-stack { writing-mode: vertical-rl; text-orientation: upright; }
+.px-tx.v-rot270, .px-cv.v-rot270 { writing-mode: sideways-lr; }
+
+/* 段落と文字 */
+.px-p { margin: 0; padding: 0; white-space: pre-wrap; overflow-wrap: break-word; line-break: strict; }
+.px-bu { display: inline-block; text-indent: 0; white-space: pre; font-weight: 400; font-style: normal; text-decoration: none; }
+.px-slide .rn-sf { font-family: var(--px-serif); }
+.px-slide .rn-ss { font-family: var(--jp); }
+.px-slide .rn-b { font-weight: 700; }
+.px-slide .rn-sf.rn-b { -webkit-text-stroke: 0.3px currentColor; }
+.px-slide .rn-i { font-style: italic; }
+.px-slide .rn-u { text-decoration-line: underline; }
+.px-slide .rn-u2 { text-decoration-line: underline; text-decoration-style: double; }
+.px-slide .rn-s, .px-slide .rn-s2 { text-decoration-line: line-through; }
+.px-slide .rn-s2 { text-decoration-style: double; }
+.px-slide .rn-u.rn-s, .px-slide .rn-u.rn-s2, .px-slide .rn-u2.rn-s, .px-slide .rn-u2.rn-s2 { text-decoration-line: underline line-through; }
+.px-slide .rn-sup { vertical-align: super; }
+.px-slide .rn-sub { vertical-align: sub; }
+.px-slide .rn-cap { text-transform: uppercase; }
+.px-slide .rn-sc { font-variant: small-caps; }
+
+/* 画像（トリミングは枠で切る）と、描かない物の枠 */
+.px-pic { overflow: hidden; }
+.px-crop { position: absolute; inset: 0; overflow: hidden; }
+.px-crop img { position: absolute; max-width: none; max-height: none; user-select: none; }
+.px-fig { display: flex; align-items: center; justify-content: center; border: 1px solid var(--rule); background: var(--soft); }
+
+/* 表（全体の table・td の決まりを打ち消す）。罫線と塗りはモデルのとおり */
+.px-slide .px-t { position: absolute; margin: 0; border-collapse: collapse; border-spacing: 0; table-layout: fixed; font-size: inherit; }
+.px-slide .px-t td { border: 0; background: transparent; white-space: normal; text-align: left; font-weight: inherit; overflow: hidden; }
+.px-slide .px-t td.rn-sh { background: var(--soft); }
+.px-cv { width: fit-content; margin-left: auto; }
+
+/* 読めなかったスライド */
+.px-bad { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+
+@media (max-width: 760px) {
+  .px-omit { padding: 0 8px; }
+  .px-stage { padding: 8px; }
+}

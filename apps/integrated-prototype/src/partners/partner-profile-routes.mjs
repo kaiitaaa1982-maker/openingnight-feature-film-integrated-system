@@ -1,5 +1,6 @@
 // 取引先の請求・連絡先情報のAPI。修正は新しい版の追加だけで、過去の版は残る（表の更新・削除はトリガーで禁止）。
 import {normalizeProfile, PARTNER_ROLES} from './partner-profile.mjs';
+import {positivePathId} from '../core/path-id.mjs';
 
 const parseRow = (row) => (row ? {...row, roles: JSON.parse(row.roles_json || '[]')} : null);
 
@@ -17,7 +18,8 @@ export function registerPartnerProfileRoutes(app, {db, bad, body}) {
   app.get('/api/partners/:id/profile', async (c) => {
     const i = c.get('identity');
     if (i.role === 'production') return bad(c, PRODUCTION_DENIED, 403);
-    const partnerId = Number(c.req.param('id'));
+    const partnerId = positivePathId(c.req.param('id'));
+    if (partnerId == null) return bad(c, '取引先が見つかりません', 404);
     const partner = await db.get('SELECT id, code, name, kind, region FROM partners WHERE org_id=? AND id=?', [i.org_id, partnerId]);
     if (!partner) return bad(c, '取引先が見つかりません', 404);
     const versions = (await db.all(`SELECT v.*, u.display_name AS created_by_name FROM partner_profile_versions v LEFT JOIN users u ON u.id=v.created_by
@@ -28,8 +30,8 @@ export function registerPartnerProfileRoutes(app, {db, bad, body}) {
   app.post('/api/partners/:id/profile-versions', async (c) => {
     const i = c.get('identity');
     if (i.role === 'production') return bad(c, 'この役割では取引先の情報を変更できません', 403);
-    const partnerId = Number(c.req.param('id'));
-    if (!await db.get('SELECT 1 FROM partners WHERE org_id=? AND id=?', [i.org_id, partnerId])) return bad(c, '取引先が見つかりません', 404);
+    const partnerId = positivePathId(c.req.param('id'));
+    if (partnerId == null || !await db.get('SELECT 1 FROM partners WHERE org_id=? AND id=?', [i.org_id, partnerId])) return bad(c, '取引先が見つかりません', 404);
     const input = await body(c);
     const {values, errors, warnings} = normalizeProfile(input);
     if (errors.length) return bad(c, errors.map((e) => e.message).join(' ／ '), 400, {errors});

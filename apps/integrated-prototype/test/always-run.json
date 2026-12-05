@@ -59,6 +59,14 @@
       "reason": "ログ・エラー・監査の規則違反を止める"
     },
     {
+      "file": "apps/integrated-prototype/test/request-fields-rules.test.mjs",
+      "reason": "src/ の全部の書き込みの受け口のファイルを読む検査で、import の逆引きでは選べない（受け口の本文の知らない欄。docs/rules/architecture.md）"
+    },
+    {
+      "file": "apps/integrated-prototype/test/org-scope-sql.test.mjs",
+      "reason": "src/ の全部の SQL の文字列と表の定義を読む検査で、import の逆引きでは選べない（組織の境界。docs/rules/database.md）"
+    },
+    {
       "file": "apps/integrated-prototype/test/session-org.test.mjs",
       "reason": "セッションの所属と組織の分離を検査する"
     },
@@ -166,6 +174,36 @@
     {
       "file": "scripts/ops/check-cloud-db-config.test.mjs",
       "reason": "秘密値を含む接続設定と本番への誤接続を止める"
+    },
+    {
+      "file": "apps/integrated-prototype/test/source-revision.test.mjs",
+      "reason": "同じ原本に2人が同時に直した版を置いて片方だけが通り、版の鎖が分かれないことを確かめる",
+      "concurrency": true
+    },
+    {
+      "file": "apps/integrated-prototype/test/production-location-scouts.test.mjs",
+      "reason": "同じ版のロケハンの同時の直しで一方だけが通り、制作の保存（地点を入れ直す）と同時でもロケハンの地点が古い行に戻らないことを確かめる（本物の PostgreSQL の READ COMMITTED での版の止め）",
+      "concurrency": true
+    },
+    {
+      "file": "apps/integrated-prototype/test/production-location-layouts.test.mjs",
+      "reason": "同じ版の配置図の同時の直しで一方だけが通り、制作の保存（ロケ地を外す）と配置図の保存が同時でもロケ地の無い配置図が残らないことを確かめる（本物の PostgreSQL の READ COMMITTED での版の止めとロケ地の鍵）",
+      "concurrency": true
+    },
+    {
+      "file": "apps/integrated-prototype/test/production-room-assignments.test.mjs",
+      "reason": "同じ版の部屋割り・役の格の同時の直しで一方だけが通ることを確かめる（本物の PostgreSQL の READ COMMITTED での版の止め）",
+      "concurrency": true
+    },
+    {
+      "file": "apps/integrated-prototype/test/production-road-use.test.mjs",
+      "reason": "道路使用の依頼を出すのと、その地点を消す制作の保存が同時でも、地点の無い依頼中の依頼が残らないことを確かめる（本物の PostgreSQL の READ COMMITTED での制作の版の鍵と地点の確かめ）",
+      "concurrency": true
+    },
+    {
+      "file": "apps/integrated-prototype/test/line-producer-routes.test.mjs",
+      "reason": "台本の稿を同じ番号で同時に登録しても片方だけが通り、番号が飛ばないことを確かめる（本物の PostgreSQL の READ COMMITTED での連番のトリガーと一意制約）",
+      "concurrency": true
     }
   ]
 }

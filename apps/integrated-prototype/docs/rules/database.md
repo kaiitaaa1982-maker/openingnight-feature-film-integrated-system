@@ -19,8 +19,10 @@ SQL は D1 と PostgreSQL の両方で動く形で書く（SQLite だけの形�
 
 ## 移行の決まり
 
-- main に入った移行ファイル（`migrations/`）は書き換えない。直すときは次の番号の移行を足す。入った移行の中身は検査が指紋で守る
-- 番号は4桁で、重複を作らない。main の最大の番号より小さい番号は足せない（CI の節の台帳の見張り）。振り直しで空いた番号は欠番のまま `test/database-rules.test.mjs` の `RESERVED_MISSING` に残す。並行する PR の番号は調整役が決める（`parallel-work.md`）
+- main に入った移行ファイル（`migrations/`）は書き換えない。直すときは新しい移行を足す。入った移行の中身は検査が指紋で守る
+- 適用済みのファイルは `0001_initial.sql` のような4桁の連番のまま残す。改名しない。空いた番号は欠番のまま `test/database-rules.test.mjs` の `RESERVED_MISSING` に残し、新しい移行でその番号は使わない
+- 新しいファイルは UTC の `YYYYMMDDTHHMM_英小文字.sql`（例 `20261124T0800_location_notes.sql`）。道具は `node scripts/new-migration.mjs <名前>`。同じ分が重なったら1分ずらす
+- 並びはファイル名の辞書順で、連番がすべて先、時刻つきがあとになる（D1 の wrangler も同じ順で当てる）。この順にならない名前、同じ番号、同じ時刻は `test/database-rules.test.mjs` が落とす。main にある最後の移行より前に割り込む名前は、CI の節の台帳が見張る（`parallel-work.md`）
 - 本番は戻さず前へ直す。消す・名前を変える移行は避け、足すだけの形にする（古い Worker に戻しても動くように）
 - 移行を足したら `migration-manifest.json` の表・トリガー・索引の数を直し、`npm run ci:migrations` を通す
 - 既存の表へ UNIQUE や NOT NULL を足す前に、違反する行が無いかを読むだけの問い合わせで確かめる
@@ -40,6 +42,10 @@ SQL は D1 と PostgreSQL の両方で動く形で書く（SQLite だけの形�
 
 - 業務の表の読み書きは、必ず `org_id` で絞る。別の組織の行が見える・書けるのは P0 の欠陥
 - 組織と権限は、サーバーが Cookie と Access の検証から決めた値（`c.get('identity')`）だけを使う。画面から届いた組織 ID を信じない
+- SQLite・D1 には行単位の権限（RLS）が無いので、手書きの `org_id=?` が境界のすべてになる。`org_id` の列を持つ表を読む・直す・消す文には、必ず `org_id` の条件を書く。
+  `test/org-scope-sql.test.mjs` が、`src/` の文字列の SQL のうち条件の無い文を落とす。条件が要らない形（表全体の次の ID・推測できない token で1行を指す下書き・表の作り直しの移行）は検査が通し、
+  それ以外で組織をまたいでよい文（ログインの確かめ・期限切れの掃除・組み立てた条件）は `test/org-scope-exceptions.json` に、文の一部と理由を書いて載せる。
+  検査は文のどこかに `org_id` があれば通すので、JOIN した2つ目の表を `org_id` で結ぶのはレビューで見る
 
 ## 値の持ち方
 

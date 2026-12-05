@@ -20,7 +20,7 @@ db/*.sqlite
 *.dump
 
 # === 生成物 ===
-node_modules/
+node_modules
 .next/
 dist/
 dist-preview/
@@ -61,3 +61,6 @@ apps/kikaku-mock/dist/
 
 # dbt が作る匿名の利用者 ID（端末ごと）
 .user.yml
+
+# Google Cloud でダウンロードする OAuth のクライアントの JSON（手順書17 の手順12。リポジトリに入れない）
+client_secret_*.json

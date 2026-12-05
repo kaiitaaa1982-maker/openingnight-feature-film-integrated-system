@@ -217,3 +217,55 @@ test('FR-ACCT-PROFIT-013 同じ入力から同じ応答を作り、入力を書�
   assert.throws(() => buildSourceProfit(data, {...opts, basis: 'gross'}), /基準（basis）/);
   assert.throws(() => buildSourceProfit(data, {...opts, closedMonth: '2026/06'}), /closedMonth/);
 });
+
+test('FR-ACCT-PROFIT-019 FR-ACCT-PROFIT-028 FR-REV-KPI-006 源泉1は、計上の基準では締めた案件の締めの記録だけを数え（締める前の案件の節目は見込み）、締めは段階（契約済み・契約前・見送り）によらず数え、会社への利益額との差は0。入金の基準は節目の純額と未確定の行', async () => {
+  const {contractCompany} = await import('../src/expenses/project-plbs/contract-company-model.mjs');
+  // P01 契約済み・P02 見送り・P03 契約前を 2026-06 に締めた（制作委託費＝受託費 148,148・自社のフィー 30,000・会社の取り分 20,000・会社に残る 198,148）。
+  // P04 は契約済みで締める前（見込み）。節目はどれも 2026-05・06・08（受託費の純額 49,378・49,392・49,378）
+  const closing = {closingNo: 1, closedAt: '2026-06-10 03:00:00', month: '2026-06', commissionYen: 148148, selfFeeYen: 30000, companyPartYen: 20000, keepYen: 198148};
+  const summary = (id, state, extra = {}) => ({projectId: id, code: `P${String(id).padStart(2, '0')}`, title: `架空案件${id}`, state, closing: null, closingBlocked: null,
+    prospective: null, blocked: null, flags: {prospective: false, unchecked: false}, incompleteClosings: [], ...extra});
+  const contractProduction = contractCompany([summary(1, 'closed', {closing}), summary(2, 'closed', {closing}), summary(3, 'closed', {closing}),
+    summary(4, 'open', {prospective: {commissionYen: 148148, selfFeeYen: 30000, companyPartYen: 20000, keepYen: 198148}})]);
+  const r = records({projects: [1, 2, 3, 4].map((id) => project(id, 'contract_work', {rateBps: 1200})), contractProduction});
+  const data = input(r, {contractProjects: [contract(1, 'contracted'), contract(2, 'declined'), contract(3, 'terms_agreed'), contract(4, 'contracted')],
+    milestones: [...milestones(1), ...milestones(2), ...milestones(3), ...milestones(4)]});
+  const opts = {from: '2026-04', to: '2027-03', closedMonth: '2026-06'};
+
+  // 計上: 締めた3件の会社に残る額 3×198,148＝594,444（6月）だけ。締める前の P04 の節目 49,378（5月）＋49,392（6月）＝98,770 は実績に数えず見込みに出す
+  // （代表の承認 2026-12-03。会社への利益額の計上の基準と同じ）。P01 の節目も数えない
+  const accrual = buildSourceProfit(data, {basis: 'accrual', ...opts});
+  const a1 = src(accrual, 'contract_work');
+  assert.deepEqual([a1.status, a1.salesYen, a1.profitYen], ['connected', 594444, 594444]);
+  assert.deepEqual(a1.monthly.salesYen, [594444]);
+  assert.deepEqual(a1.projects.map((p) => [p.code, p.salesYen]), [['P01', 198148], ['P02', 198148], ['P03', 198148], ['P04', 0]]);
+  assert.ok(a1.notes.includes('締めた案件 1件の制作委託費は、節目の受託費の純額でなく締めの記録で数えています（二重に数えない）'), JSON.stringify(a1.notes));
+  assert.ok(a1.notes.includes('締める前の受託制作の案件 1件の節目の受託費の純額（98,770円。窓の中で入金した節目）は、計上の基準では実績に数えず、見込みに出しています（制作委託費は締めた月に締めの記録で数える）'), JSON.stringify(a1.notes));
+  assert.deepEqual(a1.detail.prospectiveMilestones, {projectCount: 1, feeYen: 98770, projects: [{projectId: 4, code: 'P04', feeYen: 98770}]});
+  assert.deepEqual(a1.detail.notCounted.map((x) => [x.code, x.reason]), [['P02', 'declined'], ['P03', 'not_contracted']]);
+  // 会社への利益額（計上）も同じ締めの額 594,444 だけなので、突き合わせの差は 0
+  const ar = accrual.reconciliation.rows.find((x) => x.key === 'contract_work');
+  assert.deepEqual([ar.p1ProfitYen, ar.diffYen, ar.reason], [594444, 0, null]);
+
+  // 入金: 制作委託費は節目の純額で数える（契約済みの P01・P04 の 5・6月の節目 2×98,770）。締めた3件の会社の取り分と自社のフィー 3×50,000 は未確定の行
+  const cash = buildSourceProfit(data, {basis: 'cash', ...opts});
+  const c1 = src(cash, 'contract_work');
+  assert.deepEqual([c1.salesYen, c1.profitYen], [197540, 197540]);
+  assert.deepEqual(c1.unsettled.map((g) => [g.key, g.amountYen]), [['contract_closed_cash', 150000]]);
+  assert.equal(c1.notes.some((n) => n.startsWith('締めた案件')), false);
+});
+
+test('FR-ACCT-PROFIT-019 FR-ACCT-PROFIT-018 締めの記録を読めない契約済みの案件（締めた日時を読めない）は、計上の基準の源泉1 で節目の純額に戻して数えず（制作委託費を推測の月で数えない）、件数を注記に出す。入金の基準は節目のまま', async () => {
+  const {contractCompany} = await import('../src/expenses/project-plbs/contract-company-model.mjs');
+  const blocked = {part: 'keep', state: 'unavailable', reasons: ['closed_at']};
+  const contractProduction = contractCompany([{projectId: 1, code: 'P01', title: '架空案件1', state: 'open', closing: null, closingBlocked: blocked,
+    prospective: null, blocked: null, flags: {prospective: false, unchecked: false}, incompleteClosings: []}]);
+  const r = records({projects: [project(1, 'contract_work', {rateBps: 1200})], contractProduction});
+  const data = input(r, {contractProjects: [contract(1, 'contracted')], milestones: milestones(1)});
+  const opts = {from: '2026-04', to: '2027-03', closedMonth: '2026-06'};
+  const a1 = src(buildSourceProfit(data, {basis: 'accrual', ...opts}), 'contract_work');
+  assert.equal(a1.salesYen, 0, '読めない締めの案件の節目（98,770）を売上に戻さない');
+  assert.ok(a1.notes.some((n) => n.startsWith('受託制作の案件 1件は、締めの記録に読めない額か欠けた記録があります')), JSON.stringify(a1.notes));
+  const c1 = src(buildSourceProfit(data, {basis: 'cash', ...opts}), 'contract_work');
+  assert.equal(c1.salesYen, 98770);
+});

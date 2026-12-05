@@ -1,0 +1,58 @@
+{
+  "note": "会社の受託の段（会社ルートの plans/2026-11-28-production-money-line.md の手順11）の正解表。src を読まずに、計画の「式」（残金＝予算書の確定版の総合計−予算の内にある自社の取り分−実費の合計、会社に残る額＝制作委託費＋自社のフィー＋残金の会社の取り分）と、代表の裁定 R3〈brain の D-064 決定3。締める前は見込み〉と、代表の承認（2026-12-01「委託料も予算の中にしっかりと振り分けられているから、入れられるよね？」。計上の基準の会社への利益額に足すのは会社に残る額〈制作委託費＋残金の会社の取り分＋自社のフィー〉。入金の基準は制作委託費を入金×受託費率で数え、会社の取り分と自社のフィーは未確定）から手で計算した。数字・名前はすべて架空。締めた月は試験を流した日時の日本時間の月（M）で、期間 M〜M で読む",
+  "base": {
+    "contract": {"budgetYen": 9500000, "markupBps": 800, "milestones": [{"dueOn": "2026-05-01", "shareBps": 10000}]},
+    "budget": {"managementFeeYen": 0, "contingencyYen": 500000, "lines": [["B", "架空の出演料", 5000000], ["F", "架空の機材", 4000000]]},
+    "terms": {"feePlacement": "outside", "receivingAccount": "company_account", "deficitBearing": "company_all", "contractChecked": true,
+      "parties": [{"side": "self", "role": "production_company"}, {"side": "external", "partner": "L", "role": "line_producer", "legalForm": "individual"},
+        {"side": "external", "partner": "P", "role": "producer", "legalForm": "individual"}],
+      "fees": [{"partySeq": 1, "feeYen": 300000}, {"partySeq": 3, "feeYen": 200000}],
+      "destinations": [{"kind": "company", "shareBps": 6000}, {"kind": "person", "partySeq": 2, "shareBps": 4000}]},
+    "actual": [["B", 5500000], ["F", 2500000]]
+  },
+  "projects": [
+    {"code": "FICT-CC-1", "name": "締めた（計画の架空の案件 X）", "close": true,
+      "derivation": "制作委託費 950万×8%＝76万（外）。残金 950−30−800＝120万。会社 60%＝72万、個人 L 40%＝48万。会社に残る 76＋30＋72＝178万",
+      "expected": {"state": "closed", "actual": {"commissionYen": 760000, "selfFeeYen": 300000, "companyPartYen": 720000, "keepYen": 1780000}, "prospective": null}},
+    {"code": "FICT-CC-2", "name": "締めたあとに確認済みの実費 10万円が足された", "close": true, "afterClose": [["B", 100000]],
+      "derivation": "締めの記録は FICT-CC-1 と同じ 178万。いまは残金 950−30−810＝110万、会社 60%＝66万、会社に残る 76＋30＋66＝172万。見込み＝いま−締め＝制作委託費 0・自社のフィー 0・会社の取り分 −6万・会社に残る −6万",
+      "expected": {"state": "changed", "actual": {"commissionYen": 760000, "selfFeeYen": 300000, "companyPartYen": 720000, "keepYen": 1780000},
+        "prospective": {"commissionYen": 0, "selfFeeYen": 0, "companyPartYen": -60000, "keepYen": -60000}}},
+    {"code": "FICT-CC-3", "name": "締める前・条件の版は契約書で確かめていない", "close": false, "terms": {"contractChecked": false},
+      "derivation": "額は FICT-CC-1 と同じで締めていないので全部が見込み（未確認の札）",
+      "expected": {"state": "open", "actual": null, "prospective": {"commissionYen": 760000, "selfFeeYen": 300000, "companyPartYen": 720000, "keepYen": 1780000}, "unchecked": true}},
+    {"code": "FICT-CC-4", "name": "実費が予算を超えて締めた（赤字は制作会社が全部負う）", "close": true, "actual": [["B", 6000000], ["F", 4000000]],
+      "terms": {"parties": [{"side": "self", "role": "production_company"}], "fees": [{"partySeq": 1, "feeYen": 300000}], "destinations": [{"kind": "company", "shareBps": 10000}]},
+      "derivation": "残金 950−30−1,000＝−80万（超過）。会社が全部負うので会社の取り分 −80万。会社に残る 76＋30−80＝26万",
+      "expected": {"state": "closed", "actual": {"commissionYen": 760000, "selfFeeYen": 300000, "companyPartYen": -800000, "keepYen": 260000}, "prospective": null}},
+    {"code": "FICT-CC-5", "name": "実費はあるが条件の版が無い", "close": false, "terms": null, "actual": [["B", 1000000]],
+      "derivation": "条件の版が無いので会社に残る額は未入力。0円で埋めず、件数と理由で示す",
+      "expected": {"state": "open", "actual": null, "prospective": null, "blocked": true}},
+    {"code": "FICT-CC-6", "name": "お金の材料（条件の版・締め・実費）が無い", "close": false, "terms": null, "actual": [], "budget": null,
+      "derivation": "材料なし。額を出さず、件数だけ",
+      "expected": {"state": "no_records", "actual": null, "prospective": null}}
+  ],
+  "expected": {
+    "companyPl": {
+      "derivation": "締めた3件（CC-1・CC-2・CC-4）の締めの列の和。制作委託費 76×3＝228万、自社のフィー 30×3＝90万、会社の取り分 72＋72−80＝64万、会社に残る 178＋178＋26＝382万（＝228＋90＋64）。BS（手順11b。代表 2026-12-03「売上から外し、預り金として BS に置く」）: 制作費の請求・入金が無いので、受託制作の預り金＝入金 0−締めて会社に残る額 382万＝−382万。説明のつかない差額は入れる前と変わらない",
+      "actual": {"commissionYen": 2280000, "selfFeeYen": 900000, "companyPartYen": 640000, "keepYen": 3820000, "projectCount": 3},
+      "prospective": {"commissionYen": 760000, "selfFeeYen": 300000, "companyPartYen": 660000, "keepYen": 1720000, "projectCount": 2, "uncheckedCount": 1, "prospectiveCount": 0},
+      "blockedProspectiveCount": 1,
+      "netIncomeAccrualDeltaYen": 3820000,
+      "netIncomeCashDeltaYen": 0,
+      "bsDepositYen": -3820000
+    },
+    "profit": {
+      "derivation": "計上: 会社への利益額に足すのは締めた3件の会社に残る額（制作委託費 228万＋会社の取り分 64万＋自社のフィー 90万＝382万。会社の PL の受託制作の行と同じ額）。計上の基準の売上は売上明細×率で受託の制作費を数えないので、制作委託費を数えるのは締めの記録だけ（二重に数えない）。予算の総額と受け取る制作費は入れない。入金: 利益額は変わらず、会社の取り分と自社のフィーの和 154万を未確定の行に（制作委託費は入金×受託費率で数える）。見込み: 制作委託費 0＋76＝76万、会社の取り分 −6＋72＝66万、自社のフィー 0＋30＝30万、計 172万（2件）",
+      "accrualSalesDeltaYen": 3820000,
+      "accrualProfitDeltaYen": 3820000,
+      "cashProfitDeltaYen": 0,
+      "cashUnsettledYen": 1540000,
+      "byProject": {"FICT-CC-1": 1780000, "FICT-CC-2": 1780000, "FICT-CC-4": 260000},
+      "actual": {"commissionYen": 2280000, "companyPartYen": 640000, "selfFeeYen": 900000, "totalYen": 3820000, "projectCount": 3},
+      "prospective": {"commissionYen": 760000, "companyPartYen": 660000, "selfFeeYen": 300000, "totalYen": 1720000, "projectCount": 2, "uncheckedCount": 1},
+      "blockedCount": 1,
+      "noRecordsCount": 1
+    }
+  }
+}

@@ -465,7 +465,7 @@ export default function WorkCatalog({request: requestProp, data, onSelect, reloa
                 )}
                 {active === 'details' && <ProposalProfileForm key={work.id} request={request} workId={work.id} readOnly={readOnly} />}
                 {active === 'details' && <WorkMasterFields key={`master-${work.id}`} request={request} workId={work.id} readOnly={readOnly} />}
-                {active === 'details' && products.map(product => <ProductMasterFields key={`master-product-${product.id}`} request={request} product={product} readOnly={readOnly} />)}
+                {active === 'details' && products.map(product => <ProductMasterFields key={`master-product-${product.id}`} request={request} product={product} workCode={work.code} readOnly={readOnly} />)}
                 {active === 'windows' && (
                   <>
                     <Field label="販売期間の確認日" type="date" value={asOf} onChange={(value) => setAsOf(value || jstToday())} />

@@ -26,12 +26,13 @@ export async function salesActivityExists(db, orgId, id) {
   return Boolean(await db.get('SELECT 1 FROM sales_activities WHERE org_id=? AND id=?', [orgId, id]));
 }
 
-export async function expenseExists(db, orgId, id) {
-  return Boolean(await db.get('SELECT 1 FROM expenses WHERE org_id=? AND id=?', [orgId, id]));
+// 経費の明細の行と、その案件（結べる人を受け口が案件の財務の権限で決める）
+export async function readExpense(db, orgId, id) {
+  return db.get('SELECT id,project_id FROM expenses WHERE org_id=? AND id=?', [orgId, id]);
 }
 
 export async function readCaseRows(db, orgId) {
-  return db.all('SELECT id,case_code,created_at FROM chotatsu_cases WHERE org_id=? ORDER BY id', [orgId]);
+  return db.all('SELECT id,case_code,created_by,created_at FROM chotatsu_cases WHERE org_id=? ORDER BY id', [orgId]);
 }
 
 // 一覧と1件の両方が使う、案件ごとの記録（ids で絞る）

@@ -123,15 +123,29 @@ export async function addCashflowCategory(db, orgId, {code, label, direction, co
   return Number(row.id);
 }
 
-// ---------- 受託制作の契約の版（移行 0013。フェーズ1 #10b） ----------
+// ---------- 受託制作の契約の版（移行 0013。フェーズ1 #10b。2026-11-29 からの版は移行 20261129T0802 の _v2 の表） ----------
 
-const CONTRACT_VERSION_INSERT = `INSERT INTO contract_production_versions(org_id,project_id,version_no,budget_yen,markup_bps,fee_yen,milestone_count,contract_reference,note,created_by)
+// 版は2つの表に分かれる: 移行 0013 の表（2026-11-29 より前の版。受託費率は 1000〜1500 bps）と _v2 の表（これから足す版。受託費率は未入力か 0〜10000 bps）。
+// 版の番号は2つの表を通して数え（_v2 のトリガーが両方の表の最新の次だけを受け、_v2 に版のある案件は 0013 の表に足せない）、読む側は2つをつないで
+// 1つの並びにする。節目も同じ版の番号で2つの表に分かれる。外へは表を分けて見せない。
+// 同じ版の番号が2つの表に並ぶ（PostgreSQL で2つの表へ同時に足した。移行 20261129T0802 の番号の控えが断るので、アプリからは起きない）ときは、
+// その版を揃っていない扱いにする: 読み手は same_version_rows（同じ番号の行の数）を返し、contract-production-model の contractVersionComplete が 1 でない版を断る。
+// 最新の版の1行を選ぶ読み手は、src（0013 の表は 0、_v2 は 1）の大きい方の1行だけをつなぐ（案件の行を2つにしない）
+const CONTRACT_VERSIONS = `(SELECT org_id,project_id,version_no,budget_yen,markup_bps,fee_yen,milestone_count,contract_reference,note,created_by,created_at,0 AS src FROM contract_production_versions
+  UNION ALL SELECT org_id,project_id,version_no,budget_yen,markup_bps,fee_yen,milestone_count,contract_reference,note,created_by,created_at,1 AS src FROM contract_production_versions_v2)`;
+// 別名 alias の版の行と同じ案件・同じ版の番号の行の数（2つの表を通して数える）と、2つの表に並んだときに1行だけを選ぶ条件
+const sameVersionRows = (alias) => `(SELECT COUNT(*) FROM ${CONTRACT_VERSIONS} d WHERE d.org_id=${alias}.org_id AND d.project_id=${alias}.project_id AND d.version_no=${alias}.version_no)`;
+const oneRowPerVersion = (alias) => `${alias}.src=(SELECT MAX(y.src) FROM ${CONTRACT_VERSIONS} y WHERE y.org_id=${alias}.org_id AND y.project_id=${alias}.project_id AND y.version_no=${alias}.version_no)`;
+const CONTRACT_MILESTONES = `(SELECT org_id,project_id,version_no,seq,due_on,share_bps FROM contract_production_milestones
+  UNION ALL SELECT org_id,project_id,version_no,seq,due_on,share_bps FROM contract_production_milestones_v2)`;
+const CONTRACT_VERSION_INSERT = `INSERT INTO contract_production_versions_v2(org_id,project_id,version_no,budget_yen,markup_bps,fee_yen,milestone_count,contract_reference,note,created_by)
   VALUES(?,?,?,?,?,?,?,?,?,?)`;
-const CONTRACT_MILESTONE_INSERT = 'INSERT INTO contract_production_milestones(org_id,project_id,version_no,seq,due_on,share_bps) VALUES(?,?,?,?,?,?)';
+const CONTRACT_MILESTONE_INSERT = 'INSERT INTO contract_production_milestones_v2(org_id,project_id,version_no,seq,due_on,share_bps) VALUES(?,?,?,?,?,?)';
 const AUDIT_INSERT = 'INSERT INTO audit_log(org_id,user_id,action,entity_type,entity_id,detail_json) VALUES(?,?,?,?,?,?)';
 
 // 契約の版を1つ足す文（版の行と節目の行と変更の記録 audit_log の1行。1回の batch で書く）。version は normalizeContractVersionInput の value で、
-// 版の番号は画面が見ていた版の次（ほかの画面が先に足していれば DB の contract_production_versions_sequence が断り、記録の行も入らない）。
+// 版の番号は画面が見ていた版の次（ほかの画面が先に足していれば DB の contract_production_versions_v2_sequence が断り、記録の行も入らない）。
+// 率が未入力の版は markup_bps と fee_yen を NULL のまま入れる（既定の率で埋めない）。
 // 記録の detail_json は案件の ID・版の番号・節目の数だけにし、総製作費・受託費率・受託費は入れない（docs/rules/logging.md「契約の金額を残さない」）
 export function contractVersionStatements(orgId, projectId, version, {createdBy}) {
   const versionNo = version.previousVersionNo + 1;
@@ -149,26 +163,53 @@ export async function addContractVersion(db, orgId, projectId, version, {created
   return version.previousVersionNo + 1;
 }
 
-// 案件の契約の版の全部（版の番号の順）と節目の行（版・連番の順）
+// 案件の契約の版の全部（版の番号の順。同じ番号が2つの表に並べば2行とも返し、same_version_rows が 2 になる）と節目の行（版・連番の順）
 export async function readContractVersions(db, orgId, projectId) {
   const [versions, milestones] = await Promise.all([
-    db.all(`SELECT version_no,budget_yen,markup_bps,fee_yen,milestone_count,contract_reference,note,created_by,created_at FROM contract_production_versions
-      WHERE org_id=? AND project_id=? ORDER BY version_no`, [orgId, projectId]),
-    db.all('SELECT version_no,seq,due_on,share_bps FROM contract_production_milestones WHERE org_id=? AND project_id=? ORDER BY version_no,seq', [orgId, projectId]),
+    db.all(`SELECT v.version_no,v.budget_yen,v.markup_bps,v.fee_yen,v.milestone_count,v.contract_reference,v.note,v.created_by,v.created_at,
+        ${sameVersionRows('v')} AS same_version_rows FROM ${CONTRACT_VERSIONS} v
+      WHERE v.org_id=? AND v.project_id=? ORDER BY v.version_no,v.src`, [orgId, projectId]),
+    db.all(`SELECT m.version_no,m.seq,m.due_on,m.share_bps FROM ${CONTRACT_MILESTONES} m WHERE m.org_id=? AND m.project_id=? ORDER BY m.version_no,m.seq`, [orgId, projectId]),
   ]);
   return {versions, milestones};
 }
 
-// 案件ごとの最新の契約の版と、節目の行の数・割合の和（揃っているかは contract-production-model の contractVersionComplete で見る）。
-// 版の無い案件は行が無い
+// 案件ごとの最新の契約の版と、節目の行の数・割合の和・同じ番号の行の数（揃っているかは contract-production-model の contractVersionComplete で見る）。
+// 版の無い案件は行が無い。案件ごとに1行
 export async function readLatestContractVersions(db, orgId, projectIds) {
-  return allIn(db, `SELECT v.project_id,v.version_no,v.budget_yen,v.markup_bps,v.fee_yen,v.milestone_count,
-      (SELECT COUNT(*) FROM contract_production_milestones m WHERE m.org_id=v.org_id AND m.project_id=v.project_id AND m.version_no=v.version_no) AS recorded_milestones,
-      (SELECT COALESCE(SUM(m.share_bps),0) FROM contract_production_milestones m WHERE m.org_id=v.org_id AND m.project_id=v.project_id AND m.version_no=v.version_no) AS share_total_bps
-    FROM contract_production_versions v
+  return allIn(db, `SELECT v.project_id,v.version_no,v.budget_yen,v.markup_bps,v.fee_yen,v.milestone_count,${sameVersionRows('v')} AS same_version_rows,
+      (SELECT COUNT(*) FROM ${CONTRACT_MILESTONES} m WHERE m.org_id=v.org_id AND m.project_id=v.project_id AND m.version_no=v.version_no) AS recorded_milestones,
+      (SELECT COALESCE(SUM(m.share_bps),0) FROM ${CONTRACT_MILESTONES} m WHERE m.org_id=v.org_id AND m.project_id=v.project_id AND m.version_no=v.version_no) AS share_total_bps
+    FROM ${CONTRACT_VERSIONS} v
     WHERE v.org_id=? AND v.project_id IN (:in)
-      AND v.version_no=(SELECT MAX(x.version_no) FROM contract_production_versions x WHERE x.org_id=v.org_id AND x.project_id=v.project_id)`,
+      AND v.version_no=(SELECT MAX(x.version_no) FROM ${CONTRACT_VERSIONS} x WHERE x.org_id=v.org_id AND x.project_id=v.project_id) AND ${oneRowPerVersion('v')}`,
   {before: [orgId], ids: projectIds, sortBy: (a, b) => Number(a.project_id) - Number(b.project_id)});
+}
+
+// 見てよい案件（scope）のうち型「受託制作」の案件の ID の副問い合わせ（会社の PL の受託の段と会社への利益額。会社ルートの
+// plans/2026-11-28-production-money-line.md の手順11。経費の store の受託制作のお金の読み取りが、この範囲で絞る）
+export function contractProductionScope(orgId, scope) {
+  return {sql: `SELECT cp.id FROM projects cp WHERE cp.org_id=? AND cp.project_type='contract_production' AND cp.id IN (${scope.sql})`,
+    params: [orgId, ...scope.params]};
+}
+
+// 案件（scope の副問い合わせで絞った案件）の ID・コード・名前を読む文（返す列は fields。並べるのは読む側）
+export function projectBriefsStatement(orgId, scope) {
+  return {sql: `SELECT p.id,p.code,p.title FROM projects p WHERE p.org_id=? AND p.id IN (${scope.sql})`, params: [orgId, ...scope.params],
+    fields: ['id', 'code', 'title']};
+}
+
+// 案件（scope の副問い合わせ）ごとの最新の契約の版を読む文（readLatestContractVersions の列のうち、率・受託費と揃っているかの判定に使う列だけ。
+// 案件 ID を値として並べないので1文。返す列は fields）
+export function latestContractVersionsStatement(orgId, scope) {
+  return {sql: `SELECT v.project_id,v.version_no,v.markup_bps,v.fee_yen,v.milestone_count,${sameVersionRows('v')} AS same_version_rows,
+      (SELECT COUNT(*) FROM ${CONTRACT_MILESTONES} m WHERE m.org_id=v.org_id AND m.project_id=v.project_id AND m.version_no=v.version_no) AS recorded_milestones,
+      (SELECT COALESCE(SUM(m.share_bps),0) FROM ${CONTRACT_MILESTONES} m WHERE m.org_id=v.org_id AND m.project_id=v.project_id AND m.version_no=v.version_no) AS share_total_bps
+    FROM ${CONTRACT_VERSIONS} v
+    WHERE v.org_id=? AND v.project_id IN (${scope.sql})
+      AND v.version_no=(SELECT MAX(x.version_no) FROM ${CONTRACT_VERSIONS} x WHERE x.org_id=v.org_id AND x.project_id=v.project_id) AND ${oneRowPerVersion('v')}`,
+  params: [orgId, ...scope.params],
+  fields: ['project_id', 'version_no', 'markup_bps', 'fee_yen', 'milestone_count', 'same_version_rows', 'recorded_milestones', 'share_total_bps']};
 }
 
 // 源泉1 制作受託の材料（行動指標の計画 段B #3。導き方は src/accounting/profit/contract-work-source-model.mjs）。projectIds は受け口が財務の
@@ -184,14 +225,15 @@ export async function readContractWorkSourceRows(db, orgId, projectIds) {
     const part = ids.slice(start, start + IN_CHUNK);
     const marks = part.map(() => '?').join(',');
     const [projectRows, milestoneRows] = await db.readBatch([
-      {sql: `SELECT p.id AS project_id,p.code,p.title,p.earning_type,e.profit_source,v.version_no,v.budget_yen,v.markup_bps,v.fee_yen,v.milestone_count
+      {sql: `SELECT p.id AS project_id,p.code,p.title,p.earning_type,e.profit_source,v.version_no,v.budget_yen,v.markup_bps,v.fee_yen,v.milestone_count,
+          CASE WHEN v.version_no IS NULL THEN NULL ELSE ${sameVersionRows('v')} END AS same_version_rows
         FROM projects p LEFT JOIN earning_types e ON e.code=p.earning_type
-        LEFT JOIN contract_production_versions v ON v.org_id=p.org_id AND v.project_id=p.id
-          AND v.version_no=(SELECT MAX(x.version_no) FROM contract_production_versions x WHERE x.org_id=p.org_id AND x.project_id=p.id)
+        LEFT JOIN ${CONTRACT_VERSIONS} v ON v.org_id=p.org_id AND v.project_id=p.id
+          AND v.version_no=(SELECT MAX(x.version_no) FROM ${CONTRACT_VERSIONS} x WHERE x.org_id=p.org_id AND x.project_id=p.id) AND ${oneRowPerVersion('v')}
         WHERE p.org_id=? AND p.project_type='contract_production' AND p.id IN (${marks})`, params: [orgId, ...part]},
-      {sql: `SELECT m.project_id,m.version_no,m.seq,m.due_on,m.share_bps FROM contract_production_milestones m
+      {sql: `SELECT m.project_id,m.version_no,m.seq,m.due_on,m.share_bps FROM ${CONTRACT_MILESTONES} m
         WHERE m.org_id=? AND m.project_id IN (${marks})
-          AND m.version_no=(SELECT MAX(x.version_no) FROM contract_production_versions x WHERE x.org_id=m.org_id AND x.project_id=m.project_id)`, params: [orgId, ...part]},
+          AND m.version_no=(SELECT MAX(x.version_no) FROM ${CONTRACT_VERSIONS} x WHERE x.org_id=m.org_id AND x.project_id=m.project_id)`, params: [orgId, ...part]},
     ]);
     projects.push(...projectRows);
     milestones.push(...milestoneRows);
@@ -255,9 +297,9 @@ export function investmentApprovalVersionsStatement(orgId, scope) {
 // （accounting-store の readSourceProfitSources。行動指標の計画 段B #2）が、案件の行（projectRevenueBasesStatement の最新の契約の版の列）と
 // 同じ読み取りの一括（同じ時点）に入れる。案件 ID を値として並べないので、案件の数によらず1文（readContractWorkSourceRows は80件ごとに1回）
 export function contractMilestonesStatement(orgId, scope) {
-  return {sql: `SELECT m.project_id,m.version_no,m.seq,m.due_on,m.share_bps FROM contract_production_milestones m
+  return {sql: `SELECT m.project_id,m.version_no,m.seq,m.due_on,m.share_bps FROM ${CONTRACT_MILESTONES} m
     WHERE m.org_id=? AND m.project_id IN (${scope.sql})
-      AND m.version_no=(SELECT MAX(x.version_no) FROM contract_production_versions x WHERE x.org_id=m.org_id AND x.project_id=m.project_id)
+      AND m.version_no=(SELECT MAX(x.version_no) FROM ${CONTRACT_VERSIONS} x WHERE x.org_id=m.org_id AND x.project_id=m.project_id)
     ORDER BY m.project_id,m.seq`, params: [orgId, ...scope.params]};
 }
 
@@ -320,9 +362,9 @@ export function projectRevenueBasesStatement(orgId, scope) {
   return {sql: `SELECT p.id,p.code,p.title,p.status,p.project_type,p.earning_type,p.base_amount_yen,p.revenue_rate_bps,
       e.base_amount_kind,e.rate_source,e.profit_source,ev.seq AS stage_seq,ev.stage_code,ev.entered_on AS stage_entered_on,s.probability_bps,
       cv.version_no AS contract_version_no,cv.budget_yen AS contract_budget_yen,cv.markup_bps AS contract_markup_bps,cv.fee_yen AS contract_fee_yen,
-      cv.milestone_count AS contract_milestone_count,
-      (SELECT COUNT(*) FROM contract_production_milestones m WHERE m.org_id=cv.org_id AND m.project_id=cv.project_id AND m.version_no=cv.version_no) AS contract_recorded_milestones,
-      (SELECT COALESCE(SUM(m.share_bps),0) FROM contract_production_milestones m WHERE m.org_id=cv.org_id AND m.project_id=cv.project_id AND m.version_no=cv.version_no) AS contract_share_total_bps,
+      cv.milestone_count AS contract_milestone_count,CASE WHEN cv.version_no IS NULL THEN NULL ELSE ${sameVersionRows('cv')} END AS contract_same_version_rows,
+      (SELECT COUNT(*) FROM ${CONTRACT_MILESTONES} m WHERE m.org_id=cv.org_id AND m.project_id=cv.project_id AND m.version_no=cv.version_no) AS contract_recorded_milestones,
+      (SELECT COALESCE(SUM(m.share_bps),0) FROM ${CONTRACT_MILESTONES} m WHERE m.org_id=cv.org_id AND m.project_id=cv.project_id AND m.version_no=cv.version_no) AS contract_share_total_bps,
       (SELECT COUNT(*) FROM settlement_contracts sc WHERE sc.org_id=p.org_id AND sc.project_id=p.id AND sc.contract_type='mg') AS mg_contracts,
       (SELECT COUNT(*) FROM works w JOIN work_finance_versions f ON f.org_id=w.org_id AND f.work_id=w.id
         AND f.revision=(SELECT MAX(x.revision) FROM work_finance_versions x WHERE x.org_id=w.org_id AND x.work_id=w.id)
@@ -333,8 +375,8 @@ export function projectRevenueBasesStatement(orgId, scope) {
     LEFT JOIN project_stage_events ev ON ev.org_id=p.org_id AND ev.project_id=p.id
       AND ev.seq=(SELECT MAX(x.seq) FROM project_stage_events x WHERE x.org_id=p.org_id AND x.project_id=p.id)
     LEFT JOIN project_stages s ON s.code=ev.stage_code
-    LEFT JOIN contract_production_versions cv ON cv.org_id=p.org_id AND cv.project_id=p.id
-      AND cv.version_no=(SELECT MAX(x.version_no) FROM contract_production_versions x WHERE x.org_id=p.org_id AND x.project_id=p.id)
+    LEFT JOIN ${CONTRACT_VERSIONS} cv ON cv.org_id=p.org_id AND cv.project_id=p.id
+      AND cv.version_no=(SELECT MAX(x.version_no) FROM ${CONTRACT_VERSIONS} x WHERE x.org_id=p.org_id AND x.project_id=p.id) AND ${oneRowPerVersion('cv')}
     WHERE p.org_id=? AND p.id IN (${scope.sql})
     ORDER BY p.id`, params: [orgId, ...scope.params]};
 }
@@ -349,7 +391,8 @@ export function revenueClassInputsFromRows({earningTypeRows, projectRows}) {
       .map((e) => ({earning_type: e.code, version_no: e.default_rate_version_no, revenue_rate_bps: e.default_rate_bps, status: e.default_rate_status, basis: e.default_rate_basis})),
     contractVersions: projectRows.filter((p) => p.contract_version_no !== null && p.contract_version_no !== undefined)
       .map((p) => ({project_id: p.id, version_no: p.contract_version_no, budget_yen: p.contract_budget_yen, markup_bps: p.contract_markup_bps, fee_yen: p.contract_fee_yen,
-        milestone_count: p.contract_milestone_count, recorded_milestones: p.contract_recorded_milestones, share_total_bps: p.contract_share_total_bps})),
+        milestone_count: p.contract_milestone_count, recorded_milestones: p.contract_recorded_milestones, share_total_bps: p.contract_share_total_bps,
+        same_version_rows: p.contract_same_version_rows})),
     acquisitionEvidence: projectRows.map((p) => ({project_id: p.id, mg_contracts: p.mg_contracts, purchase_works: p.purchase_works})),
   };
 }

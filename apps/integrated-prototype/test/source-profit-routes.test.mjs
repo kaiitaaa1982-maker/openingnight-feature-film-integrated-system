@@ -193,7 +193,7 @@ test('FR-REV-KPI-007 FR-REV-KPI-039 FR-ACCT-PROFIT-013 稟議の払込は払っ�
 // YJ-P25 に節目 2026-11-01（3333 bp）と 2027-02-01（6667 bp）の版、YJ-P29 に節目 2026-10-01（10000 bp）の版を足す（総製作費・受託費率は架空）。
 // 期待値は FR-REV-KPI-006 から独立に計算する: 受託費＝総製作費×受託費率の truncate、節目へは最大剰余法、入金した節目＝締めた月まで。
 // 壊れたら: 段階を見ないと YJ-P29 の受託費と契約前の案件（YJ-P27・P28・P30。節目 2026-10・11）の受託費が実績に入り、節目の月で切らないと 2027-02 の分が入る
-test('FR-REV-KPI-006 FR-ACCT-PROFIT-013 源泉1は契約済みの案件の締めた月までの節目を受託費の純額で数え、見送り・契約前の案件の節目は数えず、利益額との差に理由が付く', async (t) => {
+test('FR-REV-KPI-006 FR-ACCT-PROFIT-013 FR-ACCT-PROFIT-028 源泉1は入金の基準で契約済みの案件の締めた月までの節目を受託費の純額で数え（見送り・契約前の案件の節目は数えず、利益額との差に理由が付く）、計上の基準では締める前の案件の節目を実績に数えず見込みに出して差は0', async (t) => {
   const {raw, seeded, as} = await setup(t);
   const addVersion = async (code, {budgetYen, markupBps, milestones}) => {
     const projectId = seeded.projectId.get(code);
@@ -216,6 +216,16 @@ test('FR-REV-KPI-006 FR-ACCT-PROFIT-013 源泉1は契約済みの案件の締め
     const view = (await owner(`/api/accounting/profit/sources?basis=${basis}&${PERIOD}`)).body;
     const s1 = view.sources.find((s) => s.key === 'contract_work');
     const want = golden.sourceProfit[basis].bySource.find((r) => r.source === 'contract_work');
+    // YJ-P25 は締める前。計上の基準では節目の純額（11月）を実績に数えず見込みに出す（代表の承認 2026-12-03）。利益額と同じく実績は 0 で、差は 0
+    if (basis === 'accrual') {
+      assert.deepEqual([s1.status, s1.salesYen, s1.costYen, s1.profitYen], ['connected', 0, want.costYen, 0 - want.costYen], basis);
+      assert.deepEqual(s1.detail.prospectiveMilestones, {projectCount: 1, feeYen: november, projects: [{projectId: seeded.projectId.get('YJ-P25'), code: 'YJ-P25', feeYen: november}]});
+      assert.ok(s1.notes.some((n) => n.startsWith('締める前の受託制作の案件 1件の節目の受託費の純額')), JSON.stringify(s1.notes));
+      const accrualRow = view.reconciliation.rows.find((r) => r.key === 'contract_work');
+      assert.deepEqual([accrualRow.p1ProfitYen, accrualRow.diffYen, accrualRow.reason], [want.profitYen, 0, null]);
+      assert.equal(0 - want.costYen, want.profitYen, '利益額の受託の実績も 0（経費だけ）');
+      continue;
+    }
     assert.deepEqual([s1.status, s1.salesYen, s1.costYen, s1.profitYen], ['connected', november, want.costYen, november - want.costYen], basis);
     assert.equal(s1.monthly.salesYen[view.months.indexOf('2026-11')], november);
     assert.deepEqual(s1.detail.scheduled.map((m) => [m.code, m.month, m.feeYen]), [['YJ-P25', '2027-02', february]]);

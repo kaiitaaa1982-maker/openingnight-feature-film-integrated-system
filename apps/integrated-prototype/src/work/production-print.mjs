@@ -14,8 +14,9 @@ export const PRODUCTION_TABS = Object.freeze([
   Object.freeze({id: 'kouban', label: '香盤'}),
   Object.freeze({id: 'day', label: '日々スケ'}),
   Object.freeze({id: 'costume', label: '衣装香盤'}),
-  Object.freeze({id: 'location', label: 'ロケ地マップ'}),
   Object.freeze({id: 'prep', label: '準備タスク'}),
+  Object.freeze({id: 'roles', label: '役目'}),
+  Object.freeze({id: 'cast', label: 'キャスト'}),
 ]);
 
 export function productionTab(value) {
@@ -141,6 +142,7 @@ const COLLECTION_KEYS = Object.freeze({
   daySlots: ['day_id', 'key'],
   calls: ['day_id', 'character_key'],
   dayCrews: ['day_id'],
+  transitionMarks: ['day_id', 'scene_id'],
 });
 // 値がすべて空の行は「無い」とみなす集まり（詳細を入れてから消した場合など）
 const EMPTY_MEANS_ABSENT = new Set(['sceneDetails', 'calls']);
@@ -375,7 +377,7 @@ export function callSheet(production, day, {workTitle = '', dataAsOf} = {}) {
   const rows = (production?.characters || []).filter((character) => onDay.has(character.key) || calls.has(character.key)).map((character) => {
     const call = calls.get(character.key) || {};
     return {
-      role: character.name, actor: character.actor_name || '', callTime: dayTimeText(call.call_time, date), readyTime: dayTimeText(call.ready_time, date),
+      role: character.name, actor: character.castName || character.actor_name || '', callTime: dayTimeText(call.call_time, date), readyTime: dayTimeText(call.ready_time, date),
       sort: call.call_time || '￿', notes: call.note || (onDay.has(character.key) ? '' : 'この日の出演シーンなし'),
     };
   }).sort((a, b) => a.sort.localeCompare(b.sort) || a.role.localeCompare(b.role, 'ja'));
@@ -414,7 +416,7 @@ export function costumeSheet(production, {workTitle = '', dataAsOf} = {}) {
       const worn = (production?.sceneLooks || []).filter((item) => item.look_key === look.key).map((item) => item.scene_id)
         .sort((a, b) => (order.get(a) ?? 1e9) - (order.get(b) ?? 1e9)).map((id) => `S#${scenes.get(id)?.scene_no ?? '?'}`);
       rows.push({
-        role: character.name, actor: character.actor_name || '', look: look.label || '', makeup: look.makeup || '', props: look.props || '',
+        role: character.name, actor: character.castName || character.actor_name || '', look: look.label || '', makeup: look.makeup || '', props: look.props || '',
         shoes: look.shoes || '', accessories: look.accessories || '', note: look.note || '', scenes: worn.join('、'),
       });
     }

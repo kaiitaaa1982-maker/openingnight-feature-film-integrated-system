@@ -2092,5 +2092,345 @@ ALTER TABLE "shooting_scene_result_reads" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS rls_org_member ON "shooting_scene_result_reads";
 CREATE POLICY rls_org_member ON "shooting_scene_result_reads" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
 
+-- budget_read_previews
+ALTER TABLE "budget_read_previews" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "budget_read_previews";
+CREATE POLICY rls_org_member ON "budget_read_previews" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_location_parkings
+ALTER TABLE "production_location_parkings" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_location_parkings";
+CREATE POLICY rls_org_member ON "production_location_parkings" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- source_document_revisions
+ALTER TABLE "source_document_revisions" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "source_document_revisions";
+CREATE POLICY rls_org_member ON "source_document_revisions" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_location_points
+ALTER TABLE "production_location_points" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_location_points";
+CREATE POLICY rls_org_member ON "production_location_points" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_location_point_photos
+ALTER TABLE "production_location_point_photos" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_location_point_photos";
+CREATE POLICY rls_org_member ON "production_location_point_photos" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_location_scouts
+ALTER TABLE "production_location_scouts" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_location_scouts";
+CREATE POLICY rls_org_member ON "production_location_scouts" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_location_scout_stops
+ALTER TABLE "production_location_scout_stops" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_location_scout_stops";
+CREATE POLICY rls_org_member ON "production_location_scout_stops" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_location_layouts
+ALTER TABLE "production_location_layouts" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_location_layouts";
+CREATE POLICY rls_org_member ON "production_location_layouts" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_location_zones
+ALTER TABLE "production_location_zones" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_location_zones";
+CREATE POLICY rls_org_member ON "production_location_zones" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_location_wires
+ALTER TABLE "production_location_wires" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_location_wires";
+CREATE POLICY rls_org_member ON "production_location_wires" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_location_equipment
+ALTER TABLE "production_location_equipment" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_location_equipment";
+CREATE POLICY rls_org_member ON "production_location_equipment" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_location_layout_photos
+ALTER TABLE "production_location_layout_photos" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_location_layout_photos";
+CREATE POLICY rls_org_member ON "production_location_layout_photos" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_character_tier_heads
+ALTER TABLE "production_character_tier_heads" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_character_tier_heads";
+CREATE POLICY rls_org_member ON "production_character_tier_heads" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_character_tiers
+ALTER TABLE "production_character_tiers" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_character_tiers";
+CREATE POLICY rls_org_member ON "production_character_tiers" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_room_assignments
+ALTER TABLE "production_room_assignments" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_room_assignments";
+CREATE POLICY rls_org_member ON "production_room_assignments" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_room_assignment_rows
+ALTER TABLE "production_room_assignment_rows" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_room_assignment_rows";
+CREATE POLICY rls_org_member ON "production_room_assignment_rows" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_road_use_requests
+ALTER TABLE "production_road_use_requests" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_road_use_requests";
+CREATE POLICY rls_org_member ON "production_road_use_requests" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- compensation_lines
+ALTER TABLE "compensation_lines" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "compensation_lines";
+CREATE POLICY rls_org_member ON "compensation_lines" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- planning_outline_versions
+ALTER TABLE "planning_outline_versions" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "planning_outline_versions";
+CREATE POLICY rls_org_member ON "planning_outline_versions" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- planning_outline_lines
+ALTER TABLE "planning_outline_lines" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "planning_outline_lines";
+CREATE POLICY rls_org_member ON "planning_outline_lines" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- planning_trial_books
+ALTER TABLE "planning_trial_books" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "planning_trial_books";
+CREATE POLICY rls_org_member ON "planning_trial_books" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- planning_trial_book_scenarios
+ALTER TABLE "planning_trial_book_scenarios" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "planning_trial_book_scenarios";
+CREATE POLICY rls_org_member ON "planning_trial_book_scenarios" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- planning_trial_book_channels
+ALTER TABLE "planning_trial_book_channels" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "planning_trial_book_channels";
+CREATE POLICY rls_org_member ON "planning_trial_book_channels" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- planning_trial_book_months
+ALTER TABLE "planning_trial_book_months" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "planning_trial_book_months";
+CREATE POLICY rls_org_member ON "planning_trial_book_months" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- royalty_term_drafts
+ALTER TABLE "royalty_term_drafts" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "royalty_term_drafts";
+CREATE POLICY rls_org_member ON "royalty_term_drafts" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- royalty_term_draft_decisions
+ALTER TABLE "royalty_term_draft_decisions" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "royalty_term_draft_decisions";
+CREATE POLICY rls_org_member ON "royalty_term_draft_decisions" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- source_gdrive_documents
+ALTER TABLE "source_gdrive_documents" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "source_gdrive_documents";
+CREATE POLICY rls_org_member ON "source_gdrive_documents" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- shooting_transition_rule_versions
+ALTER TABLE "shooting_transition_rule_versions" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "shooting_transition_rule_versions";
+CREATE POLICY rls_org_member ON "shooting_transition_rule_versions" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_character_prep_versions
+ALTER TABLE "production_character_prep_versions" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_character_prep_versions";
+CREATE POLICY rls_org_member ON "production_character_prep_versions" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_transition_marks
+ALTER TABLE "production_transition_marks" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_transition_marks";
+CREATE POLICY rls_org_member ON "production_transition_marks" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- compensation_delegations
+ALTER TABLE "compensation_delegations" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "compensation_delegations";
+CREATE POLICY rls_org_member ON "compensation_delegations" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- contract_production_version_numbers
+ALTER TABLE "contract_production_version_numbers" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "contract_production_version_numbers";
+CREATE POLICY rls_org_member ON "contract_production_version_numbers" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- contract_production_versions_v2
+ALTER TABLE "contract_production_versions_v2" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "contract_production_versions_v2";
+CREATE POLICY rls_org_member ON "contract_production_versions_v2" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- contract_production_milestones_v2
+ALTER TABLE "contract_production_milestones_v2" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "contract_production_milestones_v2";
+CREATE POLICY rls_org_member ON "contract_production_milestones_v2" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- partner_legal_forms
+ALTER TABLE "partner_legal_forms" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "partner_legal_forms";
+CREATE POLICY rls_org_member ON "partner_legal_forms" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- remainder_terms_versions
+ALTER TABLE "remainder_terms_versions" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "remainder_terms_versions";
+CREATE POLICY rls_org_member ON "remainder_terms_versions" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- remainder_terms_parties
+ALTER TABLE "remainder_terms_parties" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "remainder_terms_parties";
+CREATE POLICY rls_org_member ON "remainder_terms_parties" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- remainder_terms_fees
+ALTER TABLE "remainder_terms_fees" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "remainder_terms_fees";
+CREATE POLICY rls_org_member ON "remainder_terms_fees" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- remainder_terms_destinations
+ALTER TABLE "remainder_terms_destinations" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "remainder_terms_destinations";
+CREATE POLICY rls_org_member ON "remainder_terms_destinations" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- work_role_grants
+ALTER TABLE "work_role_grants" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "work_role_grants";
+CREATE POLICY rls_org_member ON "work_role_grants" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- remainder_closings
+ALTER TABLE "remainder_closings" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "remainder_closings";
+CREATE POLICY rls_org_member ON "remainder_closings" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- remainder_closing_lines
+ALTER TABLE "remainder_closing_lines" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "remainder_closing_lines";
+CREATE POLICY rls_org_member ON "remainder_closing_lines" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- remainder_close_marks
+ALTER TABLE "remainder_close_marks" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "remainder_close_marks";
+CREATE POLICY rls_org_member ON "remainder_close_marks" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- road_use_ai_calls
+ALTER TABLE "road_use_ai_calls" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "road_use_ai_calls";
+CREATE POLICY rls_org_member ON "road_use_ai_calls" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- road_use_ai_results
+ALTER TABLE "road_use_ai_results" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "road_use_ai_results";
+CREATE POLICY rls_org_member ON "road_use_ai_results" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- business_data_sync_runs
+ALTER TABLE "business_data_sync_runs" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "business_data_sync_runs";
+CREATE POLICY rls_org_member ON "business_data_sync_runs" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_road_use_marks
+ALTER TABLE "production_road_use_marks" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_road_use_marks";
+CREATE POLICY rls_org_member ON "production_road_use_marks" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_road_use_phrases
+ALTER TABLE "production_road_use_phrases" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_road_use_phrases";
+CREATE POLICY rls_org_member ON "production_road_use_phrases" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_road_use_details
+ALTER TABLE "production_road_use_details" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_road_use_details";
+CREATE POLICY rls_org_member ON "production_road_use_details" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- cast_members
+ALTER TABLE "cast_members" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "cast_members";
+CREATE POLICY rls_org_member ON "cast_members" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- cast_managers
+ALTER TABLE "cast_managers" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "cast_managers";
+CREATE POLICY rls_org_member ON "cast_managers" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- cast_cm_conflicts
+ALTER TABLE "cast_cm_conflicts" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "cast_cm_conflicts";
+CREATE POLICY rls_org_member ON "cast_cm_conflicts" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- cast_role_links
+ALTER TABLE "cast_role_links" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "cast_role_links";
+CREATE POLICY rls_org_member ON "cast_role_links" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- cast_ng_receipts
+ALTER TABLE "cast_ng_receipts" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "cast_ng_receipts";
+CREATE POLICY rls_org_member ON "cast_ng_receipts" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- cast_ng_days
+ALTER TABLE "cast_ng_days" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "cast_ng_days";
+CREATE POLICY rls_org_member ON "cast_ng_days" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- script_review_agreements
+ALTER TABLE "script_review_agreements" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "script_review_agreements";
+CREATE POLICY rls_org_member ON "script_review_agreements" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- post_schedule_versions
+ALTER TABLE "post_schedule_versions" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "post_schedule_versions";
+CREATE POLICY rls_org_member ON "post_schedule_versions" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- line_ledger_versions
+ALTER TABLE "line_ledger_versions" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "line_ledger_versions";
+CREATE POLICY rls_org_member ON "line_ledger_versions" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- permit_applicant_versions
+ALTER TABLE "permit_applicant_versions" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "permit_applicant_versions";
+CREATE POLICY rls_org_member ON "permit_applicant_versions" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- production_road_use_leads
+ALTER TABLE "production_road_use_leads" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "production_road_use_leads";
+CREATE POLICY rls_org_member ON "production_road_use_leads" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- remainder_payouts
+ALTER TABLE "remainder_payouts" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "remainder_payouts";
+CREATE POLICY rls_org_member ON "remainder_payouts" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- script_revisions
+ALTER TABLE "script_revisions" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "script_revisions";
+CREATE POLICY rls_org_member ON "script_revisions" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- script_revision_scenes
+ALTER TABLE "script_revision_scenes" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "script_revision_scenes";
+CREATE POLICY rls_org_member ON "script_revision_scenes" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- script_revision_scene_roles
+ALTER TABLE "script_revision_scene_roles" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "script_revision_scene_roles";
+CREATE POLICY rls_org_member ON "script_revision_scene_roles" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- script_scene_matches
+ALTER TABLE "script_scene_matches" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "script_scene_matches";
+CREATE POLICY rls_org_member ON "script_scene_matches" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- budget_driver_marks
+ALTER TABLE "budget_driver_marks" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "budget_driver_marks";
+CREATE POLICY rls_org_member ON "budget_driver_marks" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- budget_outlook_settings
+ALTER TABLE "budget_outlook_settings" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "budget_outlook_settings";
+CREATE POLICY rls_org_member ON "budget_outlook_settings" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
+-- outlook_advices
+ALTER TABLE "outlook_advices" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rls_org_member ON "outlook_advices";
+CREATE POLICY rls_org_member ON "outlook_advices" USING (org_id = ANY ((SELECT rls_member_org_ids())::bigint[])) WITH CHECK (org_id = ANY ((SELECT rls_member_org_ids())::bigint[]));
+
 -- schema_source_fingerprint
 -- schema_source_fingerprint: RLS をかけない（scripts/pg-rls.mjs の NON_ORG_TABLES に理由）

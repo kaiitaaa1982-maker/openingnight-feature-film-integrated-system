@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // DEMO-SALES の既存作品・商品へ依頼5の架空情報を追加。すべてAPI経由、DDLなし。
 // 作品・商品・節ごとの版の目印で途中から再開できる。利用者の既存版は上書きしない。
+// 進捗報告会のデモの作品（seed-showcase-demo.mjs。作品マスタの節より後に入る）は、撮影前の作品なので作品マスタを入れない（2回目に流したときに版が増えないように）
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {LocalDatabase} from '../src/db.mjs';
 import {createApp} from '../src/app.mjs';
 import {SALES_DEMO} from './seed-sales-demo.mjs';
 import {PRODUCTION_COSTS} from './seed-plbs-demo.mjs';
+import {SHOWCASE_WORK_CODE} from './seed-showcase-demo.mjs';
 export const MASTER_DEMO_MARKER='DEMO-MASTER-REQ5（架空）';
 const meta={baseRevision:0,source_reference:MASTER_DEMO_MARKER,reason:'架空マスタの初回確認（架空）'};
 const money=(key,amount)=>({[key+'_yen']:amount,[key+'_tax_basis']:'ex_tax',[key+'_status']:amount==null?'unknown':'estimated',[key+'_as_of']:amount==null?null:'2026-09-28',[key+'_evidence']:amount==null?null:'DEMO-見積書（架空）'});
@@ -23,7 +25,7 @@ export async function seedMasterDemo(db,{log=()=>{}}={}) {
     if(r.status>=300) throw Error(`${path}: ${r.status} ${JSON.stringify(result)}`);return result;
   };
   if((await call('/session')).user.orgId!==org.id) throw Error('DEMO-SALES の組織ではありません');
-  const catalog=await call('/work-catalog'),works=catalog.works.filter(w=>w.code.startsWith('DEMO-'));
+  const catalog=await call('/work-catalog'),works=catalog.works.filter(w=>w.code.startsWith('DEMO-')&&w.code!==SHOWCASE_WORK_CODE);
   let written=0;
   for(const [n,w] of works.entries()) {
     const data=await call(`/work-master/${w.id}`),partners=data.partners.filter(p=>p.code.startsWith('DEMO-'));
@@ -39,7 +41,7 @@ export async function seedMasterDemo(db,{log=()=>{}}={}) {
     const ref=data.committee_references[0],production=PRODUCTION_COSTS[w.code]??(20000000+n*1000000);
     await add('finance',{committee_term_version_id:ref?.term_version_id??null,...money('production_cost',ref?null:production),...money('promotion_budget',n===0?0:3000000+n*100000),...money('own_investment',ref?null:production),...money('sales_rights_purchase',null)});
   }
-  const products=[...new Map(catalog.products.map(p=>[p.id,p])).values()].filter(p=>p.sku.startsWith('DEMO-'));
+  const products=[...new Map(catalog.products.map(p=>[p.id,p])).values()].filter(p=>p.sku.startsWith('DEMO-')&&!p.sku.startsWith(`${SHOWCASE_WORK_CODE}-`));
   for(const [n,p] of products.entries()) {
     const data=await call(`/product-master/${p.id}`);
     if(data.profile) continue;

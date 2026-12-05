@@ -366,7 +366,7 @@ test('worker mode chooses the membership from the cookie after authentication an
   // Worker（worker.mjs・cloud-worker.mjs）は JWT を確かめたあと identityForEmail で所属を選ぶ。ここでは JWT の検証済みとして同じ関数を呼ぶ
   const db = await openTestDb({t});
   let email = 'admin@openingnight.invalid';
-  const app = createApp({db, mode: 'worker', authenticate: (request, database) => identityForEmail(database, email, request.headers.get('cookie'))});
+  const app = createApp({db, mode: 'worker', authenticate: async (request, database) => { const found = await identityForEmail(database, email, request.headers.get('cookie')); return found && {...found, auth_kind: 'person'}; }});
   await db.run("INSERT INTO memberships(org_id,user_id,role) VALUES(2,1,'admin')");
   await db.run("INSERT INTO memberships(org_id,user_id,role) VALUES(2,2,'editor')");
   assert.equal((await session(app, 'CF_Authorization=jwt')).orgId, 1);

@@ -1,0 +1,1183 @@
+{
+ "note": "案件の「お金」の1枚（会社ルートの plans/2026-11-28-production-money-line.md の手順3）の正解表。期待値は計画の式（残金 ＝ 予算書の確定版の総合計 − 予算の内にある自社の取り分 − 実費の合計。税抜）から手で足し引きした数で、src を読まずに作った。自社の取り分は条件の版（手順7）が無いので未接続（引かない・0円で埋めない）。数字・名前はすべて架空。行の id は案件の中の番号（試験が実際の行の番号へ読み替える）。work は案件の中の作品の番号（1 か 2）",
+ "budgets": {
+  "base": {
+   "managementFeeYen": 0,
+   "contingencyYen": 500000,
+   "lines": [
+    {
+     "categoryCode": "A",
+     "name": "架空の脚本料",
+     "amountExTaxYen": 600000
+    },
+    {
+     "categoryCode": "B",
+     "name": "架空の出演料",
+     "amountExTaxYen": 3800000
+    },
+    {
+     "categoryCode": "F",
+     "name": "架空の撮影機材",
+     "amountExTaxYen": 1500000
+    },
+    {
+     "categoryCode": "G",
+     "name": "架空の美術",
+     "amountExTaxYen": 1200000
+    },
+    {
+     "categoryCode": "H",
+     "name": "架空のロケ",
+     "amountExTaxYen": 1900000
+    }
+   ]
+  },
+  "withFee": {
+   "managementFeeYen": 200000,
+   "contingencyYen": 500000,
+   "lines": [
+    {
+     "categoryCode": "A",
+     "name": "架空の脚本料",
+     "amountExTaxYen": 600000
+    },
+    {
+     "categoryCode": "B",
+     "name": "架空の出演料",
+     "amountExTaxYen": 3800000
+    },
+    {
+     "categoryCode": "F",
+     "name": "架空の撮影機材",
+     "amountExTaxYen": 1500000
+    },
+    {
+     "categoryCode": "G",
+     "name": "架空の美術",
+     "amountExTaxYen": 1200000
+    },
+    {
+     "categoryCode": "H",
+     "name": "架空のロケ",
+     "amountExTaxYen": 1900000
+    }
+   ]
+  },
+  "lessContingency": {
+   "managementFeeYen": 0,
+   "contingencyYen": 300000,
+   "lines": [
+    {
+     "categoryCode": "A",
+     "name": "架空の脚本料",
+     "amountExTaxYen": 600000
+    },
+    {
+     "categoryCode": "B",
+     "name": "架空の出演料",
+     "amountExTaxYen": 3800000
+    },
+    {
+     "categoryCode": "F",
+     "name": "架空の撮影機材",
+     "amountExTaxYen": 1500000
+    },
+    {
+     "categoryCode": "G",
+     "name": "架空の美術",
+     "amountExTaxYen": 1200000
+    },
+    {
+     "categoryCode": "H",
+     "name": "架空のロケ",
+     "amountExTaxYen": 1900000
+    }
+   ]
+  }
+ },
+ "lineSets": {
+  "five": [
+   {
+    "id": 1,
+    "work": 1,
+    "spentOn": "2026-10-01",
+    "categoryCode": "A",
+    "payeeName": "架空脚本事務所",
+    "incTaxYen": 605000,
+    "exTaxYen": 550000,
+    "taxYen": 55000,
+    "checked": true
+   },
+   {
+    "id": 2,
+    "work": 1,
+    "spentOn": "2026-10-02",
+    "categoryCode": "B",
+    "payeeName": "架空俳優事務所",
+    "incTaxYen": 4070000,
+    "exTaxYen": 3700000,
+    "taxYen": 370000,
+    "checked": true
+   },
+   {
+    "id": 3,
+    "work": 1,
+    "spentOn": "2026-10-03",
+    "categoryCode": "F",
+    "payeeName": "架空機材店",
+    "incTaxYen": 1595000,
+    "exTaxYen": 1450000,
+    "taxYen": 145000,
+    "checked": true
+   },
+   {
+    "id": 4,
+    "work": 2,
+    "spentOn": "2026-10-04",
+    "categoryCode": "G",
+    "payeeName": "架空美術工房",
+    "incTaxYen": 1100000,
+    "exTaxYen": 1000000,
+    "taxYen": 100000,
+    "checked": true
+   },
+   {
+    "id": 5,
+    "work": 2,
+    "spentOn": "2026-10-05",
+    "categoryCode": "H",
+    "payeeName": "架空ロケ会社",
+    "incTaxYen": 1430000,
+    "exTaxYen": 1300000,
+    "taxYen": 130000,
+    "checked": true
+   }
+  ],
+  "fiveUnchecked": [
+   {
+    "id": 1,
+    "work": 1,
+    "spentOn": "2026-10-01",
+    "categoryCode": "A",
+    "payeeName": "架空脚本事務所",
+    "incTaxYen": 605000,
+    "exTaxYen": 550000,
+    "taxYen": 55000,
+    "checked": false
+   },
+   {
+    "id": 2,
+    "work": 1,
+    "spentOn": "2026-10-02",
+    "categoryCode": "B",
+    "payeeName": "架空俳優事務所",
+    "incTaxYen": 4070000,
+    "exTaxYen": 3700000,
+    "taxYen": 370000,
+    "checked": false
+   },
+   {
+    "id": 3,
+    "work": 1,
+    "spentOn": "2026-10-03",
+    "categoryCode": "F",
+    "payeeName": "架空機材店",
+    "incTaxYen": 1595000,
+    "exTaxYen": 1450000,
+    "taxYen": 145000,
+    "checked": false
+   },
+   {
+    "id": 4,
+    "work": 2,
+    "spentOn": "2026-10-04",
+    "categoryCode": "G",
+    "payeeName": "架空美術工房",
+    "incTaxYen": 1100000,
+    "exTaxYen": 1000000,
+    "taxYen": 100000,
+    "checked": false
+   },
+   {
+    "id": 5,
+    "work": 2,
+    "spentOn": "2026-10-05",
+    "categoryCode": "H",
+    "payeeName": "架空ロケ会社",
+    "incTaxYen": 1430000,
+    "exTaxYen": 1300000,
+    "taxYen": 130000,
+    "checked": false
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "確定版と確認済みの実費（作品2つ）",
+   "budget": {
+    "versions": [
+     "base"
+    ],
+    "fixes": [
+     {
+      "action": "fix",
+      "versionNo": 1
+     }
+    ]
+   },
+   "lines": "five",
+   "expected": {
+    "budget": {
+     "state": "fixed",
+     "versionNo": 1,
+     "latestVersionNo": 1,
+     "directYen": 9000000,
+     "managementFeeYen": 0,
+     "contingencyYen": 500000,
+     "totalExTaxYen": 9500000,
+     "byCategory": {
+      "A": 600000,
+      "B": 3800000,
+      "F": 1500000,
+      "G": 1200000,
+      "H": 1900000
+     }
+    },
+    "actual": {
+     "count": 5,
+     "incTaxYen": 8800000,
+     "exTaxYen": 8000000,
+     "confirmedExTaxYen": 8000000,
+     "unconfirmedExTaxYen": 0,
+     "unconfirmedCount": 0,
+     "exTaxUnknownCount": 0,
+     "exTaxUnknownIncTaxYen": 0,
+     "byCategory": {
+      "A": [
+       550000,
+       0
+      ],
+      "B": [
+       3700000,
+       0
+      ],
+      "F": [
+       1450000,
+       0
+      ],
+      "G": [
+       1000000,
+       0
+      ],
+      "H": [
+       1300000,
+       0
+      ]
+     },
+     "byWork": {
+      "1": 5700000,
+      "2": 2300000
+     }
+    },
+    "remainder": {
+     "kind": "remainder",
+     "yen": 1500000,
+     "over": false,
+     "prospective": false,
+     "confirmedYen": 1500000,
+     "ownShare": "unentered"
+    },
+    "categoryDiffs": {
+     "A": 50000,
+     "B": 100000,
+     "F": 50000,
+     "G": 200000,
+     "H": 600000
+    },
+    "chain": {
+     "budget": "done",
+     "actual": "done",
+     "confirm": "done",
+     "alloc": "not_built",
+     "hand": "not_built"
+    },
+    "now": null,
+    "stops": []
+   }
+  },
+  {
+   "name": "実費0行（制作管理費のある確定版）",
+   "budget": {
+    "versions": [
+     "withFee"
+    ],
+    "fixes": [
+     {
+      "action": "fix",
+      "versionNo": 1
+     }
+    ]
+   },
+   "lines": null,
+   "expected": {
+    "budget": {
+     "state": "fixed",
+     "versionNo": 1,
+     "latestVersionNo": 1,
+     "directYen": 9000000,
+     "managementFeeYen": 200000,
+     "contingencyYen": 500000,
+     "totalExTaxYen": 9700000,
+     "byCategory": {
+      "A": 600000,
+      "B": 3800000,
+      "F": 1500000,
+      "G": 1200000,
+      "H": 1900000
+     }
+    },
+    "actual": {
+     "count": 0,
+     "incTaxYen": 0,
+     "exTaxYen": 0,
+     "confirmedExTaxYen": 0,
+     "unconfirmedExTaxYen": 0,
+     "unconfirmedCount": 0,
+     "exTaxUnknownCount": 0,
+     "exTaxUnknownIncTaxYen": 0,
+     "byCategory": {},
+     "byWork": {}
+    },
+    "remainder": {
+     "kind": "remainder",
+     "yen": 9700000,
+     "over": false,
+     "prospective": false,
+     "confirmedYen": 9700000,
+     "ownShare": "unentered"
+    },
+    "categoryDiffs": {
+     "A": 600000,
+     "B": 3800000,
+     "F": 1500000,
+     "G": 1200000,
+     "H": 1900000
+    },
+    "chain": {
+     "budget": "done",
+     "actual": "todo",
+     "confirm": "todo",
+     "alloc": "not_built",
+     "hand": "not_built"
+    },
+    "now": "actual",
+    "stops": []
+   }
+  },
+  {
+   "name": "予算書なし",
+   "budget": {
+    "versions": [],
+    "fixes": []
+   },
+   "lines": [
+    {
+     "id": 1,
+     "work": 1,
+     "spentOn": "2026-10-01",
+     "categoryCode": "A",
+     "payeeName": "架空脚本事務所",
+     "incTaxYen": 605000,
+     "exTaxYen": 550000,
+     "taxYen": 55000,
+     "checked": true
+    }
+   ],
+   "expected": {
+    "budget": {
+     "state": "none",
+     "versionNo": null,
+     "latestVersionNo": null,
+     "directYen": null,
+     "managementFeeYen": null,
+     "contingencyYen": null,
+     "totalExTaxYen": null,
+     "byCategory": {}
+    },
+    "actual": {
+     "count": 1,
+     "incTaxYen": 605000,
+     "exTaxYen": 550000,
+     "confirmedExTaxYen": 550000,
+     "unconfirmedExTaxYen": 0,
+     "unconfirmedCount": 0,
+     "exTaxUnknownCount": 0,
+     "exTaxUnknownIncTaxYen": 0,
+     "byCategory": {
+      "A": [
+       550000,
+       0
+      ]
+     },
+     "byWork": {
+      "1": 550000
+     }
+    },
+    "remainder": {
+     "kind": "none",
+     "yen": null,
+     "over": false,
+     "prospective": false,
+     "confirmedYen": null,
+     "ownShare": "unentered"
+    },
+    "categoryDiffs": {
+     "A": null
+    },
+    "chain": {
+     "budget": "stop",
+     "actual": "done",
+     "confirm": "done",
+     "alloc": "not_built",
+     "hand": "not_built"
+    },
+    "now": "budget",
+    "stops": [
+     "no_budget"
+    ]
+   }
+  },
+  {
+   "name": "確定版なし（確定を取り消した版1と、下書きの版2）",
+   "budget": {
+    "versions": [
+     "base",
+     "lessContingency"
+    ],
+    "fixes": [
+     {
+      "action": "fix",
+      "versionNo": 1
+     },
+     {
+      "action": "void",
+      "versionNo": 1
+     }
+    ]
+   },
+   "lines": "five",
+   "expected": {
+    "budget": {
+     "state": "draft",
+     "versionNo": 2,
+     "latestVersionNo": 2,
+     "directYen": 9000000,
+     "managementFeeYen": 0,
+     "contingencyYen": 300000,
+     "totalExTaxYen": 9300000,
+     "byCategory": {
+      "A": 600000,
+      "B": 3800000,
+      "F": 1500000,
+      "G": 1200000,
+      "H": 1900000
+     }
+    },
+    "actual": {
+     "count": 5,
+     "incTaxYen": 8800000,
+     "exTaxYen": 8000000,
+     "confirmedExTaxYen": 8000000,
+     "unconfirmedExTaxYen": 0,
+     "unconfirmedCount": 0,
+     "exTaxUnknownCount": 0,
+     "exTaxUnknownIncTaxYen": 0,
+     "byCategory": {
+      "A": [
+       550000,
+       0
+      ],
+      "B": [
+       3700000,
+       0
+      ],
+      "F": [
+       1450000,
+       0
+      ],
+      "G": [
+       1000000,
+       0
+      ],
+      "H": [
+       1300000,
+       0
+      ]
+     },
+     "byWork": {
+      "1": 5700000,
+      "2": 2300000
+     }
+    },
+    "remainder": {
+     "kind": "draft_diff",
+     "yen": 1300000,
+     "over": false,
+     "prospective": false,
+     "confirmedYen": 1300000,
+     "ownShare": "unentered"
+    },
+    "categoryDiffs": {
+     "A": 50000,
+     "B": 100000,
+     "F": 50000,
+     "G": 200000,
+     "H": 600000
+    },
+    "chain": {
+     "budget": "stop",
+     "actual": "done",
+     "confirm": "done",
+     "alloc": "not_built",
+     "hand": "not_built"
+    },
+    "now": "budget",
+    "stops": [
+     "draft_budget"
+    ]
+   }
+  },
+  {
+   "name": "確定版のあとに新しい下書きがある（確定版で出す）",
+   "budget": {
+    "versions": [
+     "base",
+     "lessContingency"
+    ],
+    "fixes": [
+     {
+      "action": "fix",
+      "versionNo": 1
+     }
+    ]
+   },
+   "lines": "five",
+   "expected": {
+    "budget": {
+     "state": "fixed",
+     "versionNo": 1,
+     "latestVersionNo": 2,
+     "directYen": 9000000,
+     "managementFeeYen": 0,
+     "contingencyYen": 500000,
+     "totalExTaxYen": 9500000,
+     "byCategory": {
+      "A": 600000,
+      "B": 3800000,
+      "F": 1500000,
+      "G": 1200000,
+      "H": 1900000
+     }
+    },
+    "actual": {
+     "count": 5,
+     "incTaxYen": 8800000,
+     "exTaxYen": 8000000,
+     "confirmedExTaxYen": 8000000,
+     "unconfirmedExTaxYen": 0,
+     "unconfirmedCount": 0,
+     "exTaxUnknownCount": 0,
+     "exTaxUnknownIncTaxYen": 0,
+     "byCategory": {
+      "A": [
+       550000,
+       0
+      ],
+      "B": [
+       3700000,
+       0
+      ],
+      "F": [
+       1450000,
+       0
+      ],
+      "G": [
+       1000000,
+       0
+      ],
+      "H": [
+       1300000,
+       0
+      ]
+     },
+     "byWork": {
+      "1": 5700000,
+      "2": 2300000
+     }
+    },
+    "remainder": {
+     "kind": "remainder",
+     "yen": 1500000,
+     "over": false,
+     "prospective": false,
+     "confirmedYen": 1500000,
+     "ownShare": "unentered"
+    },
+    "categoryDiffs": {
+     "A": 50000,
+     "B": 100000,
+     "F": 50000,
+     "G": 200000,
+     "H": 600000
+    },
+    "chain": {
+     "budget": "done",
+     "actual": "done",
+     "confirm": "done",
+     "alloc": "not_built",
+     "hand": "not_built"
+    },
+    "now": null,
+    "stops": []
+   }
+  },
+  {
+   "name": "税抜が不明の行がある（未確認）",
+   "budget": {
+    "versions": [
+     "base"
+    ],
+    "fixes": [
+     {
+      "action": "fix",
+      "versionNo": 1
+     }
+    ]
+   },
+   "lines": [
+    {
+     "id": 1,
+     "work": 1,
+     "spentOn": "2026-10-01",
+     "categoryCode": "A",
+     "payeeName": "架空脚本事務所",
+     "incTaxYen": 605000,
+     "exTaxYen": 550000,
+     "taxYen": 55000,
+     "checked": true
+    },
+    {
+     "id": 2,
+     "work": 1,
+     "spentOn": "2026-10-02",
+     "categoryCode": "B",
+     "payeeName": "架空俳優事務所",
+     "incTaxYen": 4070000,
+     "exTaxYen": 3700000,
+     "taxYen": 370000,
+     "checked": true
+    },
+    {
+     "id": 3,
+     "work": 1,
+     "spentOn": "2026-10-03",
+     "categoryCode": "F",
+     "payeeName": "架空機材店",
+     "incTaxYen": 1595000,
+     "exTaxYen": 1450000,
+     "taxYen": 145000,
+     "checked": true
+    },
+    {
+     "id": 4,
+     "work": 2,
+     "spentOn": "2026-10-04",
+     "categoryCode": "G",
+     "payeeName": "架空美術工房",
+     "incTaxYen": 1100000,
+     "exTaxYen": 1000000,
+     "taxYen": 100000,
+     "checked": true
+    },
+    {
+     "id": 5,
+     "work": 2,
+     "spentOn": "2026-10-05",
+     "categoryCode": "H",
+     "payeeName": "架空ロケ会社",
+     "incTaxYen": 1430000,
+     "exTaxYen": 1300000,
+     "taxYen": 130000,
+     "checked": true
+    },
+    {
+     "id": 6,
+     "work": 2,
+     "spentOn": "2026-10-06",
+     "categoryCode": "H",
+     "payeeName": "架空弁当店",
+     "incTaxYen": 33000,
+     "exTaxYen": null,
+     "taxYen": null,
+     "checked": false
+    }
+   ],
+   "expected": {
+    "budget": {
+     "state": "fixed",
+     "versionNo": 1,
+     "latestVersionNo": 1,
+     "directYen": 9000000,
+     "managementFeeYen": 0,
+     "contingencyYen": 500000,
+     "totalExTaxYen": 9500000,
+     "byCategory": {
+      "A": 600000,
+      "B": 3800000,
+      "F": 1500000,
+      "G": 1200000,
+      "H": 1900000
+     }
+    },
+    "actual": {
+     "count": 6,
+     "incTaxYen": 8833000,
+     "exTaxYen": 8000000,
+     "confirmedExTaxYen": 8000000,
+     "unconfirmedExTaxYen": 0,
+     "unconfirmedCount": 1,
+     "exTaxUnknownCount": 1,
+     "exTaxUnknownIncTaxYen": 33000,
+     "byCategory": {
+      "A": [
+       550000,
+       0
+      ],
+      "B": [
+       3700000,
+       0
+      ],
+      "F": [
+       1450000,
+       0
+      ],
+      "G": [
+       1000000,
+       0
+      ],
+      "H": [
+       1300000,
+       0
+      ]
+     },
+     "byWork": {
+      "1": 5700000,
+      "2": 2300000
+     }
+    },
+    "remainder": {
+     "kind": "remainder",
+     "yen": null,
+     "over": false,
+     "prospective": true,
+     "confirmedYen": 1500000,
+     "ownShare": "unentered"
+    },
+    "categoryDiffs": {
+     "A": 50000,
+     "B": 100000,
+     "F": 50000,
+     "G": 200000,
+     "H": null
+    },
+    "chain": {
+     "budget": "done",
+     "actual": "done",
+     "confirm": "stop",
+     "alloc": "not_built",
+     "hand": "not_built"
+    },
+    "now": "confirm",
+    "stops": [
+     "unconfirmed",
+     "tax_unknown"
+    ]
+   }
+  },
+  {
+   "name": "超過（実費が予算書の総合計を超えた）",
+   "budget": {
+    "versions": [
+     "base"
+    ],
+    "fixes": [
+     {
+      "action": "fix",
+      "versionNo": 1
+     }
+    ]
+   },
+   "lines": [
+    {
+     "id": 1,
+     "work": 1,
+     "spentOn": "2026-10-01",
+     "categoryCode": "A",
+     "payeeName": "架空脚本事務所",
+     "incTaxYen": 660000,
+     "exTaxYen": 600000,
+     "taxYen": 60000,
+     "checked": true
+    },
+    {
+     "id": 2,
+     "work": 1,
+     "spentOn": "2026-10-02",
+     "categoryCode": "B",
+     "payeeName": "架空俳優事務所",
+     "incTaxYen": 10450000,
+     "exTaxYen": 9500000,
+     "taxYen": 950000,
+     "checked": true
+    }
+   ],
+   "expected": {
+    "budget": {
+     "state": "fixed",
+     "versionNo": 1,
+     "latestVersionNo": 1,
+     "directYen": 9000000,
+     "managementFeeYen": 0,
+     "contingencyYen": 500000,
+     "totalExTaxYen": 9500000,
+     "byCategory": {
+      "A": 600000,
+      "B": 3800000,
+      "F": 1500000,
+      "G": 1200000,
+      "H": 1900000
+     }
+    },
+    "actual": {
+     "count": 2,
+     "incTaxYen": 11110000,
+     "exTaxYen": 10100000,
+     "confirmedExTaxYen": 10100000,
+     "unconfirmedExTaxYen": 0,
+     "unconfirmedCount": 0,
+     "exTaxUnknownCount": 0,
+     "exTaxUnknownIncTaxYen": 0,
+     "byCategory": {
+      "A": [
+       600000,
+       0
+      ],
+      "B": [
+       9500000,
+       0
+      ]
+     },
+     "byWork": {
+      "1": 10100000
+     }
+    },
+    "remainder": {
+     "kind": "remainder",
+     "yen": -600000,
+     "over": true,
+     "prospective": false,
+     "confirmedYen": -600000,
+     "ownShare": "unentered"
+    },
+    "categoryDiffs": {
+     "A": 0,
+     "B": -5700000,
+     "F": 1500000,
+     "G": 1200000,
+     "H": 1900000
+    },
+    "chain": {
+     "budget": "done",
+     "actual": "done",
+     "confirm": "done",
+     "alloc": "not_built",
+     "hand": "not_built"
+    },
+    "now": null,
+    "stops": []
+   }
+  },
+  {
+   "name": "取消と置き換え（置き換えの行は未確認）",
+   "budget": {
+    "versions": [
+     "base"
+    ],
+    "fixes": [
+     {
+      "action": "fix",
+      "versionNo": 1
+     }
+    ]
+   },
+   "lines": [
+    {
+     "id": 1,
+     "work": 1,
+     "spentOn": "2026-10-01",
+     "categoryCode": "A",
+     "payeeName": "架空脚本事務所",
+     "incTaxYen": 605000,
+     "exTaxYen": 550000,
+     "taxYen": 55000,
+     "checked": true
+    },
+    {
+     "id": 2,
+     "work": 1,
+     "spentOn": "2026-10-02",
+     "categoryCode": "B",
+     "payeeName": "架空俳優事務所",
+     "incTaxYen": 4070000,
+     "exTaxYen": 3700000,
+     "taxYen": 370000,
+     "checked": true,
+     "void": {
+      "replacement": {
+       "id": 7,
+       "spentOn": "2026-10-02",
+       "categoryCode": "B",
+       "payeeName": "架空俳優事務所",
+       "incTaxYen": 3960000,
+       "exTaxYen": 3600000,
+       "taxYen": 360000,
+       "checked": false
+      }
+     }
+    },
+    {
+     "id": 3,
+     "work": 1,
+     "spentOn": "2026-10-03",
+     "categoryCode": "F",
+     "payeeName": "架空機材店",
+     "incTaxYen": 1595000,
+     "exTaxYen": 1450000,
+     "taxYen": 145000,
+     "checked": true
+    },
+    {
+     "id": 4,
+     "work": 2,
+     "spentOn": "2026-10-04",
+     "categoryCode": "G",
+     "payeeName": "架空美術工房",
+     "incTaxYen": 1100000,
+     "exTaxYen": 1000000,
+     "taxYen": 100000,
+     "checked": true
+    },
+    {
+     "id": 5,
+     "work": 2,
+     "spentOn": "2026-10-05",
+     "categoryCode": "H",
+     "payeeName": "架空ロケ会社",
+     "incTaxYen": 1430000,
+     "exTaxYen": 1300000,
+     "taxYen": 130000,
+     "checked": true
+    },
+    {
+     "id": 8,
+     "work": 2,
+     "spentOn": "2026-10-06",
+     "categoryCode": "D",
+     "payeeName": "架空の二重入力",
+     "incTaxYen": 1100000,
+     "exTaxYen": 1000000,
+     "taxYen": 100000,
+     "checked": false,
+     "void": {
+      "replacement": null
+     }
+    }
+   ],
+   "expected": {
+    "budget": {
+     "state": "fixed",
+     "versionNo": 1,
+     "latestVersionNo": 1,
+     "directYen": 9000000,
+     "managementFeeYen": 0,
+     "contingencyYen": 500000,
+     "totalExTaxYen": 9500000,
+     "byCategory": {
+      "A": 600000,
+      "B": 3800000,
+      "F": 1500000,
+      "G": 1200000,
+      "H": 1900000
+     }
+    },
+    "actual": {
+     "count": 5,
+     "incTaxYen": 8690000,
+     "exTaxYen": 7900000,
+     "confirmedExTaxYen": 4300000,
+     "unconfirmedExTaxYen": 3600000,
+     "unconfirmedCount": 1,
+     "exTaxUnknownCount": 0,
+     "exTaxUnknownIncTaxYen": 0,
+     "byCategory": {
+      "A": [
+       550000,
+       0
+      ],
+      "B": [
+       0,
+       3600000
+      ],
+      "F": [
+       1450000,
+       0
+      ],
+      "G": [
+       1000000,
+       0
+      ],
+      "H": [
+       1300000,
+       0
+      ]
+     },
+     "byWork": {
+      "1": 5600000,
+      "2": 2300000
+     }
+    },
+    "remainder": {
+     "kind": "remainder",
+     "yen": 1600000,
+     "over": false,
+     "prospective": true,
+     "confirmedYen": 5200000,
+     "ownShare": "unentered"
+    },
+    "categoryDiffs": {
+     "A": 50000,
+     "B": 200000,
+     "F": 50000,
+     "G": 200000,
+     "H": 600000
+    },
+    "chain": {
+     "budget": "done",
+     "actual": "done",
+     "confirm": "stop",
+     "alloc": "not_built",
+     "hand": "not_built"
+    },
+    "now": "confirm",
+    "stops": [
+     "unconfirmed"
+    ]
+   }
+  },
+  {
+   "name": "未確認だけ",
+   "budget": {
+    "versions": [
+     "base"
+    ],
+    "fixes": [
+     {
+      "action": "fix",
+      "versionNo": 1
+     }
+    ]
+   },
+   "lines": "fiveUnchecked",
+   "expected": {
+    "budget": {
+     "state": "fixed",
+     "versionNo": 1,
+     "latestVersionNo": 1,
+     "directYen": 9000000,
+     "managementFeeYen": 0,
+     "contingencyYen": 500000,
+     "totalExTaxYen": 9500000,
+     "byCategory": {
+      "A": 600000,
+      "B": 3800000,
+      "F": 1500000,
+      "G": 1200000,
+      "H": 1900000
+     }
+    },
+    "actual": {
+     "count": 5,
+     "incTaxYen": 8800000,
+     "exTaxYen": 8000000,
+     "confirmedExTaxYen": 0,
+     "unconfirmedExTaxYen": 8000000,
+     "unconfirmedCount": 5,
+     "exTaxUnknownCount": 0,
+     "exTaxUnknownIncTaxYen": 0,
+     "byCategory": {
+      "A": [
+       0,
+       550000
+      ],
+      "B": [
+       0,
+       3700000
+      ],
+      "F": [
+       0,
+       1450000
+      ],
+      "G": [
+       0,
+       1000000
+      ],
+      "H": [
+       0,
+       1300000
+      ]
+     },
+     "byWork": {
+      "1": 5700000,
+      "2": 2300000
+     }
+    },
+    "remainder": {
+     "kind": "remainder",
+     "yen": 1500000,
+     "over": false,
+     "prospective": true,
+     "confirmedYen": 9500000,
+     "ownShare": "unentered"
+    },
+    "categoryDiffs": {
+     "A": 50000,
+     "B": 100000,
+     "F": 50000,
+     "G": 200000,
+     "H": 600000
+    },
+    "chain": {
+     "budget": "done",
+     "actual": "done",
+     "confirm": "stop",
+     "alloc": "not_built",
+     "hand": "not_built"
+    },
+    "now": "confirm",
+    "stops": [
+     "unconfirmed"
+    ]
+   }
+  }
+ ]
+}

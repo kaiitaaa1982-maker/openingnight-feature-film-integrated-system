@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { buildUxMigration, UX_MIGRATION_PATH, buildR3Migration, R3_MIGRATION_PATH, buildR4Migration, R4_MIGRATION_PATH, buildR5Migration, R5_MIGRATION_PATH, buildR6Migration, R6_MIGRATION_PATH } from '../scripts/build-ux-migration.mjs';
 import { R4_SQL_FILES, R5_SQL_FILES, R6_SQL_FILES } from '../src/db.mjs';
 import { countCaseTriggers } from '../../../scripts/ops/d1-rehearsal.mjs';
+import { fileURLToPath } from 'node:url';
+import { listMigrationFiles, parseMigrationName } from '../scripts/migration-names.mjs';
 
 // 本番の `wrangler d1 migrations apply --remote` は、トリガーの本体に CASE … END を持つ移行を「incomplete input: SQLITE_ERROR 7500」で落とす
 // （2026-09-25 の本番配備。core の docs/platform/operations/runbooks/07-cd.md 3-5）。ci:migrations は --local なので、この落ち方を再現できない。
@@ -11,7 +13,10 @@ import { countCaseTriggers } from '../../../scripts/ops/d1-rehearsal.mjs';
 const MIGRATIONS_DIR = new URL('../migrations/', import.meta.url);
 const CASE_FREE_FROM = 5;
 test('0005 からあとの D1 移行は、どれもトリガーの本体に CASE を持たない（本番の migrations apply --remote が落ちる形を足さない）', () => {
-  const files = readdirSync(MIGRATIONS_DIR).filter((f) => /^\d{4}_.*\.sql$/.test(f) && Number(f.slice(0, 4)) >= CASE_FREE_FROM).sort();
+  const files = listMigrationFiles(fileURLToPath(MIGRATIONS_DIR)).filter((f) => {
+    const parsed = parseMigrationName(f);
+    return parsed.kind === 'timestamp' || parsed.number >= CASE_FREE_FROM;
+  });
   assert.ok(files.includes('0010_req6_expenses.sql') && files.includes('0011_cloud_analytics.sql'), files.join(','));
   const found = files.map((f) => [f, countCaseTriggers(readFileSync(new URL(f, MIGRATIONS_DIR), 'utf8'))]).filter(([, n]) => n > 0);
   assert.deepEqual(found, [], '条件ごとに WHEN 句のトリガーを1本ずつ作る（0010 の形）');
@@ -217,7 +222,30 @@ test('D1 migration 0008 matches the broadcast proposal draft tables loaded by Lo
   // 0061（小道具）の3表・8トリガー・5索引を足した
   // 0068（制作の実費の行と取消・確認）の3表・8トリガー・10索引を足した
   // 0069（香盤の読みの記録と撮影の結果の結び）の2表・7トリガー・5索引を足した
-  assert.deepEqual(manifest, {tables: 413, triggers: 978, indexes: 298, views: 0});
+  // 0066（予算書の読み取りの定義）の4表・13トリガー・4索引、0070（その予行）の1表・3トリガー・3索引を足した
+  // 0071（ロケ地の下の駐車場）の1表を足した（トリガー・索引は無い。主キーの索引は数えない）
+  // 20261125T2054_source_document_revisions（原本の版の結び）の1表・トリガー3・索引1を足した（UNIQUE の自動の索引は数えない）
+  // 20261126T1945（ロケ地の下の地点と写真の結び付き）の2表を足した（トリガー・索引は無い。主キーと UNIQUE の索引は数えない）
+  // 20261126T1946（ロケハン香盤）の2表を足した（トリガー・索引は無い。主キーの索引は数えない）
+  // 20261126T1947（ロケ地の配置図・区画・配線・備品・区画の写真）の5表を足した（トリガー・索引は無い。主キーと UNIQUE の索引は数えない）
+  // 20261126T1948（役の格の版・役の格・部屋割り・部屋割りの行）の4表を足した（トリガー・索引は無い。主キーと UNIQUE の索引は数えない）
+  // 20261126T1949（道路使用の依頼）の1表を足した（トリガー・索引は無い。主キーの索引は数えない）
+  // 20261126T2350（報酬の行）の1表・トリガー3・索引3を足した
+  // 20261127T0001（企画の骨子の版・骨子の行）の2表・トリガー5・索引1を足した
+  // 20261127T0405（企画の試算の写し）の4表・トリガー9・索引3を足した
+  // 20261127T0900（ロイヤリティの条件版の下書きと判定）の2表・トリガー6・索引5を足した
+  // 20261127T0901（Google の文書の目印）の1表・トリガー3・索引1を足した
+  // 20261127T0930（撮影の切り替えの決まり・役の準備の分・切り替えの印）の3表・トリガー6本・索引2本を足した
+  // 20261127T1230（取引先別リストのサービスの流通ID・並び順の2列）のトリガー1本を足した（表・索引は無い）
+  // 20261127T2249（流通マスタの流通ID R007）は行を足すだけ（表・トリガー・索引は無い）
+  // 20261129T0802（受託費率が未入力・0〜100% の契約の版と節目）の2表・トリガー11本、20261129T0803（取り分の条件の版と子の行・取引先の法人か個人か）の5表・トリガー22本を足した（索引は無い）
+  // 20261130T0538（作品ごとの役目）の1表・トリガー4・索引2を足した
+  // 20261201T0913（道路使用の申請書の文章を AI に頼んだ回と結果）の2表・トリガー4を足した（索引は無い）
+  // 20261202T0300（道路使用の依頼のカメラと被写体の印）の1表を足した（トリガー・索引は無い）
+  // 20261202T0600（キャスト一覧）の4表・トリガー4・索引3を足した
+  // 20261203T0036（キャストの NG 日）の2表・トリガー6・索引2を足した
+  // 20261203T0037（台本の確認版への合意）の1表・トリガー3・索引1を足した
+  assert.deepEqual(manifest, {tables: 481, triggers: 1141, indexes: 345, views: 0});
 });
 
 test('D1 migration 0009 is additive, immutable, scoped and identical to local master SQL',async()=>{

@@ -1,4 +1,4 @@
-import {isDbConflict, dbErrorBody} from './data-platform/db-errors.mjs';
+import {isDbConflict, isGuardViolation, isUniqueViolation, dbErrorBody} from './data-platform/db-errors.mjs';
 import {expenseSource,resolveExpenseAccounts} from './expense-sheet/expense-read.mjs';
 import {registerExpenseRoutes} from './expense-sheet/expense-routes.mjs';
 import {registerErRoutes} from './admin/er-routes.mjs';
@@ -7,6 +7,7 @@ import {registerSalesPipelineRoutes, deliverableTiming} from './sales-ops/pipeli
 import {resolveTerritory} from './sales-ops/sales-catalog-model.mjs';
 import {registerBroadcastApprovalRoutes} from './broadcast/broadcast-approvals-routes.mjs';
 import {registerBroadcastWindowRoutes} from './broadcast/broadcast-windows-routes.mjs';
+import {registerBroadcastLedgerRoutes} from './broadcast/broadcast-ledger-routes.mjs';
 import {registerWorkPnlRoutes} from './work-pnl-report-routes.mjs';
 import {registerWorkIncomeRoutes} from './accounting/work-income/work-income-routes.mjs';
 import {registerReportIssuanceRoutes} from './report-issuance-routes.mjs';
@@ -28,7 +29,10 @@ import {labelOf} from './ui/labels.mjs';
 import {registerPartnerProfileRoutes} from './partners/partner-profile-routes.mjs';
 import {registerDataBrowserRoutes} from './admin/data-browser-routes.mjs';
 import {registerR2ManifestRoutes} from './source-documents/r2-manifest-routes.mjs';
+import {registerR2VersionsRoutes} from './source-documents/r2-versions-routes.mjs';
+import {registerBusinessDataStorageRoutes} from './source-documents/business-data-storage-routes.mjs';
 import {registerSourceDocumentRoutes} from './source-documents/source-documents-routes.mjs';
+import {registerDerivedCopyRoutes} from './source-documents/derived-copy-routes.mjs';
 import {UPLOAD_PATH, MAX_UPLOAD_BYTES} from './source-documents/source-upload.mjs';
 import {registerWorkQueueRoutes} from './work-queue.mjs';
 import {registerReceivablesRoutes} from './billing/receivables-routes.mjs';
@@ -45,9 +49,11 @@ import { KOUBAN_DEMO_CODE } from './demo-guide.mjs';
 import { registerCatalogRoutes } from './catalog.mjs';
 import {registerWorkMasterRoutes} from './master-extensions/work-master-routes.mjs';
 import {registerProductMasterRoutes} from './master-extensions/product-master-routes.mjs';
+import {registerMojiSheetRoutes} from './master-extensions/moji-sheet-routes.mjs';
 import { registerReleaseWindowRoutes } from './sales-ops/release-window-routes.mjs';
 import { registerPartnerListRoutes } from './sales-ops/partner-list-routes.mjs';
 import { registerReleaseProposalRoutes } from './sales-ops/release-proposal-routes.mjs';
+import { registerPartnerServiceRoutes } from './sales-ops/partner-service-routes.mjs';
 import { Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { ORG_COOKIE, ORG_HEADER, ORG_CHECK_EXEMPT_PATHS, activeMemberships, identityForUser, orgCookieOptions, orgCookieValue, orgMismatch, orgMismatchBody } from './session-org.mjs';
@@ -58,6 +64,12 @@ import { validateCommitteeTerms, committeePeriods, calculateCommitteeWindow } fr
 import { registerCommercialRoutes } from './commercial.mjs';
 import { registerReportingRoutes } from './reporting.mjs';
 import { registerWorkflowRoutes } from './workflow.mjs';
+import { registerUnassignedRoutes } from './production/schedule-issues/unassigned-routes.mjs';
+import { registerWorkRoleRoutes } from './production/work-roles/work-roles-routes.mjs';
+import { registerScriptAgreementRoutes } from './production/script-agreements/script-agreements-routes.mjs';
+import { registerCastRoutes } from './production/cast/cast-routes.mjs';
+import { registerCastNgRoutes } from './production/cast/cast-ng-routes.mjs';
+import { registerLineProducerRoutes } from './production/line-producer/line-producer-routes.mjs';
 import { registerScriptStructuringRoutes } from './production/script-structuring/script-structuring-routes.mjs';
 import { registerMgRoutes } from './mg.mjs';
 import { registerAcqMgRoutes } from './acquisition/acq-mg-routes.mjs';
@@ -75,11 +87,19 @@ import { registerYojitsuFolderRoutes } from './revenue/yojitsu/folder-routes.mjs
 import { registerProfitRoutes } from './accounting/profit/profit-routes.mjs';
 import { registerProductionCostRoutes } from './expenses/production-cost/production-cost-routes.mjs';
 import { registerActualLineRoutes } from './expenses/production-actual/actual-lines-routes.mjs';
+import {registerLineLedger} from "./expenses/project-money/line-ledger-routes.mjs";
+import { registerProjectMoneyRoutes } from './expenses/project-money/project-money-routes.mjs';
+import { registerProjectPlBsRoutes } from './expenses/project-plbs/project-plbs-routes.mjs';
+import { registerRemainderTermsRoutes } from './expenses/remainder-terms/remainder-terms-routes.mjs';
+import { registerRemainderCloseRoutes } from './expenses/remainder-close/remainder-close-routes.mjs';
+import { registerRemainderPayoutRoutes } from './expenses/remainder-payout/remainder-payout-routes.mjs';
 import { registerBudgetRoutes } from './planning/budget/budget-routes.mjs';
 import { registerManufacturingRoutes } from './manufacturing/mfg-routes.mjs';
 import { registerCashbookRoutes } from './accounting/cashbook/cashbook-routes.mjs';
+import { registerCompensationRoutes } from './accounting/compensation/compensation-routes.mjs';
 import { registerProduceRoutes } from './planning/produce/produce-routes.mjs';
 import { registerKikakuRoutes } from './planning/kikaku/kikaku-routes.mjs';
+import { registerTrialCompareRoutes } from './planning/trial-compare/trial-compare-routes.mjs';
 import { registerShootRecordRoutes } from './production/shoot-records/shoot-records-routes.mjs';
 import { registerShootAiResultRoutes } from './production/shoot-records/ai-results-routes.mjs';
 import { registerChotatsuRoutes } from './acquisition/chotatsu/chotatsu-routes.mjs';
@@ -87,6 +107,8 @@ import { registerPreprodRoutes } from './preprod/preprod-routes.mjs';
 import { registerVaultRoutes } from './preprod/vault-routes.mjs';
 import { registerPermitRoutes } from './preprod/permits/permit-routes.mjs';
 import { registerPropRoutes } from './preprod/props/props-routes.mjs';
+import { registerScriptRegisterRoutes } from './production/script-register/script-register-routes.mjs';
+import { registerScriptMarksRoutes } from './production/script-register/script-marks-routes.mjs';
 import { registerNotebookRoutes } from './notebook/notebook-routes.mjs';
 import { registerWorkTemplateRoutes } from './production/work-templates/work-templates-routes.mjs';
 import { registerSelfMultiplierRoutes } from './revenue/metrics/self-multiplier-routes.mjs';
@@ -94,6 +116,8 @@ import { registerInvestmentApprovalRoutes } from './planning/investment-approval
 import { registerActivityImportRoutes } from './revenue/yojitsu/activity-import-routes.mjs';
 import { registerPostRoutes } from './production/post/post-routes.mjs';
 import { registerAllWorksRoutes } from './ledger/all-works/all-works-routes.mjs';
+import { registerLanguageRoutes } from './languages/languages-routes.mjs';
+import { registerAiAllowlist } from './auth/ai-allowlist-routes.mjs';
 
 const encoder = new TextEncoder();
 const json = value => JSON.stringify(value);
@@ -122,6 +146,10 @@ function signedRateAmount(value, bps) {
   return Number(sign * (BigInt(Math.abs(value)) * BigInt(bps) / 10000n));
 }
 import {splitByAllocation} from './money-allocation.mjs';
+import {distributionProblem, lookupValue, normalizeLookupRule, distributionRuleProblem} from './import/distribution-mapping-model.mjs';
+import {saleDistributionStatement} from './import/sale-distribution-store.mjs';
+import {acceptMembershipStatement,acceptProjectMembershipStatement,clearInvitationSlotStatement,hasProjectMembership,invitationAuditStatement,invitationCreatedAuditStatement,invitationStatusGuardStatement,latestInvitationId,pendingInvitationExists,revokeAcceptedInvitationStatements} from './admin/team-store.mjs';
+import {inviteEmailProblem, realEmailInviteAllowed} from './admin/admin-model.mjs';
 function allocatedSaleParts(sales, mappings) {
   const output=[];
   for(const sale of sales){
@@ -182,8 +210,8 @@ function revalidateRecognitionPreview(preview){
   }
 }
 
-const mappingTargets=new Set(['report_key','partner_id','product_id','period_from','period_to','sales_period_from','sales_period_to','accounting_month','description','quantity','amount_ex_tax','tax_amount','amount_inc_tax','supersedes_id',...recognitionInputFields,...channelSalesColumns]);
-function normalizeMappingDefinition(input){
+const mappingTargets=new Set(['report_key','partner_id','product_id','period_from','period_to','sales_period_from','sales_period_to','accounting_month','description','quantity','amount_ex_tax','tax_amount','amount_inc_tax','supersedes_id','distribution_code',...recognitionInputFields,...channelSalesColumns]);
+export function normalizeMappingDefinition(input){
   const ignoredColumns=Array.isArray(input?.ignoredColumns)?input.ignoredColumns.map(value=>String(value).trim()):[];
   if(ignoredColumns.some(value=>!value)||new Set(ignoredColumns).size!==ignoredColumns.length)throw new Error('無視する列名に空欄または重複があります');
   const mappings=Array.isArray(input?.mappings)?input.mappings:[];if(!mappings.length||mappings.length>50)throw new Error('列対応は1〜50件です');
@@ -192,6 +220,7 @@ function normalizeMappingDefinition(input){
     if(mode==='source'){const source=String(raw.source||'').trim();if(!source)throw new Error(`${target}の元列が空です`);usedColumns.add(source);normalized.push({target,mode,source});continue;}
     if(mode==='literal'){const valueType=String(raw.valueType||'string');if(!['string','integer'].includes(valueType))throw new Error(`${target}の固定値型が不正です`);let value=raw.value==null?'':String(raw.value);if(valueType==='integer')value=String(integer(value,{signed:true}));normalized.push({target,mode,valueType,value});continue;}
     if(['add','subtract','multiply'].includes(mode)){const operands=Array.isArray(raw.operands)?raw.operands.map(value=>String(value).trim()):[];if((mode==='subtract'&&operands.length!==2)||(mode!=='subtract'&&(operands.length<2||operands.length>8))||operands.some(value=>!value))throw new Error(`${target}の${mode}演算列を確認してください`);operands.forEach(value=>usedColumns.add(value));normalized.push({target,mode,operands});continue;}
+    if(mode==='lookup'&&target==='distribution_code'){const rule=normalizeLookupRule(raw);usedColumns.add(rule.source);normalized.push(rule);continue;}// 流通区分の読み替え（src/import/distribution-mapping-model.mjs）
     throw new Error(`${target}の変換方式が許可されていません`);
   }
   for(const column of ignoredColumns)if(usedColumns.has(column))throw new Error(`使用列を無視列にできません: ${column}`);
@@ -201,6 +230,7 @@ function normalizeMappingDefinition(input){
 function mappedValue(rule,values){
   if(rule.mode==='source')return values[rule.source];
   if(rule.mode==='literal')return rule.value;
+  if(rule.mode==='lookup')return lookupValue(rule,values);
   const numbers=rule.operands.map(column=>BigInt(integer(values[column],{signed:true})));let result;
   if(rule.mode==='add')result=numbers.reduce((sum,value)=>sum+value,0n);
   else if(rule.mode==='subtract')result=numbers[0]-numbers[1];
@@ -208,7 +238,7 @@ function mappedValue(rule,values){
   const number=Number(result);if(!Number.isSafeInteger(number))throw new Error(`${rule.target}の計算結果が安全な円整数の範囲外です`);return String(number);
 }
 function transformMappedCsv(text,definition){
-  const parsed=parseCsv(text),headers=Object.keys(parsed[0].values),requiredColumns=new Set(definition.mappings.flatMap(rule=>rule.mode==='source'?[rule.source]:rule.operands||[])),allowed=new Set([...requiredColumns,...definition.ignoredColumns]);
+  const parsed=parseCsv(text),headers=Object.keys(parsed[0].values),requiredColumns=new Set(definition.mappings.flatMap(rule=>rule.mode==='source'||rule.mode==='lookup'?[rule.source]:rule.operands||[])),allowed=new Set([...requiredColumns,...definition.ignoredColumns]);
   const missing=[...requiredColumns].filter(column=>!headers.includes(column)),unknown=headers.filter(column=>!allowed.has(column));if(missing.length)throw new Error(`元CSVに必要な列がありません: ${missing.join('、')}`);if(unknown.length)throw new Error(`用途未指定の列があります。列対応または無視を明示してください: ${unknown.join('、')}`);
   const targets=definition.mappings.map(rule=>rule.target),trace=[];const output=parsed.map(row=>{const values=[];const steps=[];for(const rule of definition.mappings){const result=mappedValue(rule,row.values);values.push(result);steps.push({target:rule.target,mode:rule.mode,source:rule.source||null,operands:rule.operands||null,literal:rule.mode==='literal'?rule.value:null,result});}trace.push({rowNo:row.rowNo,steps});return values;});
   return {canonicalText:toCsv(targets,output),trace,rowNos:parsed.map(row=>row.rowNo),headers};
@@ -257,7 +287,9 @@ async function resolveLocal(db, request) {
   const row = await db.get(`SELECT u.id AS user_id,u.email,u.display_name,s.expires_at AS session_expires
     FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=?`, [await sha256(token)]);
   if (!row || !activeAt(row.session_expires)) return null;
-  return identityForUser(db, row, header);
+  // 人のログイン（ローカルの架空メンバーのセッション）の印。人の判定だけを受ける操作が見る（FR-PLAN-BUDGET-048）
+  const identity = await identityForUser(db, row, header);
+  return identity && {...identity, auth_kind: 'person'};
 }
 
 // 見てよい案件の問い合わせ（副問い合わせとして IN (...) に入れる形）。案件IDを値として並べないので、案件が多くても
@@ -300,7 +332,8 @@ function normalizeResource(name, source) {
   return data;
 }
 
-export function createApp({ db, mode = 'local', authenticate, extractDocument, extractWorkbenchFile, suggestMappings, readBusinessObject = null, addBusinessObject = null, ai = { enabled: false, provider: null, modelAllowlist: [], maxCalls: 0, maxTokens: 0 } }) {
+// businessDataRefusal: この要求では業務データの置き場を使えない理由（403 で返す文）。Worker がデモの組織の要求に渡す（source-documents/business-data-bucket.mjs）
+export function createApp({ db, mode = 'local', authenticate, invoiceStorage, extractDocument, extractInvoice = extractDocument, extractWorkbenchFile, suggestMappings, readBusinessObject = null, addBusinessObject = null, businessDataRefusal = null, mapsBrowserKey = null, lineMapImage = null, renderRoadUseDocuments = null, roadUseAi = null, resolveMapLink = null, aiStage = null, ai = { enabled: false, provider: null, modelAllowlist: [], maxCalls: 0, maxTokens: 0 } }) {
   const app = new Hono();
   app.use('/api/*',async(c,next)=>{
     c.header('Cache-Control','private, no-store');
@@ -315,7 +348,9 @@ export function createApp({ db, mode = 'local', authenticate, extractDocument, e
       }
       if(c.req.method!=='DELETE' && !/^application\/json(?:;|$)/i.test(c.req.header('Content-Type')||''))return bad(c,'JSON形式で送信してください',415);
       // 原本を base64 で受け取る受け口は、共通の原本の表の上限 12MB（base64 で約16MB）まで通す。上限の判定と 413 の文は各受け口が持つ（FR-PLAN-KIKAKU-055）
-      const limit=/^\/api\/(work-templates\/templates\/\d+\/files|planning\/kikaku\/\d+\/(documents|materials))$/.test(c.req.path)?17*1024*1024:['/api/workflow/artifacts/extract','/api/workbench/files/extract','/api/sales-import/files'].includes(c.req.path)||/^\/api\/production\/shoot-records\/days\/\d+\/records$/.test(c.req.path)?8*1024*1024:/^\/api\/(imports|mapped-imports|bulk\/[^/]+|workbench\/drafts|sales-import)(\/|$)/.test(c.req.path)?Math.max(512000,importLimits(mode).bytes*2):512000;// 取込の上限（ローカル2,000行・約2MB）まで受け取れるようにする。Worker は従来の512KBのまま
+      const limit=/^\/api\/(work-templates\/templates\/\d+\/files|planning\/kikaku\/\d+\/(documents|materials)|preprod\/works\/\d+\/documents)$/.test(c.req.path)?17*1024*1024:/^\/api\/expenses\/projects\/\d+\/invoice-documents$/.test(c.req.path)||['/api/workflow/artifacts/extract','/api/workbench/files/extract','/api/sales-import/files'].includes(c.req.path)||/^\/api\/production\/shoot-records\/days\/\d+\/records$/.test(c.req.path)||/^\/api\/production\/\d+\/location-points\/photos$/.test(c.req.path)||/^\/api\/production\/\d+\/location-layouts\/[^/]+\/photos$/.test(c.req.path)?8*1024*1024:/^\/api\/(imports|mapped-imports|bulk\/[^/]+|workbench\/drafts|sales-import)(\/|$)/.test(c.req.path)?Math.max(512000,importLimits(mode).bytes*2):512000;// 取込の上限（ローカル2,000行・約2MB）まで受け取れるようにする。Worker は従来の512KBのまま
+      // 申告された大きさ（Content-Length）が上限を超えていれば、本文を読む前に断る（大きい本文をメモリに読まない）。申告が無い・偽りでも、読んだ大きさで下の行が止める
+      if(Number(c.req.header('Content-Length'))>limit)return bad(c,`入力は${Math.floor(limit/1024)}KB以内です`,413);
       const bytes=await c.req.raw.clone().arrayBuffer();if(bytes.byteLength>limit)return bad(c,`入力は${Math.floor(limit/1024)}KB以内です`,413);
     }
     await next();
@@ -353,6 +388,9 @@ export function createApp({ db, mode = 'local', authenticate, extractDocument, e
     }
     c.set('identity', identity); await next();
   });
+  // AI（サービストークン）の経路は、読み取りと許可の一覧にある書き込みだけを通す（FR-CORE-DATA-067。一覧は src/auth/ai-allowlist-model.mjs）
+  // aiStage は staging の Worker だけが 'staging' を渡す（許可の一覧の stagingOnly の行。src/cloud-worker.mjs の aiStageOf）
+  registerAiAllowlist(app, { bad, mode, aiStage });
   // 選んでいた組織が無効で既定へ戻したときは、Cookie を消して既定の組織にそろえる（次の要求から照合で止めない）
   const settleOrgChoice = (c, i) => { if (i.org_fallback) deleteCookie(c, ORG_COOKIE, {path: '/'}); };
   app.get('/api/semantic-definitions', c=>c.json(semanticDocument));
@@ -497,7 +535,8 @@ export function createApp({ db, mode = 'local', authenticate, extractDocument, e
   });
 
   app.get('/api/downloads/:kind', async c => {
-    const i=c.get('identity'),kind=c.req.param('kind'),workId=integer(c.req.query('workId')||'');
+    const i=c.get('identity'),kind=c.req.param('kind'),rawWorkId=c.req.query('workId')||'',workId=/^\d+$/.test(rawWorkId)?Number(rawWorkId):NaN;
+    if(!Number.isSafeInteger(workId)||workId<=0)return bad(c,'作品の番号を確かめてください',400);
     const work=await db.get('SELECT project_id FROM works WHERE org_id=? AND id=?',[i.org_id,workId]);if(!work||!await canProject(db,i,work.project_id))return bad(c,'作品への権限がありません',403);
     if(i.role==='production'&&kind!=='publicity')return bad(c,'制作担当には財務取込テンプレートを表示しません',403);
     if(kind!=='publicity'&&!(await permittedProjects(db,i,true)).some(p=>p.id===work.project_id))return bad(c,'案件の財務権限がありません',403);
@@ -563,7 +602,8 @@ export function createApp({ db, mode = 'local', authenticate, extractDocument, e
         if(observationOnly){rows.push({rowNo:sourceRowNo,destination:'package_report_observations',ids:{workId,partnerId,productId},channel,data:{accounting_month:current.accounting_month,source_row:sourceRowNo}});continue;}
         if(kind==='package'&&channel?.observations.length&&['amount_ex_tax','tax_amount','amount_inc_tax'].every(key=>v[key]==null||v[key]===''))throw new Error('売上指標を持つ行には売上金額が必要です。在庫などの観測値だけの行とは分けてください');
         const ex=integer(v.amount_ex_tax,{signed:true}),tax=integer(v.tax_amount,{signed:true}),inc=integer(v.amount_inc_tax,{signed:true});if(inc!==ex+tax)throw new Error('税込額が税抜額＋税額と一致しません');
-        rows.push({rowNo:sourceRowNo,destination:'sale_lines',ids:{workId,partnerId,productId},channel,data:{product_id:productId,partner_id:partnerId,sales_period_from:salesPeriodFrom,sales_period_to:salesPeriodTo,accounting_month:current.accounting_month,description:v.description||'報告明細',quantity:integer(v.quantity??'',{nullable:true}),amount_ex_tax:ex,tax_amount:tax,amount_inc_tax:inc,source_row:sourceRowNo},...(sheetAttributes.attributes.length?{attributes:sheetAttributes.attributes,attributeText:sheetAttributes.text}:{})});
+        const distributionCode=String(v.distribution_code??'').trim()||null;if(distributionCode){const problem=distributionProblem(distributionCode,kind);if(problem)throw new Error(problem);}// 流通区分（列対応で決めたとき。空は報告の種類の区分未確認のまま）
+        rows.push({rowNo:sourceRowNo,destination:'sale_lines',ids:{workId,partnerId,productId},channel,data:{product_id:productId,partner_id:partnerId,sales_period_from:salesPeriodFrom,sales_period_to:salesPeriodTo,accounting_month:current.accounting_month,description:v.description||'報告明細',quantity:integer(v.quantity??'',{nullable:true}),amount_ex_tax:ex,tax_amount:tax,amount_inc_tax:inc,source_row:sourceRowNo},...(sheetAttributes.attributes.length?{attributes:sheetAttributes.attributes,attributeText:sheetAttributes.text}:{}),...(distributionCode?{distributionCode}:{})});
       }catch(e){errors.push({rowNo:sourceRowNo,message:e.message});}}
       salesReportMeta=meta;
       if(!errors.length){const hash=await sha256(raw),duplicate=await db.get('SELECT id FROM report_imports WHERE org_id=? AND report_key=? AND content_hash=?',[i.org_id,meta.report_key,hash]);if(duplicate)errors.push({rowNo:0,message:`同一報告は登録済みです（report ${duplicate.id}）`});const active=await db.get("SELECT id FROM report_imports WHERE org_id=? AND work_id=? AND report_key=? AND status='active'",[i.org_id,workId,meta.report_key]);if(active&&!meta.supersedes_id)errors.push({rowNo:0,message:`訂正版はsupersedes_id=${active.id}を指定してください`});if(meta.supersedes_id!==null&&active?.id!==meta.supersedes_id)errors.push({rowNo:0,message:'訂正対象が現在の有効報告と一致しません'});}
@@ -612,6 +652,7 @@ export function createApp({ db, mode = 'local', authenticate, extractDocument, e
     if(preview.kind==='publicity') for(const row of preview.rows) statements.push({sql:`INSERT INTO observations(org_id,exposure_id,metric_definition_id,period_from,period_to,granularity,value_number,value_text,verification,acquired_at,source,region,paid_organic,source_row,report_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,(SELECT id FROM report_imports WHERE org_id=? AND report_key=? AND content_hash=?))`,params:[i.org_id,...['exposure_id','metric_definition_id','period_from','period_to','granularity','value_number','value_text','verification','acquired_at','source','region','paid_organic'].map(k=>row.data[k]),row.rowNo,i.org_id,m.report_key,preview.hash]});
     else for(const row of preview.rows){
       if(row.destination==='sale_lines')statements.push({sql:`INSERT INTO sale_lines(org_id,project_id,work_id,report_id,product_id,partner_id,sales_period_from,sales_period_to,accounting_month,description,quantity,amount_ex_tax,tax_amount,amount_inc_tax,source_row) VALUES(?,?,?,(SELECT id FROM report_imports WHERE org_id=? AND report_key=? AND content_hash=?),?,?,?,?,?,?,?,?,?,?,?)`,params:[i.org_id,preview.projectId,preview.workId,i.org_id,m.report_key,preview.hash,row.data.product_id,row.data.partner_id,row.data.sales_period_from,row.data.sales_period_to,row.data.accounting_month,row.data.description,row.data.quantity,row.data.amount_ex_tax,row.data.tax_amount,row.data.amount_inc_tax,row.data.source_row]});
+      if(row.destination==='sale_lines'&&row.distributionCode)statements.push(saleDistributionStatement({orgId:i.org_id,userId:i.user_id,reportKey:m.report_key,contentHash:preview.hash,sourceRow:row.data.source_row,code:row.distributionCode}));
       if(row.channel)statements.push(...buildChannelSalesStatements({orgId:i.org_id,reportKey:m.report_key,contentHash:preview.hash,sourceRow:row.rowNo,parsed:row.channel,productId:row.ids.productId}));
     }
     if(preview.kind!=='publicity'){const attributeStatement=attributeInsertStatement({orgId:i.org_id,userId:i.user_id,reportKey:m.report_key,contentHash:preview.hash,rows:preview.rows});if(attributeStatement)statements.push(attributeStatement);}// 売上集計シートの拡張属性（1つの文）
@@ -641,7 +682,7 @@ export function createApp({ db, mode = 'local', authenticate, extractDocument, e
   });
   app.post('/api/mapping-profiles/:id/versions',async c=>{
     const i=c.get('identity');if(i.role==='production'||!(await permittedProjects(db,i,true)).length)return bad(c,'マッピング版の登録権限がありません',403);let profileId;try{profileId=integer(c.req.param('id'));}catch(error){return bad(c,error.message,400,undefined,error);}const profile=await db.get('SELECT * FROM report_mapping_profiles WHERE org_id=? AND id=?',[i.org_id,profileId]);if(!profile)return bad(c,'マッピングプロファイルがありません',404);
-    let definition;try{definition=normalizeMappingDefinition(await body(c));}catch(error){return bad(c,error.message,400,undefined,error);}const definitionText=canonical(definition),definitionHash=await sha256(definitionText),versionNo=Number((await db.get('SELECT COALESCE(MAX(version_no),0)+1 AS n FROM report_mapping_versions WHERE org_id=? AND profile_id=?',[i.org_id,profileId])).n),id=Number((await db.get('SELECT COALESCE(MAX(id),0)+1 AS id FROM report_mapping_versions')).id);
+    let definition;try{definition=normalizeMappingDefinition(await body(c));}catch(error){return bad(c,error.message,400,undefined,error);}{const problem=distributionRuleProblem(definition.mappings.find(rule=>rule.target==='distribution_code'),profile.kind);if(problem)return bad(c,problem,400);}const definitionText=canonical(definition),definitionHash=await sha256(definitionText),versionNo=Number((await db.get('SELECT COALESCE(MAX(version_no),0)+1 AS n FROM report_mapping_versions WHERE org_id=? AND profile_id=?',[i.org_id,profileId])).n),id=Number((await db.get('SELECT COALESCE(MAX(id),0)+1 AS id FROM report_mapping_versions')).id);
     await db.batch([{sql:'INSERT INTO report_mapping_versions(id,org_id,profile_id,version_no,definition_json,definition_hash,created_by) VALUES(?,?,?,?,?,?,?)',params:[id,i.org_id,profileId,versionNo,definitionText,definitionHash,i.user_id]},{sql:'INSERT INTO audit_log(org_id,user_id,action,entity_type,entity_id,version_hash,detail_json) VALUES(?,?,?,?,?,?,?)',params:[i.org_id,i.user_id,'append','report_mapping_version',String(id),definitionHash,json({profileId,versionNo})]}]);return c.json({ok:true,id,mappingVersionId:id,profileId,versionNo,definitionHash},201);
   });
   app.post('/api/mapped-imports/preview',async c=>{
@@ -1000,7 +1041,8 @@ export function createApp({ db, mode = 'local', authenticate, extractDocument, e
   registerBroadcastRoutes(app,{db,bad,body,permittedProjects});
   registerBroadcastApprovalRoutes(app,{db,bad,permittedProjects});
   registerBroadcastWindowRoutes(app,{db,bad,body,permittedProjects});
-  registerProductionRoutes(app,{db,bad,body,permittedProjects});
+  registerBroadcastLedgerRoutes(app,{db,bad,permittedProjects});
+  registerProductionRoutes(app,{db,bad,body,permittedProjects,mapsBrowserKey,lineMapImage,renderRoadUseDocuments,roadUseAi,resolveMapLink});
   registerCommercialRoutes(app,{db,bad,body,canonical,sha256,nowIso,settlementWork,permittedProjects,allocatedSaleParts});
   registerMgRoutes(app,{db,bad,body,settlementWork});
   registerAcqMgRoutes(app,{db,bad,body,settlementWork,settlementSource,canonical,sha256});
@@ -1010,9 +1052,11 @@ export function createApp({ db, mode = 'local', authenticate, extractDocument, e
   registerCatalogRoutes(app,{db,bad,body,permittedProjects});
   registerWorkMasterRoutes(app,{db,bad,body,permittedProjects});
   registerProductMasterRoutes(app,{db,bad,body,permittedProjects});
+  registerMojiSheetRoutes(app,{db,bad,body,permittedProjects});
   registerReleaseWindowRoutes(app,{db,bad,body,permittedProjects,mode});
   registerPartnerListRoutes(app,{db,bad,body,permittedProjects,mode});
   registerReleaseProposalRoutes(app,{db,bad,body,permittedProjects});
+  registerPartnerServiceRoutes(app,{db,bad});
   registerWorkbenchRoutes(app,{db,bad,body,extractWorkbenchFile,previewImport,commitImport,mode});
   registerReportingRoutes(app,{db,bad,body,permittedProjects,settlementWork,allocatedSaleParts})
   registerAnnualReportRoutes(app,{db,bad,body,permittedProjects});
@@ -1023,10 +1067,22 @@ export function createApp({ db, mode = 'local', authenticate, extractDocument, e
   registerReceivablesRoutes(app,{db,bad,settlementWork});
   registerWorkQueueRoutes(app,{db,permittedProjects,settlementWork});
   registerDataBrowserRoutes(app,{db,bad});
-  registerR2ManifestRoutes(app,{db,bad});
-  registerSourceDocumentRoutes(app,{db,bad,readBusinessObject,addBusinessObject});
+  registerR2ManifestRoutes(app,{db,bad,businessDataRefusal});
+  registerR2VersionsRoutes(app,{db,bad,readBusinessObject,businessDataRefusal});
+  registerBusinessDataStorageRoutes(app,{db,bad,businessDataRefusal});
+  registerSourceDocumentRoutes(app,{db,bad,readBusinessObject,addBusinessObject,businessDataRefusal});
+  registerDerivedCopyRoutes(app,{db,bad,readBusinessObject,businessDataRefusal});
   registerPartnerProfileRoutes(app,{db,bad,body});
   registerWorkflowRoutes(app,{db,bad,body,canonical,sha256,nowIso,permittedProjects,settlementWork,extractDocument,suggestMappings});
+  registerScriptRegisterRoutes(app,{db,bad,body,canonical,sha256,nowIso,permittedProjects});
+  registerScriptMarksRoutes(app,{db,bad,body,canonical,sha256,permittedProjects});
+  registerUnassignedRoutes(app,{db,bad,body,permittedProjects});
+  registerWorkRoleRoutes(app,{db,bad,body,nowIso,permittedProjects});
+  registerScriptAgreementRoutes(app,{db,bad,body,permittedProjects});
+  registerCastRoutes(app,{db,bad,body,permittedProjects});
+  // NG 日の重なりは日本時間の今日から先だけを見る
+  registerCastNgRoutes(app,{db,bad,body,permittedProjects,today:()=>new Date(Date.now()+9*3600*1000).toISOString().slice(0,10)});
+  registerLineProducerRoutes(app,{db,bad,body,permittedProjects,today:()=>new Date(Date.now()+9*3600*1000).toISOString().slice(0,10)});
   registerScriptStructuringRoutes(app,{db,bad,permittedProjects});
   registerContractProductionRoutes(app,{db,bad,body,permittedProjects});
   registerRevenueClassRoutes(app,{db,bad,permittedProjects});
@@ -1036,16 +1092,24 @@ export function createApp({ db, mode = 'local', authenticate, extractDocument, e
   registerProfitRoutes(app,{db,bad,permittedProjectScope,sha256,canonical});
   registerProductionCostRoutes(app,{db,bad,body,permittedProjects});
   registerActualLineRoutes(app,{db,bad,body,permittedProjects});
+  registerLineLedger(app,{db,bad,body,permittedProjects,invoiceStorage,businessData:{readBusinessObject,addBusinessObject},extractDocument:extractInvoice});
+  registerProjectMoneyRoutes(app,{db,bad,permittedProjects});
+  registerProjectPlBsRoutes(app,{db,bad,permittedProjects});
+  registerRemainderTermsRoutes(app,{db,bad,body,permittedProjects});
+  registerRemainderCloseRoutes(app,{db,bad,body,permittedProjects});
+  registerRemainderPayoutRoutes(app,{db,bad,body,permittedProjects});
   registerBudgetRoutes(app,{db,bad,body,permittedProjects,sha256});
   registerManufacturingRoutes(app,{db,bad,body,permittedProjects});
   registerCashbookRoutes(app,{db,bad,body,sha256});
+  registerCompensationRoutes(app,{db,bad,body,permittedProjectScope});
   registerProduceRoutes(app,{db,bad,body,permittedProjects});
-  registerKikakuRoutes(app,{db,bad,body,permittedProjects,readBusinessObject});
+  registerKikakuRoutes(app,{db,bad,body,permittedProjects,readBusinessObject,businessDataRefusal});
+  registerTrialCompareRoutes(app,{db,bad,body,permittedProjects});
   registerShootRecordRoutes(app,{db,bad,body,permittedProjects});
   registerShootAiResultRoutes(app,{db,bad,body,permittedProjects});
   registerChotatsuRoutes(app,{db,bad,body,permittedProjects});
   registerPreprodRoutes(app,{db,bad,body,permittedProjects});
-  registerVaultRoutes(app,{db,bad,body,permittedProjects});
+  registerVaultRoutes(app,{db,bad,body,permittedProjects,readBusinessObject,businessDataRefusal});
   registerPermitRoutes(app,{db,bad,body,permittedProjects});
   registerPropRoutes(app,{db,bad,body,permittedProjects});
   registerNotebookRoutes(app,{db,bad,body,permittedProjects});
@@ -1055,6 +1119,7 @@ export function createApp({ db, mode = 'local', authenticate, extractDocument, e
   registerPostRoutes(app,{db,bad,body,permittedProjects});
   registerActivityImportRoutes(app,{db,bad,permittedProjectScope});
   registerAllWorksRoutes(app,{db,bad,permittedProjectScope});
+  registerLanguageRoutes(app,{bad});
   app.get('/api/audit',async c=>{const i=c.get('identity');if(i.role!=='admin')return bad(c,'管理者だけが参照できます',403);return c.json({ok:true,rows:await db.all('SELECT * FROM audit_log WHERE org_id=? ORDER BY id DESC',[i.org_id])});});
 
   registerWorkIncomeRoutes(app,{db,bad,permittedProjects});
@@ -1107,15 +1172,17 @@ export function createApp({ db, mode = 'local', authenticate, extractDocument, e
 
   registerErRoutes(app, {db});
 
-  app.get('/api/team',async c=>{const i=c.get('identity');if(i.role!=='admin')return bad(c,'管理者だけが参照できます',403);return c.json({ok:true,members:await db.all(`SELECT u.email,u.display_name,m.role,m.active,m.expires_at,pm.project_id,pm.permission,pm.expires_at AS project_expires_at FROM memberships m JOIN users u ON u.id=m.user_id LEFT JOIN project_memberships pm ON pm.org_id=m.org_id AND pm.user_id=m.user_id WHERE m.org_id=? ORDER BY u.email`,[i.org_id]),invitations:await db.all('SELECT * FROM invitations WHERE org_id=? ORDER BY id DESC',[i.org_id])});});
-  app.post('/api/team/invitations',async c=>{const i=c.get('identity');if(i.role!=='admin')return bad(c,'管理者だけが招待準備できます',403);const x=await body(c),email=String(x.email||'').trim().toLowerCase(),projectId=integer(x.projectId),role=String(x.role||''),expiresAt=String(x.expiresAt||'');if(!/^[a-z0-9._+-]+@[a-z0-9.-]+\.invalid$/.test(email))return bad(c,'試作では.invalidの架空メールだけを使用します');if(!['editor','production'].includes(role)||!Number.isFinite(Date.parse(expiresAt))||!activeAt(expiresAt)||!await canProject(db,i,projectId))return bad(c,'案件・役割・有効期限を確認してください');const out=await db.get('INSERT INTO invitations(org_id,email,project_id,role,expires_at,created_by) VALUES(?,?,?,?,?,?) RETURNING id',[i.org_id,email,projectId,role,new Date(expiresAt).toISOString(),i.user_id]);return c.json({ok:true,id:out.id,externalSend:false},201);});
-  app.post('/api/team/invitations/:id/accept',async c=>{const i=c.get('identity');if(i.role!=='admin')return bad(c,'管理者だけがローカル参加を確定できます',403);const inv=await db.get("SELECT * FROM invitations WHERE org_id=? AND id=? AND status='pending'",[i.org_id,integer(c.req.param('id'))]);if(!inv||!activeAt(inv.expires_at))return bad(c,'招待がないか期限切れです',409);let user=await db.get('SELECT id FROM users WHERE email=?',[inv.email]);if(user){const existingMembership=await db.get('SELECT role FROM memberships WHERE org_id=? AND user_id=?',[i.org_id,user.id]);if(existingMembership&&existingMembership.role!==inv.role)return bad(c,'既存メンバーの役割変更は別操作です',409);}if(!user){user=await db.get('INSERT INTO users(email,display_name) VALUES(?,?) RETURNING id',[inv.email,inv.email.split('@')[0]]);}await db.batch([{sql:"INSERT INTO transaction_guards(value) SELECT 0 WHERE NOT EXISTS(SELECT 1 FROM invitations WHERE org_id=? AND id=? AND status='pending' AND expires_at>?)",params:[i.org_id,inv.id,nowIso()]},{sql:'INSERT INTO memberships(org_id,user_id,role,active,expires_at) VALUES(?,?,?,?,?) ON CONFLICT(org_id,user_id) DO UPDATE SET role=excluded.role,active=1,expires_at=excluded.expires_at',params:[i.org_id,user.id,inv.role,1,inv.expires_at]},{sql:'INSERT INTO project_memberships(org_id,project_id,user_id,permission,expires_at) VALUES(?,?,?,?,?) ON CONFLICT(org_id,project_id,user_id) DO UPDATE SET permission=excluded.permission,expires_at=excluded.expires_at',params:[i.org_id,inv.project_id,user.id,inv.role==='editor'?'edit':'production',inv.expires_at]},{sql:"UPDATE invitations SET status='accepted' WHERE org_id=? AND id=? AND status='pending'",params:[i.org_id,inv.id]}]);return c.json({ok:true,email:inv.email,externalSend:false});});
+  app.get('/api/team',async c=>{const i=c.get('identity');if(i.role!=='admin')return bad(c,'管理者だけが参照できます',403);return c.json({ok:true,members:await db.all(`SELECT u.email,u.display_name,m.role,m.active,m.expires_at,pm.project_id,pm.permission,pm.expires_at AS project_expires_at FROM memberships m JOIN users u ON u.id=m.user_id LEFT JOIN project_memberships pm ON pm.org_id=m.org_id AND pm.user_id=m.user_id WHERE m.org_id=? ORDER BY u.email`,[i.org_id]),invitations:await db.all('SELECT * FROM invitations WHERE org_id=? ORDER BY id DESC',[i.org_id]),realEmailAllowed:realEmailInviteAllowed(i)});});
+  app.post('/api/team/invitations',async c=>{const i=c.get('identity');if(i.role!=='admin')return bad(c,'管理者だけが招待準備できます',403);const x=await body(c),email=String(x.email||'').trim().toLowerCase(),projectId=integer(x.projectId),role=String(x.role||''),expiresAt=String(x.expiresAt||'');const emailProblem=inviteEmailProblem(email,{realEmailAllowed:realEmailInviteAllowed(i)});if(emailProblem)return bad(c,emailProblem);if(!['editor','production'].includes(role)||!Number.isFinite(Date.parse(expiresAt))||!activeAt(expiresAt)||!await canProject(db,i,projectId))return bad(c,'案件・役割・有効期限を確認してください');const slot={orgId:i.org_id,email,projectId};if(await pendingInvitationExists(db,slot))return bad(c,'同じ人・同じ案件の招待が確定待ちです。先にその招待を確定するか取り消してください',409);const realEmail=!email.endsWith('.invalid');const duplicate='同じ人・同じ案件の招待が確定待ちです。先にその招待を確定するか取り消してください';try{await db.batch([{sql:'INSERT INTO invitations(org_id,email,project_id,role,expires_at,created_by) VALUES(?,?,?,?,?,?)',params:[i.org_id,email,projectId,role,new Date(expiresAt).toISOString(),i.user_id]},invitationCreatedAuditStatement({...slot,userId:i.user_id,detail:{projectId,role,realEmail}})]);}catch(error){if(isUniqueViolation(error,'invitations'))return bad(c,duplicate,409,undefined,error);throw error;}const id=await latestInvitationId(db,slot);return c.json({ok:true,id,externalSend:false},201);});
+  app.post('/api/team/invitations/:id/accept',async c=>{const i=c.get('identity');if(i.role!=='admin')return bad(c,'管理者だけがローカル参加を確定できます',403);const inv=await db.get("SELECT * FROM invitations WHERE org_id=? AND id=? AND status='pending'",[i.org_id,integer(c.req.param('id'))]);if(!inv||!activeAt(inv.expires_at))return bad(c,'招待がないか期限切れです',409);let user=await db.get('SELECT id FROM users WHERE email=?',[inv.email]);if(user){const existingMembership=await db.get('SELECT role,active FROM memberships WHERE org_id=? AND user_id=?',[i.org_id,user.id]);if(existingMembership&&Number(existingMembership.active)===1&&existingMembership.role!==inv.role)return bad(c,'有効なメンバーの役割は招待では変えられません。役割を変えるときは、その人の招待を取り消してから新しい役割で招き直してください',409);}if(!user){user=await db.get('INSERT INTO users(email,display_name) VALUES(?,?) RETURNING id',[inv.email,inv.email.split('@')[0]]);}await db.batch([{sql:"INSERT INTO transaction_guards(value) SELECT 0 WHERE NOT EXISTS(SELECT 1 FROM invitations WHERE org_id=? AND id=? AND status='pending' AND expires_at>?)",params:[i.org_id,inv.id,nowIso()]},acceptMembershipStatement({orgId:i.org_id,userId:user.id,role:inv.role,expiresAt:inv.expires_at}),acceptProjectMembershipStatement({orgId:i.org_id,projectId:inv.project_id,userId:user.id,permission:inv.role==='editor'?'edit':'production',expiresAt:inv.expires_at}),clearInvitationSlotStatement({orgId:i.org_id,email:inv.email,projectId:inv.project_id,status:'accepted',keepId:inv.id}),{sql:"UPDATE invitations SET status='accepted' WHERE org_id=? AND id=? AND status='pending'",params:[i.org_id,inv.id]},invitationAuditStatement({orgId:i.org_id,userId:i.user_id,action:'accept',invitationId:inv.id,detail:{projectId:Number(inv.project_id),role:inv.role}})]);return c.json({ok:true,email:inv.email,externalSend:false});});
   app.post('/api/team/invitations/:id/revoke',async c=>{
     const i=c.get('identity');if(i.role!=='admin')return bad(c,'管理者だけが取消できます',403);
     const inv=await db.get('SELECT * FROM invitations WHERE org_id=? AND id=?',[i.org_id,integer(c.req.param('id'))]);if(!inv)return bad(c,'招待がありません',404);
-    const statements=[{sql:"UPDATE invitations SET status='revoked' WHERE org_id=? AND id=?",params:[i.org_id,inv.id]}];
-    if(inv.status==='accepted')statements.push({sql:"DELETE FROM project_memberships WHERE org_id=? AND project_id=? AND user_id=(SELECT id FROM users WHERE email=?) AND user_id NOT IN(SELECT user_id FROM memberships WHERE org_id=? AND role='admin')",params:[i.org_id,inv.project_id,inv.email,i.org_id]});
-    statements.push({sql:'INSERT INTO audit_log(org_id,user_id,action,entity_type,entity_id,detail_json) VALUES(?,?,?,?,?,?)',params:[i.org_id,i.user_id,'revoke','invitation',String(inv.id),json({projectId:inv.project_id})]});await db.batch(statements);return c.json({ok:true});
+    if(inv.status==='revoked')return c.json({ok:true});
+    const accepted=inv.status==='accepted',slot={orgId:i.org_id,email:inv.email,projectId:inv.project_id};
+    const statements=[invitationStatusGuardStatement({orgId:i.org_id,invitationId:inv.id,status:inv.status}),clearInvitationSlotStatement({...slot,status:'revoked',keepId:inv.id}),{sql:"UPDATE invitations SET status='revoked' WHERE org_id=? AND id=?",params:[i.org_id,inv.id]}];
+    if(accepted)statements.push(...revokeAcceptedInvitationStatements({...slot,now:nowIso(),hadProjectMembership:await hasProjectMembership(db,slot)}));
+    statements.push(invitationAuditStatement({orgId:i.org_id,userId:i.user_id,action:'revoke',invitationId:inv.id,detail:{projectId:Number(inv.project_id),accepted}}));try{await db.batch(statements);}catch(error){if(isGuardViolation(error))return bad(c,'招待の状態が変わりました。読み直してから、もう一度取り消してください',409,undefined,error);throw error;}return c.json({ok:true});
   });
 
   // 追加のルートモジュールと試験が使う内部の道具（createApp の外から register* に渡す）

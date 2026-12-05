@@ -71,7 +71,7 @@ export function registerAnnualReportRoutes(app, {db, bad, body, permittedProject
         s.accounting_month, s.sales_period_from, s.amount_ex_tax, s.amount_inc_tax, s.tax_amount,
         r.kind, r.report_key, r.created_at AS report_created_at, rr.sales_month,
         p.name AS partner_name, p.code AS partner_code, pr.sku AS product_sku, pr.name AS product_name,
-        d.distribution_code, d.settlement_method
+        d.distribution_code, d.settlement_method, d.service_name
       FROM sale_lines s
       JOIN report_imports r ON r.org_id=s.org_id AND r.id=s.report_id
       JOIN partners p ON p.org_id=s.org_id AND p.id=s.partner_id
@@ -82,12 +82,18 @@ export function registerAnnualReportRoutes(app, {db, bad, body, permittedProject
       WHERE s.org_id=? AND r.status='active' AND s.accounting_month BETWEEN ? AND ?
       ORDER BY s.id`, [i.org_id, readFrom, readTo]);
     const maps = await db.all('SELECT product_id, work_id, allocation_bps FROM product_works WHERE org_id=?', [i.org_id]);
+    // 商品ごとの配賦を先に束ねる（明細ごとに全部の配賦を探すと、明細×配賦の回数になる）
+    const sharesOf = new Map();
+    for (const m of maps) {
+      if (!sharesOf.has(m.product_id)) sharesOf.set(m.product_id, []);
+      sharesOf.get(m.product_id).push(m);
+    }
     // 流通の表示名は「D004｜配信｜RS｜TVOD」の形（流通名だけだと D004〜D006 がどれも「配信」になる）。帳票センター・/api/distribution-types と同じ
     const typeLabel = await distributionTypeLabels(db);
     const lines = [];
     let estimated = 0;
     for (const sale of sales) {
-      let shares = sale.product_id ? maps.filter((m) => m.product_id === sale.product_id) : [];
+      let shares = sale.product_id ? (sharesOf.get(sale.product_id) || []) : [];
       if (!shares.length) shares = [{work_id: sale.work_id, allocation_bps: 10000}];
       const amount = tax === 'inc' ? sale.amount_inc_tax : sale.amount_ex_tax;
       const parts = splitByAllocation(amount, shares);
@@ -107,7 +113,7 @@ export function registerAnnualReportRoutes(app, {db, bad, body, permittedProject
           quantity: sale.quantity, accounting_month: sale.accounting_month, sales_month: salesMonth, sales_month_estimated: estimatedMonth,
           month, amount: parts.get(share.work_id), allocation_bps: share.allocation_bps,
           work_id: share.work_id, work_title: work.title, work_code: work.code,
-          partner_id: sale.partner_id, partner_name: sale.partner_name, partner_code: sale.partner_code,
+          partner_id: sale.partner_id, partner_name: sale.partner_name, partner_code: sale.partner_code, service_name: sale.service_name || null,
           product_id: sale.product_id, product_sku: sale.product_sku, product_name: sale.product_name,
           distribution_code: code, distribution_label: typeLabel.get(code) || '未確認',
           deal: sale.settlement_method || 'unverified', deal_label: DEAL_LABELS[sale.settlement_method || 'unverified'] || sale.settlement_method,

@@ -4,13 +4,15 @@
 // 受託費率を入れる画面は行動指標の計画 #3（案件の編集の1項目）の ContractProductionPanel.jsx（同じフォルダ）で、ここは受け口だけ。版を足すと、同じ batch で audit_log に1行残る
 // （store の contractVersionStatements。金額は残さない）
 import {addContractVersion, readContractVersions, readProjectClassifications} from '../planning-store.mjs';
-import {contractVersionComplete, milestoneAmounts, normalizeContractVersionInput} from './contract-production-model.mjs';
+import {contractVersionComplete, feeYenOf, markupBpsOf, milestoneAmounts, normalizeContractVersionInput} from './contract-production-model.mjs';
 import {dbErrorKind, isUniqueViolation} from '../../data-platform/db-errors.mjs';
 
 const STALE = 'stale contract production version';
 // 版の番号の取り合いに負けた書き込み。SQLite・D1 は書き込みが直列なので版の番号のトリガーが stale の文で断り、PostgreSQL で同じ案件の版を
 // 同時に足すと、両方のトリガーが番号の判定を通ったあと、主キー（組織・案件・版の番号）の一意の違反で後の側が落ちる。どちらも同じ 409 にする
-const lostVersionRace = (error) => (dbErrorKind(error) === 'raise' && error.message.includes(STALE)) || isUniqueViolation(error, 'contract_production_versions');
+// 版は 2026-11-29 から _v2 の表に足す（移行 20261129T0802）。一意の違反はどちらの表でも、2つの表に通した番号の控え（contract_production_version_numbers）でも同じ取り合い
+const lostVersionRace = (error) => (dbErrorKind(error) === 'raise' && error.message.includes(STALE))
+  || isUniqueViolation(error, ['contract_production_versions_v2', 'contract_production_versions', 'contract_production_version_numbers']);
 
 export function registerContractProductionRoutes(app, {db, bad, body, permittedProjects}) {
   if (!app || !db || typeof bad !== 'function' || typeof body !== 'function' || typeof permittedProjects !== 'function') {
@@ -40,9 +42,10 @@ export function registerContractProductionRoutes(app, {db, bad, body, permittedP
       const own = milestones.filter((m) => Number(m.version_no) === Number(v.version_no));
       const summary = {...v, recorded_milestones: own.length, share_total_bps: own.reduce((total, m) => total + Number(m.share_bps), 0)};
       const complete = contractVersionComplete(summary);
-      const amounts = complete ? new Map(milestoneAmounts({budgetYen: Number(v.budget_yen), feeYen: Number(v.fee_yen), milestones: own}).map((a) => [a.seq, a])) : new Map();
+      const amounts = complete ? new Map(milestoneAmounts({budgetYen: Number(v.budget_yen), feeYen: feeYenOf(v), milestones: own}).map((a) => [a.seq, a])) : new Map();
+      // 率が未入力の版は markupBps・feeYen が null（rateState unentered）。0% は 0 と 0円（制作委託費なし）
       return {
-        versionNo: Number(v.version_no), budgetYen: Number(v.budget_yen), markupBps: Number(v.markup_bps), feeYen: Number(v.fee_yen),
+        versionNo: Number(v.version_no), budgetYen: Number(v.budget_yen), markupBps: markupBpsOf(v), feeYen: feeYenOf(v), rateState: markupBpsOf(v) === null ? 'unentered' : 'entered',
         milestoneCount: Number(v.milestone_count), complete, contractReference: v.contract_reference, note: v.note, createdBy: Number(v.created_by), createdAt: v.created_at,
         milestones: own.map((m) => ({seq: Number(m.seq), dueOn: m.due_on, shareBps: Number(m.share_bps),
           budgetYen: amounts.get(Number(m.seq))?.budgetYen ?? null, feeYen: amounts.get(Number(m.seq))?.feeYen ?? null})),

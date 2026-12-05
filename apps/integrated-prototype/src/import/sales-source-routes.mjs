@@ -7,6 +7,7 @@
 // - POST /api/sales-import/files/:id/selection   見出しの行と取り込まない行（理由必須）から表の選択版を作る
 // - POST /api/sales-import/files/:id/bindings    割り当て（付け替え）の版を足す。登録を始めたら付け替えない
 // - POST /api/sales-import/files/:id/partitions  作品ごとに分ける（dryRun は保存しない）。照合できない行があれば保存しない
+// - POST /api/sales-import/detect-format         ファイルの書式（取引先×報告の種類×列対応）を、過去に登録した取込から推す（保存しない）
 // 制作担当は 403。作品の財務権限は ctx.settlementWork。すべて組織で絞る。
 import {importLimits, limitReason, utf8Bytes, kbText} from './limits.mjs';
 import {suggestionList} from './column-synonyms.mjs';
@@ -17,8 +18,9 @@ import {
 } from './source-partition.mjs';
 import {
   fileRow, fileByHash, fileByLegacyArtifact, fileExtraction, latestBindingRow, latestSelectionRow, selectionFromRow, currentPlan, canAccessFile,
-  pendingSourceFilePage, exclusionSummary, workLabel, fileCommitTerms,
+  pendingSourceFilePage, exclusionSummary, workLabel, fileCommitTerms, formatSamples,
 } from './sales-source-store.mjs';
+import {csvHeaderLine, detectFormat, fileFeatures} from './format-detect-model.mjs';
 
 const json = JSON.stringify;
 const positiveInt = (value) => {
@@ -97,6 +99,32 @@ export function registerSalesSourceRoutes(app, ctx) {
     const work = binding.workId ? works.find((item) => Number(item.id) === binding.workId) : null;
     return {...binding, ...workLabel(work, permitted(work))};
   }
+
+  // ---------- 書式の自動判定（保存しない） ----------
+  // 返すのは取引先・報告の種類・列対応の名前と版・点と根拠だけ。手本にした取込のファイル名・作品は返さない（権限のない作品の取込も手本にするため）。
+  const DETECT_FIELDS = ['name', 'base64'];
+  app.post('/api/sales-import/detect-format', async (c) => {
+    const i = c.get('identity');
+    const denied = deny(c, i);
+    if (denied) return denied;
+    const {input, error} = await readBody(c);
+    if (error) return error;
+    const unknown = Object.keys(input || {}).filter((key) => !DETECT_FIELDS.includes(key));
+    if (unknown.length) return bad(c, `知らない欄があります（${unknown.join('・')}）。受け付ける欄は ${DETECT_FIELDS.join('・')} です`, 400, {unknown, accepted: DETECT_FIELDS});
+    if (i.role !== 'admin' && !(await financeProjects(i)).size) return bad(c, '売上を取り込める作品がありません', 403);
+    if (typeof extractDocument !== 'function') return bad(c, 'この環境では原本の読み取り（抽出）を使えません', 503);
+    const name = String(input.name ?? '').trim();
+    if (!name || name.length > 240) return bad(c, 'ファイル名は1〜240文字です');
+    if (typeof input.base64 !== 'string' || !input.base64) return bad(c, 'ファイルの中身がありません');
+    let extraction;
+    try { extraction = await extractDocument({name, base64: input.base64}); } catch (failure) { return bad(c, failure.message, 422); }
+    if (!Array.isArray(extraction.sheets) || !extraction.sheets.length) return c.json({status: 'none', best: null, candidates: [], sampleCount: 0});
+    const samples = (await formatSamples(db, i.org_id)).map((sample) => ({...sample, headers: csvHeaderLine(sample.head)}));
+    const result = detectFormat(fileFeatures({fileName: name, sheets: extraction.sheets}), samples);
+    const view = (item) => (item ? {partnerId: item.partnerId, partnerName: item.partnerName, kind: item.kind, profileId: item.profileId, profileName: item.profileName,
+      mappingVersionId: item.mappingVersionId, score: item.score, reasons: item.reasons, sheetName: item.sheetName, headerRow: item.headerRow} : null);
+    return c.json({status: result.status, best: view(result.best), candidates: result.candidates.map(view), sampleCount: samples.length});
+  });
 
   // ---------- 受け取り ----------
   app.post('/api/sales-import/files', async (c) => {

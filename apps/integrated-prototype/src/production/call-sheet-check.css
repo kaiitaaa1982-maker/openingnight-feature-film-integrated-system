@@ -13,3 +13,11 @@
 .csc-table td.csc-total{font-weight:700}
 .csc-red{color:var(--red)}
 @media(max-width:760px){.csc-crew{margin-left:0}.csc-table{font-size:13px}}
+/* 切り替え（案B）。シーンの行のあいだの切り替えの行は地を分け、足りない行だけ赤の文字にする */
+.csc-sub{color:var(--sub);font-variant-numeric:tabular-nums}
+.csc-ng{display:inline-block;padding:0 6px;border:1px solid var(--red);color:var(--red)}
+.csc-table .csc-num{text-align:right;font-variant-numeric:tabular-nums}
+.csc-table tr.csc-gap td{background:var(--soft);color:var(--sub);font-size:13px;padding:3px 8px}
+.csc-table tr.csc-gap-ng td{color:var(--red)}
+.csc-prep{display:inline-flex;align-items:center;gap:4px;margin-right:10px;min-height:28px}
+.csc-transitions input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;padding:0;accent-color:var(--ink)}

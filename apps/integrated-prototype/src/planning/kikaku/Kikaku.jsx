@@ -1,10 +1,11 @@
 // 企画の画面（会社ルートの plans/2026-10-22-folder-kikaku.md。問い1〜10 はすべて A）。
 // 一覧: 案件ごとに1行（4つのマス 企・試・予・判、good の回収率、段階、担当）。「自分の案件」で今の担当が自分の案件に絞る。
-// 1件: まとめ（判定の1行・数字・段階と担当と稟議）／項目（企画の項目と体制の候補の版）／試算（3段: 表紙→流通の大別→流通の詳細、率・出資）／
+// 1件: まとめ（判定の1行・数字・段階と担当と稟議）／骨子（6節の箇条書き。KikakuOutline.jsx）／項目（企画の項目と体制の候補の版）／試算（3段: 表紙→流通の大別→流通の詳細、率・出資）／
 // 原本（企画書・試算を置く）／準備（企画書の32枚の揃い・素材・事実の下書きと確定）。数字は受け口が計算した値を出すだけ
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Notice} from '../../ui/Notice.jsx';
 import DocumentPicker from './DocumentPicker.jsx';
+import KikakuOutline from './KikakuOutline.jsx';
 import {openTarget} from './kikaku-model.mjs';
 import './kikaku.css';
 
@@ -119,7 +120,7 @@ function KikakuCase({request, projectId, onBack}) {
     try { await fn(); setMessage(done ?? '✓'); await load(); } catch (failure) { setError(failure); }
   };
   if (!data) return <section className="kk">{error ? <Notice error={error} onRetry={() => load()} retryLabel="読み直す" /> : <p aria-busy="true">読込中…</p>}</section>;
-  const tabs = [['summary', 'まとめ'], ['profile', '項目'], ['trial', '試算'], ['docs', '原本'], ['board', '準備']];
+  const tabs = [['summary', 'まとめ'], ['outline', '骨子'], ['profile', '項目'], ['trial', '試算'], ['docs', '原本'], ['board', '準備']];
   return (
     <section className="kk" data-page="kikaku-case">
       <div className="kk-bar">
@@ -131,6 +132,7 @@ function KikakuCase({request, projectId, onBack}) {
       {error && <Notice error={error} />}
       {message && <p className="kk-message">{message}</p>}
       {tab === 'summary' && <Summary data={data} request={request} base={base} act={act} />}
+      {tab === 'outline' && <KikakuOutline request={request} base={base} />}
       {tab === 'profile' && <Profile data={data} request={request} base={base} act={act} />}
       {tab === 'trial' && <Trial data={data} request={request} base={base} act={act} onVersion={(no) => { setTrialNo(no); load(no); }} />}
       {tab === 'docs' && <Docs data={data} request={request} base={base} act={act} />}
@@ -139,8 +141,37 @@ function KikakuCase({request, projectId, onBack}) {
   );
 }
 
+// 売上試算の xlsx の写しの最新の版（FR-PLAN-KIKAKU-057）。数字は受け口が比較と同じ式で出した値。直すときは原本のタブで xlsx を置き直す
+function TrialBook({book}) {
+  const cols = book.columns;
+  const row = (label, pick, cls = () => '') => <tr><td>{label}</td>{cols.map((c) => <td key={c.scenarioNo} className={`n ${cls(c)}`}>{pick(c)}</td>)}</tr>;
+  return (
+    <div className="kk-card">
+      <h3>売上試算 v{book.versionNo}</h3>
+      <p className="kk-sub">{book.sourceFileName}（{book.formLabel}・{String(book.createdAt ?? '').slice(0, 10)}）</p>
+      <table className="kk-table">
+        <thead><tr><th />{cols.map((c) => <th key={c.scenarioNo} className="n">{c.label}</th>)}</tr></thead>
+        <tbody>
+          {book.channelLabels.map((label) => <tr key={label}><td>{label}</td>{cols.map((c) => <td key={c.scenarioNo} className="n">{yen(c.channels.find((x) => x.label === label)?.amountYen)}</td>)}</tr>)}
+          <tr className="kk-total"><td>権利元収入</td>{cols.map((c) => <td key={c.scenarioNo} className="n">{yen(c.revenueYen)}</td>)}</tr>
+          {row('総事業費', (c) => yen(c.totalCostYen))}
+          {row('損益', (c) => yen(c.profitYen), (c) => (c.profitYen < 0 ? 'bad' : ''))}
+          <tr className="kk-total"><td>回収率</td>{cols.map((c) => <td key={c.scenarioNo} className={`n ${c.recoveryTotalBps !== null && c.recoveryTotalBps < 10000 ? 'bad' : ''}`}>{pct(c.recoveryTotalBps)}</td>)}</tr>
+          {row('粗利率', (c) => pct(c.marginBps), (c) => (c.marginBps !== null && c.marginBps < 0 ? 'bad' : ''))}
+          {row('回収できる月', (c) => c.paybackMonth ?? '届かない', (c) => (c.paybackMonth ? '' : 'bad'))}
+        </tbody>
+      </table>
+      {book.notes.map((n) => <p key={n.code} className="kk-sub">{n.text}</p>)}
+    </div>
+  );
+}
+
 function Summary({data, request, base, act}) {
   const t = data.trial?.result.totals;
+  const book = data.trialBook;
+  const bookShown = data.trialShown === 'book' && book?.columns.length > 0;
+  // 写しのシナリオは並びの真ん中を代表に出す（3つなら2つ目。3段の型の good と同じ位置）
+  const mid = bookShown ? book.columns[Math.floor((book.columns.length - 1) / 2)] : null;
   const [stage, setStage] = useState('');
   const [stageReason, setStageReason] = useState('');
   const [owner, setOwner] = useState('');
@@ -149,11 +180,19 @@ function Summary({data, request, base, act}) {
   return (
     <>
       <div className="kk-kpis">
-        <div className="kk-card"><div className="kk-l">製作費（試算 rev{data.trial?.revision ?? '—'}）</div><div className="kk-big">{yen(data.trial?.input.costTotalYen)}</div></div>
-        <div className="kk-card"><div className="kk-l">回収率 good</div><div className="kk-big">{pct(t?.good.recoveryBps)}</div><div className="kk-sub">even {pct(t?.even.recoveryBps)} ／ MAX {pct(t?.max.recoveryBps)}</div></div>
-        <div className="kk-card"><div className="kk-l">±0 になる月 good</div><div className="kk-big">{t?.good.breakEvenMonth ?? (t ? '届かない' : '—')}</div></div>
+        {bookShown ? <>
+          <div className="kk-card"><div className="kk-l">総事業費（試算 v{book.versionNo}）</div><div className="kk-big">{yen(mid.totalCostYen)}</div></div>
+          <div className="kk-card"><div className="kk-l">回収率 {mid.label}</div><div className="kk-big">{pct(mid.recoveryTotalBps)}</div><div className="kk-sub">{book.columns.filter((c) => c !== mid).map((c) => `${c.label} ${pct(c.recoveryTotalBps)}`).join(' ／ ')}</div></div>
+          <div className="kk-card"><div className="kk-l">回収できる月 {mid.label}</div><div className="kk-big">{mid.paybackMonth ?? '届かない'}</div></div>
+        </> : <>
+          <div className="kk-card"><div className="kk-l">製作費（試算 rev{data.trial?.revision ?? '—'}）</div><div className="kk-big">{yen(data.trial?.input.costTotalYen)}</div></div>
+          <div className="kk-card"><div className="kk-l">回収率 good</div><div className="kk-big">{pct(t?.good.recoveryBps)}</div><div className="kk-sub">even {pct(t?.even.recoveryBps)} ／ MAX {pct(t?.max.recoveryBps)}</div></div>
+          <div className="kk-card"><div className="kk-l">±0 になる月 good</div><div className="kk-big">{t?.good.breakEvenMonth ?? (t ? '届かない' : '—')}</div></div>
+        </>}
         <div className="kk-card"><div className="kk-l">予算書 {data.budget && <span className={`kk-tag ${data.budget.status === 'fixed' ? 'done' : 'in_progress'}`}>{data.budget.status === 'fixed' ? '確定' : '下書き'}</span>}</div><div className="kk-big">{data.budget ? yen(data.budget.totalExTaxYen) : '—'}</div>{data.budget && <div className="kk-sub">rev{data.budget.versionNo} ／ 試算との差 {yen(data.budget.diffFromTrialYen)}</div>}</div>
-        <div className="kk-card"><div className="kk-l">作り手への印税 good</div><div className="kk-big">{yen(t?.good.creator)}</div></div>
+        {bookShown
+          ? <div className="kk-card"><div className="kk-l">粗利率 {mid.label}</div><div className="kk-big">{pct(mid.marginBps)}</div></div>
+          : <div className="kk-card"><div className="kk-l">作り手への印税 good</div><div className="kk-big">{yen(t?.good.creator)}</div></div>}
       </div>
       <div className="kk-two">
         <div className="kk-card">
@@ -230,13 +269,14 @@ function Trial({data, request, base, act, onVersion}) {
   const [view, setView] = useState('cover');
   const types = data.trialTypes;
   const typeLabel = (code) => types.find((t) => t.code === code)?.label ?? code;
+  const book = data.trialBook ? <TrialBook book={data.trialBook} /> : null;
   if (!tr) {
     return (
-      <div className="kk-card kk-form">
+      <>{book}<div className="kk-card kk-form">
         <label>製作費（税抜・円）<input type="number" value={start.costTotalYen} onChange={(e) => setStart({...start, costTotalYen: e.target.value})} /></label>
         <label>起点の月<input type="month" value={start.firstMonth} onChange={(e) => setStart({...start, firstMonth: e.target.value})} /></label>
         <button type="button" className="kk-primary" onClick={() => act(() => request(`${base}/trials`, {method: 'POST', body: {template: true, costTotalYen: Number(start.costTotalYen || 0), firstMonth: start.firstMonth, expectedRevision: 0}}), '型から試算を作りました')}>型から作る</button>
-      </div>
+      </div></>
     );
   }
   const r = tr.result;
@@ -254,6 +294,7 @@ function Trial({data, request, base, act, onVersion}) {
   const setInv = (i, k, v) => setDraft({...draft, investments: draft.investments.map((x, j) => (j === i ? {...x, [k]: v} : x))});
   return (
     <>
+      {book}
       <div className="kk-inline kk-versions">
         <span>版</span>
         <select value={tr.revision} onChange={(e) => onVersion(Number(e.target.value))}>{data.trialVersions.map((v) => <option key={v.revision} value={v.revision}>rev{v.revision} good {pct(v.recovery.good)}（{v.reason}）</option>)}</select>
@@ -371,14 +412,15 @@ function Docs({data, request, base, act}) {
         <div className="kk-inline"><label className="kk-drop">＋企画書<input type="file" hidden accept=".pptx,.pdf,.key,.docx" onChange={(e) => e.target.files[0] && upload('deck', e.target.files[0], deck)} /></label>
           <button type="button" aria-label="企画書を置き場から選ぶ" aria-expanded={picker === 'deck'} onClick={() => setPicker(picker === 'deck' ? null : 'deck')}>置き場</button></div>
         {choose('deck')}
-        {list('deck').map((d) => <p key={d.id} className="kk-file">{file(d)}<span className={`kk-tag ${d.role === 'submitted' ? 'done' : ''}`}>{d.role === 'submitted' ? `提出版 ${d.submittedOn} ${d.submittedTo ?? ''}` : '下書き'}</span></p>)}
+        {list('deck').map((d) => <p key={d.id} className="kk-file">{file(d)}{d.source === 'name' ? <span className="kk-sub" title="置き場の名前の決まりでこの案件につながった版">{d.versionDate}{d.to ? ` ${d.to}` : ''}</span>
+          : <span className={`kk-tag ${d.role === 'submitted' ? 'done' : ''}`}>{d.role === 'submitted' ? `提出版 ${d.submittedOn} ${d.submittedTo ?? ''}` : '下書き'}</span>}</p>)}
       </div>
       <div className="kk-card">
         <h3>売上試算</h3>
         <div className="kk-inline"><label className="kk-drop">＋試算<input type="file" hidden accept=".xlsx,.xls,.pdf" onChange={(e) => e.target.files[0] && upload('trial', e.target.files[0])} /></label>
           <button type="button" aria-label="試算を置き場から選ぶ" aria-expanded={picker === 'trial'} onClick={() => setPicker(picker === 'trial' ? null : 'trial')}>置き場</button></div>
         {choose('trial')}
-        {list('trial').map((d) => <p key={d.id} className="kk-file">{file(d)}<span className="kk-sub">{d.createdAt?.slice(0, 10)}</span></p>)}
+        {list('trial').map((d) => <p key={d.id} className="kk-file">{file(d)}<span className="kk-sub">{d.versionDate ?? d.createdAt?.slice(0, 10)}</span></p>)}
       </div>
     </div>
   );

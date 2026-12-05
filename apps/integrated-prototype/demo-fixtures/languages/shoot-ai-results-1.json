@@ -1,0 +1,7 @@
+{
+  "readKey": "demo-read-1",
+  "scenes": [
+    {"sceneId": 1, "first": {"model": "fictional-model-a", "reading": "shot"}, "second": {"model": "fictional-model-b", "reading": "shot"}},
+    {"sceneId": 2, "first": {"model": "fictional-model-a", "reading": "partial"}, "second": {"model": "fictional-model-b", "reading": "not_shot"}}
+  ]
+}

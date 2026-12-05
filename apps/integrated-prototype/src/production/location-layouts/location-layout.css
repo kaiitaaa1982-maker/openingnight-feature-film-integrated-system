@@ -1,0 +1,76 @@
+/* ロケ地の配置図（LocationLayout.jsx）。見た目の決まり: core の docs/design/integrated-system-visual.md
+   （色7つ・赤は止まっている印だけ・角丸0・影なし・§7 の表の見た目）。トークンはこの部品の中だけに置く。iPad の縦・スマホを先に考える（図が上・中身が下） */
+.ll{--ink:#111111;--paper:#ffffff;--soft:#f3f1ec;--sub:#5e5850;--faint:#6b655c;--rule:#cfc8ba;--red:#b3261e;
+  --jp:"Noto Sans JP","Yu Gothic","Hiragino Sans","Meiryo",sans-serif;
+  position:relative;display:grid;gap:8px;min-width:0;color:var(--ink);font-family:var(--jp)}
+.ll *{border-radius:0;box-shadow:none}
+.ll-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.ll-head h4,.ll-panel h5{margin:0;font-size:14px;font-weight:800}
+.ll label.ll-smoking,.ll .ll-tools label,.ll .ll-fields label{width:auto;flex:0 0 auto;white-space:nowrap;display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0;font-size:12px;color:var(--sub);font-weight:700}
+.ll select,.ll input:not(.ll-hide){min-height:44px;min-width:0;padding:0 6px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);font:inherit;font-size:13px}
+.ll select:focus,.ll input:focus{outline:2px solid var(--ink);outline-offset:-2px;border-color:var(--ink)}
+.ll button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.ll button:hover:not(:disabled),.ll button:focus-visible{background:var(--soft)}
+.ll button[aria-pressed="true"],.ll button.ll-main{background:var(--ink);color:var(--paper)}
+.ll button.ll-danger{border-color:var(--red);color:var(--red)}
+.ll button:disabled{border-color:var(--rule);background:var(--paper);color:var(--faint);cursor:default}
+.ll-modes,.ll-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ll-count{color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums}
+.ll-tag{display:inline-block;padding:0 4px;border:1px solid var(--ink);font-size:12px;white-space:nowrap}
+.ll-tag.is-alert{border-color:var(--red);color:var(--red)}
+.ll-problem{margin:0;color:var(--red);font-size:12px;font-weight:700}
+.ll-figure{display:grid;gap:4px;min-width:0}
+.ll-figure>svg{display:block;width:100%;height:auto;border:1px solid var(--ink);background:var(--soft);touch-action:manipulation;user-select:none}
+.ll-figure>svg.is-write.is-zone,.ll-figure>svg.is-write.is-wire{touch-action:none;cursor:crosshair}
+.ll-ground{fill:var(--soft)}
+.ll-hand polyline{stroke:var(--rule)}
+.ll-zone{cursor:pointer}
+.ll-zone>rect:first-child{fill:var(--paper);stroke:var(--ink);stroke-width:1}
+.ll-zone.is-on>rect:first-child{stroke-width:3}
+.ll-zone:focus{outline:none}
+.ll-zone:focus-visible>rect:first-child{stroke-width:3}
+.ll-zone text{fill:var(--ink);font-family:var(--jp);pointer-events:none}
+.ll-zone text.ll-kind{fill:var(--faint)}
+.ll-mark{fill:var(--ink)}
+.ll-hit{fill:transparent}
+.ll-handle{fill:var(--ink)}
+.ll-wire polyline{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.ll-wire.is-on polyline{stroke-width:4.5}
+.ll-wire polyline.ll-wirehit{stroke:transparent;stroke-width:20;stroke-dasharray:none}
+.ll-preview{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:4 4}
+.ll-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;padding:0;list-style:none;font-size:12px;color:var(--sub)}
+.ll-legend li{display:inline-flex;align-items:center;gap:6px}
+.ll-legend svg{width:32px;height:8px}
+.ll-legend li:last-child svg{width:8px}
+.ll-legend line{stroke:var(--ink);stroke-width:2.5}
+.ll-panel{display:grid;gap:8px;padding:8px 0;border-top:1px solid var(--ink);min-width:0}
+.ll-panel>header{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ll-fields{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.ll-fields input{width:9em}
+.ll-fields .ll-wide{flex:1 1 220px}
+.ll-fields .ll-wide input{flex:1;width:auto}
+.ll-dl{display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 8px;margin:0;font-size:13px}
+.ll-dl dt{color:var(--sub);font-size:12px;font-weight:700}
+.ll-dl dd{margin:0;overflow-wrap:anywhere}
+.ll-wrap{max-width:100%;min-width:0;overflow-x:auto}
+.ll-table{width:100%;border-collapse:collapse;font-size:13px;background:var(--paper)}
+.ll-table th,.ll-table td{border:1px solid var(--rule);padding:4px 6px;text-align:left;vertical-align:middle;overflow-wrap:anywhere}
+.ll .ll-table tbody tr:last-child>*{border-bottom:1px solid var(--rule)}
+.ll-table thead th{background:var(--soft);font-weight:700;white-space:nowrap}
+.ll-table .ll-num{text-align:right;font-variant-numeric:tabular-nums}
+.ll-empty{color:var(--faint)}
+.ll-images{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.ll-images li{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.ll-images li>span{min-width:6em;font-size:13px}
+.ll-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.ll-gallery:empty{display:none}
+.ll-gallery figure{display:grid;gap:4px;margin:0}
+.ll-photo{display:inline-block;width:56px;height:42px;object-fit:cover;border:1px solid var(--rule);background:var(--soft);color:var(--faint);font-size:11px}
+.ll-photo.is-large{width:100%;height:auto;aspect-ratio:4/3;object-fit:contain}
+.ll .ll-hide{position:absolute;left:0;top:0;width:1px;min-width:0;height:1px;min-height:0;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 部屋割りの見出しは制作のロケ地の header の中にあり、そこの span の色（styles の .production-location header span）より強くする */
+.ll-alert,.ra .ll-alert{display:inline-block;padding:2px 10px;background:var(--red);color:var(--paper);font-weight:700;font-size:13px;white-space:nowrap}
+.ra{display:grid;gap:8px;min-width:0}
+.ra-alerts{margin:0;padding:0 0 0 1.2em;font-size:12px;color:var(--ink)}
+.ra-who{margin:0;font-size:14px;overflow-wrap:anywhere}
+.ll button.ll-main:hover:not(:disabled),.ll button.ll-main:focus-visible,.ll button[aria-pressed="true"]:hover:not(:disabled),.ll button[aria-pressed="true"]:focus-visible{background:var(--ink);color:var(--paper);outline:2px solid var(--sub);outline-offset:-4px}

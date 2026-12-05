@@ -16,7 +16,7 @@ test('20フォルダが指定の番号順・名前で並び、契約と納品物
   assert.deepEqual(folders.filter((f) => f.items.length === 0).map((f) => f.id), ['F16', 'F17']);
   // 業務ひな型は全フォルダから開ける。空の F16・F17 も押せる
   assert.deepEqual(folders.filter((f) => f.disabled).map((f) => f.id), []);
-  assert.deepEqual(common.items.map((i) => i.page), ['取引先', '業務データ編集', '業務ひな型', 'デモ資料', '原本の置き場', 'チーム', '取込履歴', 'フォルダ', '表の見本']);
+  assert.deepEqual(common.items.map((i) => i.page), ['取引先', '業務データ編集', '業務ひな型', 'デモ資料', '原本の置き場', '置き場', 'チーム', '取込履歴', 'フォルダ', '表の見本']);
 });
 
 test('全ページはフォルダ・共通・管理に一度だけ属し、未知・重複・未割当を検出する', () => {
@@ -30,6 +30,11 @@ test('全ページはフォルダ・共通・管理に一度だけ属し、未�
   assert.equal(navItem('原本の置き場').scope, 'company');
   assert.equal(parseLocation('?p=source-tree').page, '原本の置き場');
   assert.equal(hiddenPagesForRole('production').has('原本の置き場'), true);
+  assert.equal(parseLocation('?p=storage').page, '置き場', 'FR-CORE-DATA-085 置き場の状況の画面');
+  assert.equal(hiddenPagesForRole('production').has('置き場'), true);
+  // 案件のお金（受け口は制作担当に 403。FR-EXP-PCOST-060）
+  assert.deepEqual([navItem('お金').slug, navItem('お金').scope, parseLocation('?p=money').page, folderOf('お金')?.id, hiddenPagesForRole('production').has('お金'), hiddenPagesForRole('editor').has('お金')],
+    ['money', 'none', 'お金', 'F02', true, false]);
   assert.equal(folderOf('不存在'), null);
   assert.ok(validateFolderPages([...navItems(), {page: '新画面'}]).includes('未割当: 新画面'));
   assert.ok(validateFolderPages(navItems().filter((i) => i.page !== '経費')).includes('未知: 経費'));
@@ -39,13 +44,13 @@ test('全ページはフォルダ・共通・管理に一度だけ属し、未�
 test('フォルダとページの対応は代表のF01〜F20の表と一致する', () => {
   const expected = [
     ['企画', '予算書', 'シナリオの比較'],
-    ['プロデュース管理', '企画・作品', '作品・商品マスタ'],
-    ['プリプロ', '許可申請', '小道具', '台本・香盤', '制作'], ['撮影の記録', '実費'], ['ポスプロ'],
+    ['プロデュース管理', '企画・作品', 'お金', '作品・商品マスタ'],
+    ['プリプロ', 'ロケハン', '許可申請', '小道具', '台本・香盤', 'ロケ香盤', '制作'], ['撮影の記録', '実費'], ['ポスプロ'],
     ['全作品のウィンドウ', '提案資料', '営業作品一覧', '取引先別リスト', '番販・放送', '商品・営業', '営業資料'],
     ['売上', '原本取り込み', '売上データ編集', '報告書マッピング', '売上集計シート', '帳票センター', '請求・入金', '月別消込'],
-    ['ロイヤリティフォルダ', 'ロイヤリティ作成', 'ロイヤリティ集計', 'ロイヤリティ報告書', 'ロイヤリティ契約', '権利・分配'],
+    ['ロイヤリティフォルダ', 'ロイヤリティ作成', 'ロイヤリティ集計', 'ロイヤリティ報告書', 'ロイヤリティ契約', 'ロイヤリティ条件の下書き', '権利・分配'],
     ['MG 買付'], ['MG契約・台帳', '権利先・MG帳票'], ['予実管理'], ['経費', '経費集計シート'],
-    ['入出金', '税ルール・台帳'], ['PL・BS', '収支', '分析・Lightdash'],
+    ['入出金', '税ルール・台帳'], ['PL・BS', '報酬', '収支', '分析・Lightdash'],
     ['委員会月次収支', '製作委員会', '委員会の台帳'], [], [], ['宣伝'], ['調達', '調達・権利'], ['製造'],
   ];
   assert.deepEqual(FOLDER_GROUPS.map((folder) => [...folder.pages]), expected);
@@ -55,7 +60,7 @@ test('フォルダの項目は既存の表示名・slug・scopeを使い、ペ�
   for (const group of Object.values(folderNavigation({mode: 'local'})).flat()) {
     for (const item of group.items) assert.deepEqual(item, navItem(item.page));
   }
-  assert.deepEqual(folderNavigation().folders[2].items.map((i) => i.page), ['プリプロ', '許可申請', '小道具', '台本・香盤', '制作']);
+  assert.deepEqual(folderNavigation().folders[2].items.map((i) => i.page), ['プリプロ', 'ロケハン', '許可申請', '小道具', '台本・香盤', 'ロケ香盤', '制作']);
   assert.deepEqual(folderNavigation().folders[12].items.map((i) => i.page), ['入出金', '税ルール・台帳']);
 });
 

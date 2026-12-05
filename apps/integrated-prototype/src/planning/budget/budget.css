@@ -44,3 +44,39 @@
 .bd-start { display: flex; gap: 8px; align-items: center; margin: 4px 0 8px; }
 .bd-start select { width: auto; border-radius: 0; }
 .bd button { border-radius: 0; box-shadow: none; }
+/* 読み取りの定義（BudgetReadDefinitions.jsx。モックは会社ルートの plans/_mocks/2026-11-12-ingest-definitions/ の list-and-add と approve の A）。
+   枠は黒の細線、確かめる点1つだけを赤の面にする。数は等幅の数字で右に揃える */
+.bdr { max-width: 1180px; }
+.bdr-frame { border: 1px solid var(--ink, #111111); margin-top: 8px; }
+.bdr-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--ink, #111111); flex-wrap: wrap; }
+.bdr-bar b { font-size: 16px; font-weight: 800; }
+.bdr-sp { flex: 1; }
+.bdr .bd-tag.on { background: var(--ink, #111111); color: var(--paper, #ffffff); }
+.bdr button.main { background: var(--ink, #111111); color: var(--paper, #ffffff); font-weight: 800; }
+.bdr button { min-height: 44px; padding: 8px 18px; border: 1px solid var(--ink, #111111); }
+.bdr-alert { background: #b3261e; color: var(--paper, #ffffff); padding: 10px 14px; font-weight: 800; }
+.bdr-scroll { overflow-x: auto; }
+.bdr-pad { padding: 14px; }
+.bdr-json { width: 100%; box-sizing: border-box; font-size: 12px; border: 1px solid var(--ink, #111111); border-radius: 0; }
+.bdr-kpis { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--ink, #111111); }
+.bdr-kpis > div { padding: 12px 14px; min-width: 0; }
+.bdr-kpis > div + div { border-left: 1px solid var(--rule, #cfc8ba); }
+.bdr-kpis .l { font-size: 12px; color: var(--sub, #5e5850); }
+.bdr-kpis .v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bdr-kpis .d { font-size: 12px; color: var(--faint, #6b655c); font-variant-numeric: tabular-nums; }
+.bdr-kpis .d.stop { color: #b3261e; font-weight: 800; }
+.bdr-steps { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--ink, #111111); }
+.bdr-steps > div { padding: 10px 14px; font-weight: 800; color: var(--faint, #6b655c); min-width: 0; }
+.bdr-steps > div + div { border-left: 1px solid var(--rule, #cfc8ba); }
+.bdr-steps > div.now { background: var(--ink, #111111); color: var(--paper, #ffffff); }
+.bdr-foot { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--ink, #111111); flex-wrap: wrap; }
+.bdr-foot input { flex: 1; min-width: 180px; min-height: 44px; border: 1px solid var(--ink, #111111); border-radius: 0; padding: 8px 10px; }
+.bdr .bd-table input, .bdr .bd-table select { border-radius: 0; min-height: 36px; }
+@media (max-width: 760px) {
+  .bdr-kpis { grid-template-columns: 1fr 1fr; }
+  .bdr-kpis > div:nth-child(3) { border-left: 0; }
+  .bdr-kpis > div:nth-child(n+3) { border-top: 1px solid var(--rule, #cfc8ba); }
+}
+/* ほかの画面へ進む一手（案件のお金へ）。枠だけのボタン */
+.bd-go{min-height:44px;padding:0 14px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font-weight:700}
+.bd-go:hover{background:var(--soft);color:var(--ink)}

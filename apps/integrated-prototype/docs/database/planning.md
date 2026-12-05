@@ -104,6 +104,13 @@ erDiagram
     INTEGER org_id FK "組織（organizations）。データの持ち主"
     INTEGER version_id FK "判定した定義の版（budget_read_versions）"
   }
+  budget_read_previews {
+    INTEGER id PK "行のID"
+    INTEGER org_id FK "組織（organizations）。データの持ち主"
+    INTEGER read_version_id FK "予行した定義の版（budget_read_versions）"
+    INTEGER source_document_id FK "見本の原本（source_documents）"
+    INTEGER baseline_read_version_id FK "比べた同じ定義の使用中の版（無ければ NULL）"
+  }
   budget_read_profiles {
     INTEGER id PK "行のID"
   }
@@ -245,10 +252,26 @@ erDiagram
     INTEGER version_no PK, FK "契約の版（contract_production_versions）"
     INTEGER seq PK "版の中の連番（1から。月の順）"
   }
+  contract_production_milestones_v2 {
+    INTEGER org_id PK, FK "組織（organizations）。データの持ち主"
+    INTEGER project_id PK, FK "案件"
+    INTEGER version_no PK, FK "版の番号"
+    INTEGER seq PK "節目の連番（1から）"
+  }
+  contract_production_version_numbers {
+    INTEGER org_id PK, FK "組織（organizations）。データの持ち主"
+    INTEGER project_id PK, FK "案件（projects）"
+    INTEGER version_no PK "版の番号"
+  }
   contract_production_versions {
     INTEGER org_id PK, FK "組織（organizations）。データの持ち主"
     INTEGER project_id PK, FK "案件（projects。型は受託制作だけ）"
     INTEGER version_no PK "案件ごとの版の連番（1から）"
+  }
+  contract_production_versions_v2 {
+    INTEGER org_id PK, FK "組織（organizations）。データの持ち主"
+    INTEGER project_id PK, FK "案件（projects。型は受託制作だけ）"
+    INTEGER version_no PK "案件ごとの版の連番（contract_production_versions と通して数える）"
   }
   earning_type_rate_versions {
     INTEGER org_id PK "組織（organizations）。データの持ち主"
@@ -291,6 +314,17 @@ erDiagram
     INTEGER project_id FK "案件（projects）"
     INTEGER document_id FK "共通の原本（source_documents）"
   }
+  planning_outline_lines {
+    INTEGER id PK "行のID"
+    INTEGER org_id FK "組織（organizations）。データの持ち主"
+    INTEGER version_id FK "骨子の節の版（planning_outline_versions）"
+    TEXT section FK "節（版と同じ値。版との外部キーで食い違いを止める）"
+  }
+  planning_outline_versions {
+    INTEGER id PK "行のID"
+    INTEGER org_id FK "組織（organizations）。データの持ち主"
+    INTEGER project_id FK "案件（projects）"
+  }
   planning_profile_people {
     INTEGER id PK "行のID"
     INTEGER org_id FK "組織（organizations）。データの持ち主"
@@ -300,6 +334,30 @@ erDiagram
     INTEGER id PK "行のID"
     INTEGER org_id FK "組織（organizations）。データの持ち主"
     INTEGER project_id FK "案件（projects）"
+  }
+  planning_trial_book_channels {
+    INTEGER id PK "行のID"
+    INTEGER org_id FK "組織（organizations）。データの持ち主"
+    INTEGER version_id FK "試算の写しの版"
+    INTEGER scenario_no FK "シナリオの並び"
+  }
+  planning_trial_book_months {
+    INTEGER id PK "行のID"
+    INTEGER org_id FK "組織（organizations）。データの持ち主"
+    INTEGER version_id FK "試算の写しの版"
+    INTEGER scenario_no FK "シナリオの並び"
+  }
+  planning_trial_book_scenarios {
+    INTEGER id PK "行のID"
+    INTEGER org_id FK "組織（organizations）。データの持ち主"
+    INTEGER project_id FK "案件（projects）"
+    INTEGER version_id FK "試算の写しの版"
+  }
+  planning_trial_books {
+    INTEGER id PK "行のID"
+    INTEGER org_id FK "組織（organizations）。データの持ち主"
+    INTEGER project_id FK "案件（projects）"
+    INTEGER document_id FK "読んだ原本（source_documents）"
   }
   planning_trial_investments {
     INTEGER id PK "行のID"
@@ -439,6 +497,9 @@ erDiagram
   budget_line_items }o--|| budget_version_lines : "version_id,category_code,line_no"
   budget_line_items }o--|| budget_versions : "project_id,version_id"
   budget_read_approvals }o--|| budget_read_versions : "version_id"
+  budget_read_previews }o--|| source_documents : "source_document_id"
+  budget_read_previews }o--o| budget_read_versions : "baseline_read_version_id"
+  budget_read_previews }o--|| budget_read_versions : "read_version_id"
   budget_read_versions }o--|| budget_read_profiles : "profile_id"
   budget_template_items }o--|| budget_template_versions : "template_version_id"
   budget_template_versions }o--o| budget_versions : "source_project_id,source_budget_version_id"
@@ -480,7 +541,10 @@ erDiagram
   chotatsu_ringi }o--|| chotatsu_estimates : "case_id,estimate_id"
   chotatsu_stage_events }o--|| chotatsu_cases : "case_id"
   contract_production_milestones }o--|| contract_production_versions : "project_id,version_no"
+  contract_production_milestones_v2 }o--|| contract_production_versions_v2 : "project_id,version_no"
+  contract_production_version_numbers }o--|| projects : "project_id"
   contract_production_versions }o--|| projects : "project_id"
+  contract_production_versions_v2 }o--|| projects : "project_id"
   earning_type_rate_versions }o--|| earning_types : "earning_type"
   investment_approval_versions }o--|| projects : "project_id"
   mg_outgoing_contracts }o--|| mg_suppliers : "supplier_id"
@@ -491,8 +555,15 @@ erDiagram
   planning_facts }o--|| projects : "project_id"
   planning_materials }o--o| source_documents : "document_id"
   planning_materials }o--|| projects : "project_id"
+  planning_outline_lines }o--|| planning_outline_versions : "version_id,section"
+  planning_outline_versions }o--|| projects : "project_id"
   planning_profile_people }o--|| planning_profile_versions : "version_id"
   planning_profile_versions }o--|| projects : "project_id"
+  planning_trial_book_channels }o--|| planning_trial_book_scenarios : "version_id,scenario_no"
+  planning_trial_book_months }o--|| planning_trial_book_scenarios : "version_id,scenario_no"
+  planning_trial_book_scenarios }o--|| planning_trial_books : "project_id,version_id"
+  planning_trial_books }o--|| source_documents : "document_id"
+  planning_trial_books }o--|| projects : "project_id"
   planning_trial_investments }o--|| planning_trial_versions : "version_id"
   planning_trial_lines }o--|| planning_trial_versions : "version_id"
   planning_trial_rates }o--|| planning_trial_versions : "version_id"
@@ -544,6 +615,7 @@ erDiagram
 | [budget_fixes](#budget_fixes) | 予算書の確定の記録 | 予算書の版の確定と取り消しの記録（追記だけ）。いまの確定版は最後の行から導く（fix ならその版、void なら確定版なし）。確定は最新の検査が例外なしの版だけ、取り消しはいまの確定版だけ |
 | [budget_line_items](#budget_line_items) | 予算書の行の内訳 | 予算書の行の内訳（キャストリストの役ごとなど。追記だけ。確定した版には足せない）。行の金額は内訳の和。役者名・事務所名は持たず、キャスト一覧を参照で指す |
 | [budget_read_approvals](#budget_read_approvals) | 予算書の読み取りの定義の判定 | 定義の版ごとの判定（承認・差し戻し）。版ごとの連番で追記だけ。いまの判定は最後の行。承認した版だけが取り込みに使われる |
+| [budget_read_previews](#budget_read_previews) | 予算書の読み取りの定義の予行 | 定義の版で見本の予算書を読んだ予行の記録。版ごとの連番で追記だけ。見本は共通の原本の表を指し、件数と判定だけを持つ（金額と行の文字は持たない）。承認は最後の予行を見た人だけができる |
 | [budget_read_profiles](#budget_read_profiles) | 予算書の読み取りの定義 | 予算書 xlsx の読み取りの定義（組織ごと・名前で区別。書き換えない）。中身は版（budget_read_versions）に持つ |
 | [budget_read_versions](#budget_read_versions) | 予算書の読み取りの定義（版） | 読み取りの定義の版（定義ごとの連番で追記だけ）。見出しの語・合計の行の名前・区分の語と、コードが持つ読み方の選択を JSON で持つ。正規表現は持たない |
 | [budget_template_items](#budget_template_items) | 予算書の型の費目 | 予算書の型の版の費目（追記だけ）。区分は A〜K。額は持たず、単価・数量・単位と、内訳を持つ費目の内訳のシートの名前を持つ |
@@ -568,7 +640,10 @@ erDiagram
 | [chotatsu_ringi](#chotatsu_ringi) | 調達の稟議 | 販売稟議書の結果（承認・差し戻し・否決）と日、稟議にかけた試算の版。承認の流れは持たない（最後の行がいまの結果） |
 | [chotatsu_stage_events](#chotatsu_stage_events) | 調達の段の出来事 | 見送り（dropped）・MG_買付分へ移した（moved_to_mg）・その取消（void）と、希望の登録（done）の記録（追記だけ）。閉じた案件には取消のほかを足せない |
 | [contract_production_milestones](#contract_production_milestones) | 受託制作の契約の支払いの節目 | 受託制作の契約の版の子の行（追記だけ）。連番の順に月初の日が進み、最後の行で割合の和がちょうど 10000 になる（DB のトリガーが断る）。節目ごとの制作費と受託費（純額）は、総製作費と受託費をこの割合で最大剰余法に配って出す（保存しない） |
-| [contract_production_versions](#contract_production_versions) | 受託制作の契約（版） | 型「受託制作」の案件の契約の版（追記だけ。変更・削除は DB が断る）。案件ごとの連番の最新の version_no が有効。総製作費（税別）・受託費率（1000〜1500 bp、既定 1000）と、受託費＝総製作費×受託費率を truncate した整数円を持ち、受託費が式どおりかを表の CHECK で確かめる。受託費は自社の売上で、制作予備費とは別の値。売上の4区分は持たず、案件の型・稼ぎ方・この版から導く（U-9 の答え）。版の番号が最新の次でない書き込み（古い画面）と、型が受託制作でない案件への版は断る |
+| [contract_production_milestones_v2](#contract_production_milestones_v2) | 受託制作の契約の支払いの節目（版。率が未入力・0〜100%） | contract_production_versions_v2 の版の支払いの節目（追記だけ）。決まりは contract_production_milestones と同じ（連番・行の数・月初の日の順・割合の和 10000） |
+| [contract_production_version_numbers](#contract_production_version_numbers) | 受託制作の契約の版の番号の控え | 2026-11-29 からあとに足した受託制作の契約の版の番号（追記だけ。技術の表で、業務の値を持たない）。contract_production_versions と contract_production_versions_v2 のどちらに版を足しても、行を入れた直後のトリガーが案件と版の番号をここへ入れる。主キーが同じ番号を1つしか受けないので、PostgreSQL で2つの表へ同時に同じ番号の版を足すと、あとの方が一意の違反で落ちる |
+| [contract_production_versions](#contract_production_versions) | 受託制作の契約（版） | 型「受託制作」の案件の契約の版（追記だけ。変更・削除は DB が断る）。案件ごとの連番の最新の version_no が有効。総製作費（税別）・受託費率（1000〜1500 bp、既定 1000）と、受託費＝総製作費×受託費率を truncate した整数円を持ち、受託費が式どおりかを表の CHECK で確かめる。受託費は自社の売上で、制作予備費とは別の値。売上の4区分は持たず、案件の型・稼ぎ方・この版から導く（U-9 の答え）。版の番号が最新の次でない書き込み（古い画面）と、型が受託制作でない案件への版は断る。2026-11-29 からの版は contract_production_versions_v2 に足し、この表は前からある版を読むためだけに残す（行は書き換えない。_v2 に版のある案件には、この表へ版を足せない） |
+| [contract_production_versions_v2](#contract_production_versions_v2) | 受託制作の契約（版。率が未入力・0〜100%） | 2026-11-29 から足す受託制作の契約の版（追記だけ）。版の番号は contract_production_versions と通して数え、2つの表の最新の番号が有効。受託費率（＝制作委託費率）は既定の値を持たず、未入力（NULL）か 0〜10000 bp。受託費（＝制作委託費）は率が未入力なら NULL、あれば総製作費×率を truncate した整数円で、表の CHECK で式どおりかを確かめる。0% は受託費 0円（制作委託費なし）で、未入力と別。ほかの列と決まり（番号・型・追記だけ）は contract_production_versions と同じ |
 | [earning_type_rate_versions](#earning_type_rate_versions) | 稼ぎ方の既定の売上率（版） | 組織ごと・稼ぎ方ごとの既定の売上率の版。版を足して残し、最新の version_no が有効。前提の数字なので状態を必ず持つ。移行では行を入れず、種か設定で足す。制作受託（受託の契約の版の率を使う稼ぎ方）には持たない。既定の売上率の置き場はこの表だけで、フェーズ1 #11 の設定の行（variable_key・scope=earning_type）に同じ値を持たせない |
 | [earning_types](#earning_types) | 稼ぎ方 | 稼ぎ方の参照表（買付・販売委託・自社出資・製作委員会・制作受託の5つ）。コードの正本で、CHECK にせず行で持つ。案件の型との組・利益の源泉・基準額の中身・使う率の出どころを、要件（案件収支の予実）の対応表どおりに持つ。行は移行で入れ、型との組・利益の源泉・基準額の中身・使う率の出どころは足したあと変えない（トリガー earning_types_fixed。変えるときは移行で） |
 | [investment_approval_versions](#investment_approval_versions) | 稟議（版） | 自社出資の稟議の版（追記だけ。変更・削除・同じ番号の入れ直しは DB が断り、最初の版も消せない）。稼ぎ方が自社出資の案件ごとに稟議の番号を振り、稟議ごとに版の連番を足す。いまの状態（申請中・承認済み・却下・払込）は最新の版から読むたびに導く。版1は申請で、申請のあとは申請し直し・承認・却下、却下のあとは申請し直し、承認と払込のあとは払込だけ。承認と却下の額は直前の申請の額のまま。払込は払った日と額を持ち、承認の前には入れられず、累計は承認の額まで。申請と承認は同じ人でよく、各版の記録した人と日時が残る。払込は会社への利益額が払った月に引き、出資の回収の出資額になる |
@@ -577,8 +652,14 @@ erDiagram
 | [planning_documents](#planning_documents) | 企画の原本の結び付き | 案件と共通の原本（source_documents）の結び付き。種類は企画書・試算・素材。企画書は役（下書き／提出版）と提出先・提出日を持つ。追加のみ |
 | [planning_facts](#planning_facts) | 企画の事実（抜き出し） | 素材から抜き出した事実（AI と壁打ちした下書きと、人が確定した行）。確定は新しい行で前の行を指す（下書きの行は消さない）。結ぶページ（企画書の32枚の番号）で準備ボードの揃いを出す |
 | [planning_materials](#planning_materials) | 企画の素材 | 企画書のための素材（類似作・市場・自社の実績・キャスト・監督・世界観の文献・物語の構造・題名・申告）。判定の印（確・推・不明）と出典を持つ。原本があれば共通の原本を指す |
+| [planning_outline_lines](#planning_outline_lines) | 企画の骨子の行 | 骨子の節の版ごとの箇条書きの行。行ごとに AI の下書き／人が確かめた の印と、「次」の節だけ済みの印を持つ。金額は文字のまま持つ（数字の正本は試算の版）。追加のみ |
+| [planning_outline_versions](#planning_outline_versions) | 企画の骨子（節の版） | 企画の骨子の6節（ひとこと・座組とお金・体制・方向・回収・次）ごとの版。案件×節ごとの連番で追加のみ。行を直すのも「次」の済みの付け外しも版を足して残す |
 | [planning_profile_people](#planning_profile_people) | 企画の体制の候補 | 企画の項目の版ごとの体制の候補（監督・脚本・主演など）。状態は候補・交渉中・確定。追加のみ |
 | [planning_profile_versions](#planning_profile_versions) | 企画の項目（版） | 企画の言葉の版（作業題・起点・ログライン・あらすじ・形式・本数・予定の公開年・提出先）。案件ごとの連番で追加のみ |
+| [planning_trial_book_channels](#planning_trial_book_channels) | 試算の写しの流通の内訳 | シナリオごとの流通の内訳（要約のシートの行）。和は権利元収入とセルごとの丸めの差まで |
+| [planning_trial_book_months](#planning_trial_book_months) | 試算の写しの月の入出金 | シナリオごとの月の入金と出資（回収スケジュールの行）。0 の月は持たない。回収できる月は最後の出資の月以降で数える |
+| [planning_trial_book_scenarios](#planning_trial_book_scenarios) | 試算の写しのシナリオ | 写しの版の中のシナリオ（試算の列）。名前は試算に書いてあるまま。権利元収入と総事業費は要約のシートの値 |
+| [planning_trial_books](#planning_trial_books) | 試算の写し（版） | 企画の試算の原本（xlsx）から読んだ値の版。4シートの型か3段の型を読み、シナリオごとの結果を持つ（入力は持たない）。比較は保存せず毎回計算する。案件ごとの連番で追加のみ。同じ原本から2つの版を作らない |
 | [planning_trial_investments](#planning_trial_investments) | 試算の出資 | 試算の版ごとの出資（出金）の月と額。±0 になる月は最後の出資の月以降で数える |
 | [planning_trial_lines](#planning_trial_lines) | 試算の詳細の行 | 流通の詳細の1行＝1取引先×1窓口。開始月と回収の月数から回収スケジュールを導く。数量か額は even・good・max の3列 |
 | [planning_trial_rates](#planning_trial_rates) | 試算の率 | 試算の版ごとの、販売の型ごとの率と単価（先方の取り分・窓口とライツの手数料・原作の印税・監督と脚本の印税・製造単価）。根拠の数字は版ごとに変えられる |
@@ -1002,6 +1083,7 @@ erDiagram
 - 複合の参照: (org_id, project_id, version_id) → budget_versions(org_id, project_id, id)
 - 索引 budget_fixes_author_idx: (org_id, created_by)
 - 索引 budget_fixes_version_idx: (org_id, version_id)
+- トリガー budget_fixes_close_mark: 追加の後
 - トリガー budget_fixes_no_delete: 削除の前
 - トリガー budget_fixes_no_update: 更新の前
 - トリガー budget_fixes_requires_clean_check: 追加の前
@@ -1069,6 +1151,38 @@ erDiagram
 - トリガー budget_read_approvals_no_update: 更新の前
 - トリガー budget_read_approvals_seed_only_seed: 追加の前
 - トリガー budget_read_approvals_sequence: 追加の前
+
+## budget_read_previews
+
+**予算書の読み取りの定義の予行** — 定義の版で見本の予算書を読んだ予行の記録。版ごとの連番で追記だけ。見本は共通の原本の表を指し、件数と判定だけを持つ（金額と行の文字は持たない）。承認は最後の予行を見た人だけができる
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | id | INTEGER | 行のID | 不可 | - | PK |
+| 2 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | - |
+| 3 | read_version_id | INTEGER | 予行した定義の版（budget_read_versions） | 不可 | - | FK（複合）→ budget_read_versions |
+| 4 | run_no | INTEGER | 版の中の予行の回（1から連番） | 不可 | - | CHECK: typeof(run_no)='integer' AND run_no>0 |
+| 5 | source_document_id | INTEGER | 見本の原本（source_documents） | 不可 | - | FK（複合）→ source_documents |
+| 6 | baseline_read_version_id | INTEGER | 比べた同じ定義の使用中の版（無ければ NULL） | 可 | - | FK（複合）→ budget_read_versions |
+| 7 | result_hash | TEXT | 読んだ結果（明細・原本の合計・検査）の SHA-256（16進64字） | 不可 | - | CHECK: length(result_hash)=64 AND ltrim(result_hash,'0123456789abcdef')='' |
+| 8 | summary_json | TEXT | 件数と判定（明細の数・読めない件数・区分が変わる件数・総合計の照合の合否。JSON） | 不可 | - | CHECK: length(summary_json) BETWEEN 2 AND 4096 AND json_valid(summary_json) AND json_type(summary_json)='object' |
+| 9 | created_by | INTEGER | 予行した利用者 | 不可 | - | FK（複合）→ memberships |
+| 10 | created_at | TEXT | 作成日時 | 不可 | 現在時刻 | - |
+
+表の制約:
+
+- 複合の一意: (org_id, id)
+- 複合の一意: (org_id, read_version_id, run_no)
+- 複合の参照: (org_id, created_by) → memberships(org_id, user_id)
+- 複合の参照: (org_id, source_document_id) → source_documents(org_id, id)
+- 複合の参照: (org_id, baseline_read_version_id) → budget_read_versions(org_id, id)
+- 複合の参照: (org_id, read_version_id) → budget_read_versions(org_id, id)
+- 索引 budget_read_previews_author_idx: (org_id, created_by)
+- 索引 budget_read_previews_baseline_idx: (org_id, baseline_read_version_id)
+- 索引 budget_read_previews_document_idx: (org_id, source_document_id)
+- トリガー budget_read_previews_no_delete: 削除の前
+- トリガー budget_read_previews_no_update: 更新の前
+- トリガー budget_read_previews_sequence: 追加の前
 
 ## budget_read_profiles
 
@@ -1749,9 +1863,50 @@ erDiagram
 - トリガー contract_production_milestones_order: 追加の前
 - トリガー contract_production_milestones_share_total: 追加の前
 
+## contract_production_milestones_v2
+
+**受託制作の契約の支払いの節目（版。率が未入力・0〜100%）** — contract_production_versions_v2 の版の支払いの節目（追記だけ）。決まりは contract_production_milestones と同じ（連番・行の数・月初の日の順・割合の和 10000）
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | PK（複合） |
+| 2 | project_id | INTEGER | 案件 | 不可 | - | PK（複合）、FK（複合）→ contract_production_versions_v2 |
+| 3 | version_no | INTEGER | 版の番号 | 不可 | - | PK（複合）、FK（複合）→ contract_production_versions_v2 |
+| 4 | seq | INTEGER | 節目の連番（1から） | 不可 | - | PK（複合）、CHECK: typeof(seq)='integer' AND seq>0 |
+| 5 | due_on | TEXT | 節目の月（月初の日） | 不可 | - | CHECK: length(due_on)=10 AND substr(due_on,5,1)='-' AND substr(due_on,8,1)='-' AND ltrim(substr(due_on,1,4)\|\|substr(due_on,6,2),'0123456789')='' AND substr(due_on,6,2) BETWEEN '01' AND '12' AND substr(due_on,9,2)='01' |
+| 6 | share_bps | INTEGER | 節目の割合（bp。和が 10000） | 不可 | - | CHECK: typeof(share_bps)='integer' AND share_bps BETWEEN 1 AND 10000 |
+
+表の制約:
+
+- 複合の主キー: (org_id, project_id, version_no, seq)
+- 複合の参照: (org_id, project_id, version_no) → contract_production_versions_v2(org_id, project_id, version_no)
+- トリガー contract_production_milestones_v2_count: 追加の前
+- トリガー contract_production_milestones_v2_month_order: 追加の前
+- トリガー contract_production_milestones_v2_no_delete: 削除の前
+- トリガー contract_production_milestones_v2_no_update: 更新の前
+- トリガー contract_production_milestones_v2_order: 追加の前
+- トリガー contract_production_milestones_v2_share_total: 追加の前
+
+## contract_production_version_numbers
+
+**受託制作の契約の版の番号の控え** — 2026-11-29 からあとに足した受託制作の契約の版の番号（追記だけ。技術の表で、業務の値を持たない）。contract_production_versions と contract_production_versions_v2 のどちらに版を足しても、行を入れた直後のトリガーが案件と版の番号をここへ入れる。主キーが同じ番号を1つしか受けないので、PostgreSQL で2つの表へ同時に同じ番号の版を足すと、あとの方が一意の違反で落ちる
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | PK（複合） |
+| 2 | project_id | INTEGER | 案件（projects） | 不可 | - | PK（複合）、FK（複合）→ projects |
+| 3 | version_no | INTEGER | 版の番号 | 不可 | - | PK（複合）、CHECK: typeof(version_no)='integer' AND version_no>0 |
+
+表の制約:
+
+- 複合の主キー: (org_id, project_id, version_no)
+- 複合の参照: (org_id, project_id) → projects(org_id, id)
+- トリガー contract_production_version_numbers_no_delete: 削除の前
+- トリガー contract_production_version_numbers_no_update: 更新の前
+
 ## contract_production_versions
 
-**受託制作の契約（版）** — 型「受託制作」の案件の契約の版（追記だけ。変更・削除は DB が断る）。案件ごとの連番の最新の version_no が有効。総製作費（税別）・受託費率（1000〜1500 bp、既定 1000）と、受託費＝総製作費×受託費率を truncate した整数円を持ち、受託費が式どおりかを表の CHECK で確かめる。受託費は自社の売上で、制作予備費とは別の値。売上の4区分は持たず、案件の型・稼ぎ方・この版から導く（U-9 の答え）。版の番号が最新の次でない書き込み（古い画面）と、型が受託制作でない案件への版は断る
+**受託制作の契約（版）** — 型「受託制作」の案件の契約の版（追記だけ。変更・削除は DB が断る）。案件ごとの連番の最新の version_no が有効。総製作費（税別）・受託費率（1000〜1500 bp、既定 1000）と、受託費＝総製作費×受託費率を truncate した整数円を持ち、受託費が式どおりかを表の CHECK で確かめる。受託費は自社の売上で、制作予備費とは別の値。売上の4区分は持たず、案件の型・稼ぎ方・この版から導く（U-9 の答え）。版の番号が最新の次でない書き込み（古い画面）と、型が受託制作でない案件への版は断る。2026-11-29 からの版は contract_production_versions_v2 に足し、この表は前からある版を読むためだけに残す（行は書き換えない。_v2 に版のある案件には、この表へ版を足せない）
 
 | No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
 |---|---|---|---|---|---|---|
@@ -1773,10 +1928,44 @@ erDiagram
 - 複合の参照: (org_id, created_by) → memberships(org_id, user_id)
 - 複合の参照: (org_id, project_id) → projects(org_id, id)
 - CHECK: typeof(fee_yen)='integer' AND fee_yen=budget_yen*markup_bps/10000
+- トリガー contract_production_versions_after_v2: 追加の前
+- トリガー contract_production_versions_close_mark: 追加の後
 - トリガー contract_production_versions_no_delete: 削除の前
 - トリガー contract_production_versions_no_update: 更新の前
+- トリガー contract_production_versions_number: 追加の後
 - トリガー contract_production_versions_project_type: 追加の前
 - トリガー contract_production_versions_sequence: 追加の前
+
+## contract_production_versions_v2
+
+**受託制作の契約（版。率が未入力・0〜100%）** — 2026-11-29 から足す受託制作の契約の版（追記だけ）。版の番号は contract_production_versions と通して数え、2つの表の最新の番号が有効。受託費率（＝制作委託費率）は既定の値を持たず、未入力（NULL）か 0〜10000 bp。受託費（＝制作委託費）は率が未入力なら NULL、あれば総製作費×率を truncate した整数円で、表の CHECK で式どおりかを確かめる。0% は受託費 0円（制作委託費なし）で、未入力と別。ほかの列と決まり（番号・型・追記だけ）は contract_production_versions と同じ
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | PK（複合） |
+| 2 | project_id | INTEGER | 案件（projects。型は受託制作だけ） | 不可 | - | PK（複合）、FK（複合）→ projects |
+| 3 | version_no | INTEGER | 案件ごとの版の連番（contract_production_versions と通して数える） | 不可 | - | PK（複合）、CHECK: typeof(version_no)='integer' AND version_no>0 |
+| 4 | budget_yen | INTEGER | 総製作費（税別。1円〜1兆円） | 不可 | - | CHECK: typeof(budget_yen)='integer' AND budget_yen BETWEEN 1 AND 1000000000000 |
+| 5 | markup_bps | INTEGER | 受託費率（＝制作委託費率。bp。0〜10000。未入力は NULL。既定なし） | 可 | - | CHECK: markup_bps IS NULL OR (typeof(markup_bps)='integer' AND markup_bps BETWEEN 0 AND 10000) |
+| 6 | fee_yen | INTEGER | 受託費（＝制作委託費。総製作費×受託費率を truncate した整数円。率が未入力なら NULL） | 可 | - | - |
+| 7 | milestone_count | INTEGER | 支払いの節目の行の数（1〜60） | 不可 | - | CHECK: typeof(milestone_count)='integer' AND milestone_count BETWEEN 1 AND 60 |
+| 8 | contract_reference | TEXT | 契約書（PDF）の参照 | 可 | - | CHECK: contract_reference IS NULL OR length(trim(contract_reference)) BETWEEN 1 AND 500 |
+| 9 | note | TEXT | メモ | 可 | - | CHECK: note IS NULL OR length(note) BETWEEN 1 AND 2000 |
+| 10 | created_by | INTEGER | 作成した利用者（users） | 不可 | - | FK（複合）→ memberships |
+| 11 | created_at | TEXT | 作成日時 | 不可 | 現在時刻 | - |
+
+表の制約:
+
+- 複合の主キー: (org_id, project_id, version_no)
+- 複合の参照: (org_id, created_by) → memberships(org_id, user_id)
+- 複合の参照: (org_id, project_id) → projects(org_id, id)
+- CHECK: (markup_bps IS NULL AND fee_yen IS NULL) OR (markup_bps IS NOT NULL AND fee_yen IS NOT NULL AND typeof(fee_yen)='integer' AND fee_yen=budget_yen*markup_bps/10000)
+- トリガー contract_production_versions_v2_close_mark: 追加の後
+- トリガー contract_production_versions_v2_no_delete: 削除の前
+- トリガー contract_production_versions_v2_no_update: 更新の前
+- トリガー contract_production_versions_v2_number: 追加の後
+- トリガー contract_production_versions_v2_project_type: 追加の前
+- トリガー contract_production_versions_v2_sequence: 追加の前
 
 ## earning_type_rate_versions
 
@@ -1998,6 +2187,57 @@ erDiagram
 - トリガー planning_materials_no_delete: 削除の前
 - トリガー planning_materials_no_update: 更新の前
 
+## planning_outline_lines
+
+**企画の骨子の行** — 骨子の節の版ごとの箇条書きの行。行ごとに AI の下書き／人が確かめた の印と、「次」の節だけ済みの印を持つ。金額は文字のまま持つ（数字の正本は試算の版）。追加のみ
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | id | INTEGER | 行のID | 不可 | - | PK |
+| 2 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | - |
+| 3 | version_id | INTEGER | 骨子の節の版（planning_outline_versions） | 不可 | - | FK（複合）→ planning_outline_versions |
+| 4 | section | TEXT（列挙） | 節（版と同じ値。版との外部キーで食い違いを止める） | 不可 | - | FK（複合）→ planning_outline_versions、値: logline / deal / team / direction / recoup / next |
+| 5 | position | INTEGER | 節の中の並び（1から） | 不可 | - | CHECK: typeof(position)='integer' AND position BETWEEN 1 AND 30 |
+| 6 | body | TEXT | 行の本文（500字まで） | 不可 | - | CHECK: length(trim(body)) BETWEEN 1 AND 500 |
+| 7 | state | TEXT（列挙） | ai_draft AI の下書き／human_confirmed 人が確かめた | 不可 | - | 値: ai_draft / human_confirmed |
+| 8 | done | INTEGER（真偽 0/1） | 済み（1）。「次」の節の行だけ | 不可 | 0 | - |
+
+表の制約:
+
+- 複合の一意: (org_id, version_id, position)
+- 複合の参照: (org_id, version_id, section) → planning_outline_versions(org_id, id, section)
+- CHECK: done=0 OR section='next'
+- トリガー planning_outline_lines_no_delete: 削除の前
+- トリガー planning_outline_lines_no_update: 更新の前
+
+## planning_outline_versions
+
+**企画の骨子（節の版）** — 企画の骨子の6節（ひとこと・座組とお金・体制・方向・回収・次）ごとの版。案件×節ごとの連番で追加のみ。行を直すのも「次」の済みの付け外しも版を足して残す
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | id | INTEGER | 行のID | 不可 | - | PK |
+| 2 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | - |
+| 3 | project_id | INTEGER | 案件（projects） | 不可 | - | FK（複合）→ projects |
+| 4 | section | TEXT（列挙） | 節（logline ひとこと・deal 座組とお金・team 体制・direction 方向・recoup 回収・next 次） | 不可 | - | 値: logline / deal / team / direction / recoup / next |
+| 5 | revision | INTEGER | 案件×節ごとの版の連番 | 不可 | - | CHECK: typeof(revision)='integer' AND revision>0 |
+| 6 | kind | TEXT（列挙） | 版を足した操作（edit 行を足す・直す・消す／done 「次」の済みの付け外し） | 不可 | - | 値: edit / done |
+| 7 | created_by | INTEGER | 版を足した利用者 | 不可 | - | FK（複合）→ memberships |
+| 8 | created_at | TEXT | 作成日時 | 不可 | 現在時刻 | - |
+
+表の制約:
+
+- 複合の一意: (org_id, id)
+- 複合の一意: (org_id, id, section)
+- 複合の一意: (org_id, project_id, section, revision)
+- 複合の参照: (org_id, created_by) → memberships(org_id, user_id)
+- 複合の参照: (org_id, project_id) → projects(org_id, id)
+- CHECK: kind='edit' OR section='next'
+- 索引 planning_outline_versions_author_idx: (org_id, created_by)
+- トリガー planning_outline_versions_no_delete: 削除の前
+- トリガー planning_outline_versions_no_update: 更新の前
+- トリガー planning_outline_versions_sequence: 追加の前
+
 ## planning_profile_people
 
 **企画の体制の候補** — 企画の項目の版ごとの体制の候補（監督・脚本・主演など）。状態は候補・交渉中・確定。追加のみ
@@ -2052,6 +2292,107 @@ erDiagram
 - トリガー planning_profile_versions_no_delete: 削除の前
 - トリガー planning_profile_versions_no_update: 更新の前
 - トリガー planning_profile_versions_sequence: 追加の前
+
+## planning_trial_book_channels
+
+**試算の写しの流通の内訳** — シナリオごとの流通の内訳（要約のシートの行）。和は権利元収入とセルごとの丸めの差まで
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | id | INTEGER | 行のID | 不可 | - | PK |
+| 2 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | - |
+| 3 | version_id | INTEGER | 試算の写しの版 | 不可 | - | FK（複合）→ planning_trial_book_scenarios |
+| 4 | scenario_no | INTEGER | シナリオの並び | 不可 | - | FK（複合）→ planning_trial_book_scenarios |
+| 5 | line_no | INTEGER | 行の並び（1〜40） | 不可 | - | CHECK: typeof(line_no)='integer' AND line_no BETWEEN 1 AND 40 |
+| 6 | label | TEXT | 流通の名前 | 不可 | - | CHECK: length(trim(label)) BETWEEN 1 AND 200 |
+| 7 | amount_yen | INTEGER | 権利元収入（円） | 不可 | - | CHECK: typeof(amount_yen)='integer' AND amount_yen BETWEEN -9007199254740991 AND 9007199254740991 |
+
+表の制約:
+
+- 複合の一意: (org_id, version_id, scenario_no, line_no)
+- 複合の参照: (org_id, version_id, scenario_no) → planning_trial_book_scenarios(org_id, version_id, scenario_no)
+- トリガー planning_trial_book_channels_no_delete: 削除の前
+- トリガー planning_trial_book_channels_no_update: 更新の前
+
+## planning_trial_book_months
+
+**試算の写しの月の入出金** — シナリオごとの月の入金と出資（回収スケジュールの行）。0 の月は持たない。回収できる月は最後の出資の月以降で数える
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | id | INTEGER | 行のID | 不可 | - | PK |
+| 2 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | - |
+| 3 | version_id | INTEGER | 試算の写しの版 | 不可 | - | FK（複合）→ planning_trial_book_scenarios |
+| 4 | scenario_no | INTEGER | シナリオの並び | 不可 | - | FK（複合）→ planning_trial_book_scenarios |
+| 5 | month | TEXT | 月（YYYY-MM） | 不可 | - | CHECK: length(month)=7 AND substr(month,5,1)='-' AND ltrim(substr(month,1,4)\|\|substr(month,6,2),'0123456789')='' AND substr(month,6,2) BETWEEN '01' AND '12' |
+| 6 | paid_in_yen | INTEGER | 入金（円） | 不可 | - | CHECK: typeof(paid_in_yen)='integer' AND paid_in_yen BETWEEN 0 AND 9007199254740991 |
+| 7 | investment_yen | INTEGER | 出資（円） | 不可 | - | CHECK: typeof(investment_yen)='integer' AND investment_yen BETWEEN 0 AND 9007199254740991 |
+
+表の制約:
+
+- 複合の一意: (org_id, version_id, scenario_no, month)
+- 複合の参照: (org_id, version_id, scenario_no) → planning_trial_book_scenarios(org_id, version_id, scenario_no)
+- CHECK: paid_in_yen>0 OR investment_yen>0
+- トリガー planning_trial_book_months_no_delete: 削除の前
+- トリガー planning_trial_book_months_no_update: 更新の前
+
+## planning_trial_book_scenarios
+
+**試算の写しのシナリオ** — 写しの版の中のシナリオ（試算の列）。名前は試算に書いてあるまま。権利元収入と総事業費は要約のシートの値
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | id | INTEGER | 行のID | 不可 | - | PK |
+| 2 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | - |
+| 3 | project_id | INTEGER | 案件（projects） | 不可 | - | FK（複合）→ planning_trial_books |
+| 4 | version_id | INTEGER | 試算の写しの版 | 不可 | - | FK（複合）→ planning_trial_books |
+| 5 | scenario_no | INTEGER | シナリオの並び（1〜12） | 不可 | - | CHECK: typeof(scenario_no)='integer' AND scenario_no BETWEEN 1 AND 12 |
+| 6 | label | TEXT | シナリオの名前（要約のシートの見出し） | 不可 | - | CHECK: length(trim(label)) BETWEEN 1 AND 200 |
+| 7 | schedule_label | TEXT | 回収スケジュールの短い名前 | 不可 | - | CHECK: length(trim(schedule_label)) BETWEEN 1 AND 200 |
+| 8 | revenue_yen | INTEGER | 権利元収入（円） | 不可 | - | CHECK: typeof(revenue_yen)='integer' AND revenue_yen BETWEEN -9007199254740991 AND 9007199254740991 |
+| 9 | total_cost_yen | INTEGER | 総事業費（円） | 不可 | - | CHECK: typeof(total_cost_yen)='integer' AND total_cost_yen BETWEEN 1 AND 9007199254740991 |
+
+表の制約:
+
+- 複合の一意: (org_id, version_id, scenario_no)
+- 複合の参照: (org_id, project_id, version_id) → planning_trial_books(org_id, project_id, id)
+- 索引 planning_trial_book_scenarios_version_idx: (org_id, project_id, version_id)
+- トリガー planning_trial_book_scenarios_no_delete: 削除の前
+- トリガー planning_trial_book_scenarios_no_update: 更新の前
+
+## planning_trial_books
+
+**試算の写し（版）** — 企画の試算の原本（xlsx）から読んだ値の版。4シートの型か3段の型を読み、シナリオごとの結果を持つ（入力は持たない）。比較は保存せず毎回計算する。案件ごとの連番で追加のみ。同じ原本から2つの版を作らない
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | id | INTEGER | 行のID | 不可 | - | PK |
+| 2 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | - |
+| 3 | project_id | INTEGER | 案件（projects） | 不可 | - | FK（複合）→ projects |
+| 4 | version_no | INTEGER | 案件ごとの版の連番 | 不可 | - | CHECK: typeof(version_no)='integer' AND version_no>0 |
+| 5 | form | TEXT（列挙） | four_sheet 4シートの型／three_stage 3段の型 | 不可 | - | 値: four_sheet / three_stage |
+| 6 | document_id | INTEGER | 読んだ原本（source_documents） | 不可 | - | FK（複合）→ source_documents |
+| 7 | horizon_from | TEXT | 回収スケジュールの最初の月（YYYY-MM） | 不可 | - | CHECK: length(horizon_from)=7 AND substr(horizon_from,5,1)='-' AND ltrim(substr(horizon_from,1,4)\|\|substr(horizon_from,6,2),'0123456789')='' AND substr(horizon_from,6,2) BETWEEN '01' AND '12' |
+| 8 | horizon_to | TEXT | 回収スケジュールの最後の月（YYYY-MM） | 不可 | - | CHECK: length(horizon_to)=7 AND substr(horizon_to,5,1)='-' AND ltrim(substr(horizon_to,1,4)\|\|substr(horizon_to,6,2),'0123456789')='' AND substr(horizon_to,6,2) BETWEEN '01' AND '12' |
+| 9 | reason | TEXT | 版の理由 | 不可 | - | CHECK: length(trim(reason)) BETWEEN 1 AND 1000 |
+| 10 | created_by | INTEGER | 作成した利用者（users） | 不可 | - | FK（複合）→ memberships |
+| 11 | created_at | TEXT | 作成日時 | 不可 | 現在時刻 | - |
+
+表の制約:
+
+- 複合の一意: (org_id, id)
+- 複合の一意: (org_id, project_id, version_no)
+- 複合の一意: (org_id, project_id, id)
+- 複合の一意: (org_id, project_id, document_id)
+- 複合の参照: (org_id, created_by) → memberships(org_id, user_id)
+- 複合の参照: (org_id, document_id) → source_documents(org_id, id)
+- 複合の参照: (org_id, project_id) → projects(org_id, id)
+- CHECK: horizon_to>=horizon_from
+- 索引 planning_trial_books_author_idx: (org_id, created_by)
+- 索引 planning_trial_books_document_idx: (org_id, document_id)
+- トリガー planning_trial_books_no_delete: 削除の前
+- トリガー planning_trial_books_no_update: 更新の前
+- トリガー planning_trial_books_sequence: 追加の前
 
 ## planning_trial_investments
 
@@ -2496,6 +2837,7 @@ erDiagram
 - 複合の一意: (org_id, code)
 - トリガー projects_earning_type_insert: 追加の前
 - トリガー projects_earning_type_update: 更新（project_type,earning_type,revenue_rate_bps）の前
+- トリガー projects_remainder_close_mark: 追加の後
 - トリガー projects_revenue_rate_insert: 追加の前
 - トリガー projects_revenue_rate_update: 更新（project_type,earning_type,revenue_rate_bps）の前
 - トリガー projects_sw_contract_has_no_works: 更新（project_type,earning_type,revenue_rate_bps）の前

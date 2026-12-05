@@ -214,6 +214,11 @@ erDiagram
     INTEGER id PK "行のID"
     INTEGER account_id FK "分類する勘定科目（gl_accounts）"
   }
+  line_ledger_versions {
+    INTEGER org_id PK, FK "組織"
+    INTEGER project_id PK, FK "案件"
+    INTEGER version_no PK "保存版の番号"
+  }
   partner_payment_term_versions {
     INTEGER org_id FK "組織（organizations）。データの持ち主"
     INTEGER id PK "行のID"
@@ -246,6 +251,62 @@ erDiagram
     INTEGER work_finance_revision FK "参照した作品の費用の版（work_finance_versions。自社の出資額から作った版だけ）"
     INTEGER committee_term_version_id FK "参照した委員会の条件版（committee_term_versions。委員会の出資額から作った版だけ）"
     INTEGER counterparty_partner_id FK "契約の相手（partners）"
+  }
+  remainder_close_marks {
+    INTEGER org_id PK, FK "組織（organizations）。データの持ち主"
+    INTEGER project_id PK, FK "案件（projects）"
+  }
+  remainder_closing_lines {
+    INTEGER org_id PK, FK "組織（organizations）。データの持ち主"
+    INTEGER project_id PK, FK "案件"
+    INTEGER closing_no PK, FK "締めの番号"
+    INTEGER seq PK "行の連番（1から）"
+    INTEGER partner_id FK "受け取り手の取引先（partners。個人の行だけ）"
+    INTEGER pool_work_id FK "送り先の作品（works。送り先が work のとき）"
+  }
+  remainder_closings {
+    INTEGER org_id PK, FK "組織（organizations）。データの持ち主"
+    INTEGER project_id PK, FK "案件（projects。型は受託制作だけ）"
+    INTEGER closing_no PK "案件ごとの締めの連番（1から）"
+    INTEGER budget_version_no FK "予算書の確定版の番号（締める時点の確定版）"
+    INTEGER terms_version_no FK "取り分の条件の版の番号（締める時点の最新）"
+  }
+  remainder_payouts {
+    INTEGER org_id PK, FK "組織（organizations）。データの持ち主"
+    INTEGER project_id PK, FK "案件"
+    INTEGER closing_no PK, FK "締めの番号"
+    INTEGER line_seq PK, FK "締めの記録の行の連番（個人の行）"
+    INTEGER payout_no PK "同じ行の結びの連番（1から。前の結びの経費を取り消したときだけ次を足せる）"
+    INTEGER expense_id FK "取り分を払う経費の行（expenses。1つの結びにだけ使う）"
+  }
+  remainder_terms_destinations {
+    INTEGER org_id PK, FK "組織（organizations）。データの持ち主"
+    INTEGER project_id PK, FK "案件"
+    INTEGER version_no PK, FK "版の番号"
+    INTEGER seq PK "行き先の行の連番（1から）"
+    INTEGER party_seq FK "受け取り手の行の連番（person だけ。取引先の行）"
+    INTEGER pool_work_id FK "送り先の作品（works。送り先が work のとき）"
+  }
+  remainder_terms_fees {
+    INTEGER org_id PK, FK "組織（organizations）。データの持ち主"
+    INTEGER project_id PK, FK "案件"
+    INTEGER version_no PK, FK "版の番号"
+    INTEGER seq PK "フィーの行の連番（1から）"
+    INTEGER party_seq FK "受け取り手の行の連番（remainder_terms_parties）"
+  }
+  remainder_terms_parties {
+    INTEGER org_id PK, FK "組織（organizations）。データの持ち主"
+    INTEGER project_id PK, FK "案件"
+    INTEGER version_no PK, FK "版の番号"
+    INTEGER seq PK "受け取り手の連番（1から）"
+    INTEGER partner_id FK "取引先（partners。external だけ）"
+    INTEGER legal_form_seq FK "その版を足した時点の法人か個人かの連番（partner_legal_forms の seq。external だけ。型の行が無い取引先は NULL＝unverified）"
+  }
+  remainder_terms_versions {
+    INTEGER org_id PK, FK "組織（organizations）。データの持ち主"
+    INTEGER project_id PK, FK "案件（projects。型は受託制作だけ）"
+    INTEGER version_no PK "案件ごとの版の連番（1から）"
+    INTEGER source_document_id FK "契約書の原本（source_documents。任意）"
   }
   expense_accounting_versions }o--o| expense_withholding_category_versions : "withholding_category_version_id"
   expense_accounting_versions }o--|| expense_tax_category_versions : "tax_category_version_id"
@@ -310,6 +371,8 @@ erDiagram
   expenses }o--o| works : "project_id,work_id"
   expenses }o--|| projects : "project_id"
   gl_account_class_versions }o--|| gl_accounts : "account_id"
+  line_ledger_versions }o--|| projects : "project_id"
+  line_ledger_versions }o--|| projects : "project_id"
   partner_payment_term_versions }o--|| partners : "partner_id"
   production_actual_line_checks }o--|| production_actual_lines : "work_id,line_id"
   production_actual_line_voids }o--o| production_actual_lines : "work_id,replacement_line_id"
@@ -322,6 +385,25 @@ erDiagram
   production_cost_versions }o--o| committee_term_versions : "committee_term_version_id"
   production_cost_versions }o--o| work_finance_versions : "work_id,work_finance_revision"
   production_cost_versions }o--|| works : "work_id"
+  remainder_close_marks }o--|| projects : "project_id"
+  remainder_closing_lines }o--o| works : "pool_work_id"
+  remainder_closing_lines }o--o| partners : "partner_id"
+  remainder_closing_lines }o--|| remainder_closings : "project_id,closing_no"
+  remainder_closings }o--|| remainder_terms_versions : "project_id,terms_version_no"
+  remainder_closings }o--|| budget_versions : "project_id,budget_version_no"
+  remainder_closings }o--|| projects : "project_id"
+  remainder_payouts }o--|| expenses : "expense_id"
+  remainder_payouts }o--|| remainder_closing_lines : "project_id,closing_no,line_seq"
+  remainder_terms_destinations }o--o| works : "pool_work_id"
+  remainder_terms_destinations }o--o| remainder_terms_parties : "project_id,version_no,party_seq"
+  remainder_terms_destinations }o--|| remainder_terms_versions : "project_id,version_no"
+  remainder_terms_fees }o--|| remainder_terms_parties : "project_id,version_no,party_seq"
+  remainder_terms_fees }o--|| remainder_terms_versions : "project_id,version_no"
+  remainder_terms_parties }o--o| partner_legal_forms : "partner_id,legal_form_seq"
+  remainder_terms_parties }o--o| partners : "partner_id"
+  remainder_terms_parties }o--|| remainder_terms_versions : "project_id,version_no"
+  remainder_terms_versions }o--o| source_documents : "source_document_id"
+  remainder_terms_versions }o--|| projects : "project_id"
 ```
 
 主キーと参照の列だけを載せる。組織（organizations・memberships）への参照は省く。
@@ -370,11 +452,20 @@ erDiagram
 | [expense_withholding_remittances_voids](#expense_withholding_remittances_voids) | 源泉納付の取消 | 源泉の納付1件を取り消した記録。取消日から効き、元の行は消さず書き換えない。 |
 | [expenses](#expenses) | 経費 | 案件や作品にかかった経費1件（予算と実績）。経費の入力（請求書つき）や経費集計シートの取込で作る。請求書につながった行（expense_details がある行）は書き換えも削除もできず、取消と新しい経費で直す。請求書につながっていない整備前の行だけ、版を確かめて書き換える |
 | [gl_account_class_versions](#gl_account_class_versions) | 勘定科目の分類（版） | 勘定科目（gl_accounts）ごとの、残高の借貸・流動か固定か・支払や消込での役割の版。管理者が経費の会計設定（初期の採用を含む）で積み、書き換えない。 |
+| [line_ledger_versions](#line_ledger_versions) | 現場制作費台帳の保存版 | 案件ごとに、承認予算と発注・請求・実出金の入力明細を保存する。 |
 | [partner_payment_term_versions](#partner_payment_term_versions) | 取引先の支払条件（版） | 支払先ごとの締め・支払日・支払方法の版。管理者が経費の会計設定で積み、請求書の日付を計算するときに適用開始日で選ぶ。 |
 | [production_actual_line_checks](#production_actual_line_checks) | 制作の実費の行の確認 | 実費の行を人が確かめた記録（追記だけ。1行に1回まで。取消した行は確かめない）。この行の無い実費の行が「未確認」 |
 | [production_actual_line_voids](#production_actual_line_voids) | 制作の実費の行の取消 | 実費の行の取消（追記だけ。1行に1回まで。理由が必須）。置き換えの行（同じ作品の行）を指せる。取消した行は合計から外れ、置き換えの行が入る |
 | [production_actual_lines](#production_actual_lines) | 制作の実費の行 | 制作チームが記録する、作品で実際にかかった費用の1行1件（追記だけ。変更・削除は DB が断る。直すときは取消の行と置き換えの行）。費目は予算書の大分類 A〜K。税込は必須で、税抜と税額は分かるときだけ2つそろえて持ち、税込＝税抜＋税額（分からなければ2つとも空で「不明」）。未確認の印は持たず、確認の行が無いことから導く。AI が入れた行は読みの記録を持つ |
 | [production_cost_versions](#production_cost_versions) | 制作費の版 | 成功報酬の線（閾値）にする制作費の版（追記だけ。変更・削除・同じ番号の入れ直しは DB が断る）。作品ごとの連番で、最新の version_no の版がその時点の制作費。額は税抜の整数円で、版の無い作品は「制作費の版なし」（0円で埋めない）。根拠は3種類: 出資額から作る最初の版（作品の費用の最新の版の確定した自社の出資額か、委員会の契約の最新の条件版の出資額の合計をトリガーが照らす。委員会は税の区分が不明）、出資の記録が無い作品の最初の版を契約書から手で入れる版（契約書の参照・締結日・相手・額が必須。税込の契約は税抜に戻した額と戻し方）、追加の契約で委員会・自社の払う額が増えたときの追加の版（前の版の額＋追加額。負担の種別は出資者の追加出資か借入）。内訳（制作費・P&A）は2つの和が版の額 |
+| [remainder_close_marks](#remainder_close_marks) | 締めの止め（案件ごと） | 締めの材料（実費の行・取消・確認、条件の版、受託制作の契約の版、予算書の確定、締め）が書かれるたびに1つ進む、案件ごとの止めの行。締めの受け口は読む前にこの値を読み、締めの batch の最初で進めてから読んだ値の次かを確かめる（PostgreSQL では行のロックで材料の書き込みと締めを直列にする）。業務の値は持たない。進める以外の変更と削除は断る |
+| [remainder_closing_lines](#remainder_closing_lines) | 締めの記録の行 | 締めの記録の行（追記だけ）。残金のときは行き先（company 会社・person 個人・pool プール）、超過のときは負担（company 会社・person 個人・client 発注元）の行ごとの額。最後の行で、行の和が残金（超過は超過の額）と、会社の行の和が会社の分と一致しなければ断る |
+| [remainder_closings](#remainder_closings) | 締めの記録 | 制作を受託した案件の締め（実費の確定の記録。案件ごとの連番の追記だけ。最新の番号がいまの締め）。締めた人・日時、予算書の確定版・条件の版・契約の版の番号と、その時点の予算・制作委託費・自社のフィー・予算の内にある自社の取り分・実費の合計・残金（負は超過）・会社の分・会社に残る額を固定する。額は取り分の額の純関数が出した値を写すだけ。DB は式の恒等と、締める時点の最新の版を指すことを守る。型「受託制作」の案件だけ |
+| [remainder_payouts](#remainder_payouts) | 渡すの結び | 締めの記録の個人の行と、その取り分を払う経費の行を1対1で結ぶ（追記だけ）。行ごとの連番で、前の結びの経費が取消（置き換えなし）になったときだけ同じ行に次の結びを足せる（同じ締めの行を2回渡せない）。結べるのは最新の締めの、額が1円以上の個人の行だけ。経費は同じ案件・支払先が受け取り手・税抜が行の額。渡したかは結んだ経費の出金から読む |
+| [remainder_terms_destinations](#remainder_terms_destinations) | 取り分の条件の残金の行き先 | 条件の版の残金の行き先の行（追記だけ）。種類は company（会社に入れる）・person（取引先の受け取り手へ払う）・pool（次の作品へ回す）。行ごとに割合か額のどちらか一方。割合の和は 10000 を超えず、行がすべて割合の版は和がちょうど 10000 |
+| [remainder_terms_fees](#remainder_terms_fees) | 取り分の条件のプロデューサーフィー | 条件の版のプロデューサーフィーの行（定額。追記だけ）。受け取り手の行を連番で指す（自社でも取引先でもよい）。1つの受け取り手に付けられるフィーの行は1つ |
+| [remainder_terms_parties](#remainder_terms_parties) | 取り分の条件の受け取り手 | 条件の版の受け取り手（追記だけ）。自社（self。取引先を指さない）か取引先（external。取引先を1つ指す）で、役（制作会社・制作プロデューサー・ラインプロデューサー・プロデューサー）を持つ。取引先の行は、その版を足した時点の法人か個人か（partner_legal_forms の最新の連番）を持ち、過去の版はその時点の型で読む。赤字の負担が「受け取り手ごとの割合」の版だけ負担の割合を持てる（和は 10000 を超えず、全員分が入った版はちょうど 10000） |
+| [remainder_terms_versions](#remainder_terms_versions) | 取り分の条件（版） | 制作を受託した案件の取り分の条件の版（案件ごとの連番の追記だけ。最新の版がいまの条件。型「受託制作」の案件だけ）。どの欄にも既定の値を持たず、未入力は NULL。制作委託費の率と額は持たない（受託制作の契約の版が持つ）。子の行の数を持ち、最後の行で割合の和を確かめる。「契約書で確かめた」（contract_check='checked'）の版は契約書の原本を指す |
 
 ## expense_accounting_versions
 
@@ -1524,6 +1615,27 @@ erDiagram
 - トリガー gl_account_class_versions_no_update: 更新の前
 - トリガー gl_account_class_versions_sequence: 追加の前
 
+## line_ledger_versions
+
+**現場制作費台帳の保存版** — 案件ごとに、承認予算と発注・請求・実出金の入力明細を保存する。
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | org_id | INTEGER | 組織 | 不可 | - | PK（複合）、FK → organizations.id |
+| 2 | project_id | INTEGER | 案件 | 不可 | - | PK（複合）、FK（複合）→ projects、FK → projects.id |
+| 3 | version_no | INTEGER | 保存版の番号 | 不可 | - | PK（複合）、CHECK: version_no > 0 |
+| 4 | ledger_json | TEXT | 制作費条件と管理Noで結ぶ明細 | 不可 | - | - |
+| 5 | created_by | INTEGER | 登録した利用者 | 不可 | - | FK（複合）→ memberships |
+
+表の制約:
+
+- 複合の主キー: (org_id, project_id, version_no)
+- 複合の参照: (org_id, project_id) → projects(org_id, id)
+- 複合の参照: (org_id, created_by) → memberships(org_id, user_id)
+- トリガー line_ledger_versions_no_delete: 削除の前
+- トリガー line_ledger_versions_no_update: 更新の前
+- トリガー line_ledger_versions_sequence: 追加の前
+
 ## partner_payment_term_versions
 
 **取引先の支払条件（版）** — 支払先ごとの締め・支払日・支払方法の版。管理者が経費の会計設定で積み、請求書の日付を計算するときに適用開始日で選ぶ。
@@ -1580,6 +1692,7 @@ erDiagram
 - 複合の参照: (org_id, work_id, line_id) → production_actual_lines(org_id, work_id, id)
 - 索引 production_actual_line_checks_author_idx: (org_id, checked_by)
 - 索引 production_actual_line_checks_work_idx: (org_id, work_id, line_id)
+- トリガー production_actual_line_checks_close_mark: 追加の後
 - トリガー production_actual_line_checks_live: 追加の前
 - トリガー production_actual_line_checks_no_delete: 削除の前
 - トリガー production_actual_line_checks_no_update: 更新の前
@@ -1609,6 +1722,7 @@ erDiagram
 - 索引 production_actual_line_voids_author_idx: (org_id, created_by)
 - 索引 production_actual_line_voids_replacement_idx: (org_id, work_id, replacement_line_id)
 - 索引 production_actual_line_voids_work_idx: (org_id, work_id, line_id)
+- トリガー production_actual_line_voids_close_mark: 追加の後
 - トリガー production_actual_line_voids_live_replacement: 追加の前
 - トリガー production_actual_line_voids_no_delete: 削除の前
 - トリガー production_actual_line_voids_no_update: 更新の前
@@ -1656,6 +1770,7 @@ erDiagram
 - 索引 production_actual_lines_document_idx: (org_id, source_document_id)
 - 索引 production_actual_lines_partner_idx: (org_id, payee_partner_id)
 - 索引 production_actual_lines_work_idx: (org_id, work_id, spent_on)
+- トリガー production_actual_lines_close_mark: 追加の後
 - トリガー production_actual_lines_no_delete: 削除の前
 - トリガー production_actual_lines_no_update: 更新の前
 
@@ -1704,3 +1819,259 @@ erDiagram
 - トリガー production_cost_versions_no_update: 更新の前
 - トリガー production_cost_versions_own_investment: 追加の前
 - トリガー production_cost_versions_sequence: 追加の前
+
+## remainder_close_marks
+
+**締めの止め（案件ごと）** — 締めの材料（実費の行・取消・確認、条件の版、受託制作の契約の版、予算書の確定、締め）が書かれるたびに1つ進む、案件ごとの止めの行。締めの受け口は読む前にこの値を読み、締めの batch の最初で進めてから読んだ値の次かを確かめる（PostgreSQL では行のロックで材料の書き込みと締めを直列にする）。業務の値は持たない。進める以外の変更と削除は断る
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | PK（複合） |
+| 2 | project_id | INTEGER | 案件（projects） | 不可 | - | PK（複合）、FK（複合）→ projects |
+| 3 | change_count | INTEGER | 締めの材料が書かれた回数（0から。1ずつ進む） | 不可 | - | CHECK: typeof(change_count)='integer' AND change_count>=0 |
+
+表の制約:
+
+- 複合の主キー: (org_id, project_id)
+- 複合の参照: (org_id, project_id) → projects(org_id, id)
+- トリガー remainder_close_marks_no_delete: 削除の前
+- トリガー remainder_close_marks_step: 更新の前
+
+## remainder_closing_lines
+
+**締めの記録の行** — 締めの記録の行（追記だけ）。残金のときは行き先（company 会社・person 個人・pool プール）、超過のときは負担（company 会社・person 個人・client 発注元）の行ごとの額。最後の行で、行の和が残金（超過は超過の額）と、会社の行の和が会社の分と一致しなければ断る
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | PK（複合） |
+| 2 | project_id | INTEGER | 案件 | 不可 | - | PK（複合）、FK（複合）→ remainder_closings |
+| 3 | closing_no | INTEGER | 締めの番号 | 不可 | - | PK（複合）、FK（複合）→ remainder_closings |
+| 4 | seq | INTEGER | 行の連番（1から） | 不可 | - | PK（複合）、CHECK: typeof(seq)='integer' AND seq>0 |
+| 5 | kind | TEXT（列挙） | company・person・pool・client | 不可 | - | 値: company / person / pool / client |
+| 6 | destination_seq | INTEGER | 条件の版の行き先の行の連番（行き先の行と、残金と同じ割合の負担） | 可 | - | CHECK: destination_seq IS NULL OR (typeof(destination_seq)='integer' AND destination_seq>0) |
+| 7 | party_seq | INTEGER | 条件の版の受け取り手の行の連番（個人の行と、受け取り手ごとの負担） | 可 | - | CHECK: party_seq IS NULL OR (typeof(party_seq)='integer' AND party_seq>0) |
+| 8 | partner_id | INTEGER | 受け取り手の取引先（partners。個人の行だけ） | 可 | - | FK（複合）→ partners |
+| 9 | role | TEXT（列挙） | 受け取り手の役（条件の版の時点） | 可 | - | 値: production_company / production_producer / line_producer / producer |
+| 10 | legal_form | TEXT（列挙） | 受け取り手の法人か個人か（条件の版の時点） | 可 | - | 値: corporation / individual / unverified |
+| 11 | share_bps | INTEGER | 割合（bp）。額の行は NULL | 可 | - | CHECK: share_bps IS NULL OR (typeof(share_bps)='integer' AND share_bps BETWEEN 0 AND 10000) |
+| 12 | amount_yen | INTEGER | 額で入れた行の額。割合の行は NULL | 可 | - | CHECK: amount_yen IS NULL OR (typeof(amount_yen)='integer' AND amount_yen BETWEEN 1 AND 1000000000000) |
+| 13 | pool_holding | TEXT（列挙） | プールの持ち方（プールの行だけ。必ず入る） | 可 | - | 値: keep_in_company / carry_over |
+| 14 | pool_target | TEXT（列挙） | プールの送り先（work・undecided。プールの行だけ。必ず入る） | 可 | - | 値: work / undecided |
+| 15 | pool_work_id | INTEGER | 送り先の作品（works。送り先が work のとき） | 可 | - | FK（複合）→ works |
+| 16 | yen | INTEGER | 締めた時点の額（整数の円。0以上） | 不可 | - | CHECK: typeof(yen)='integer' AND yen BETWEEN 0 AND 9007199254740991 |
+
+表の制約:
+
+- 複合の主キー: (org_id, project_id, closing_no, seq)
+- 複合の参照: (org_id, pool_work_id) → works(org_id, id)
+- 複合の参照: (org_id, partner_id) → partners(org_id, id)
+- 複合の参照: (org_id, project_id, closing_no) → remainder_closings(org_id, project_id, closing_no)
+- CHECK: (kind='person' AND partner_id IS NOT NULL) OR (kind<>'person' AND partner_id IS NULL)
+- CHECK: share_bps IS NULL OR amount_yen IS NULL
+- CHECK: (kind='pool' AND pool_holding IS NOT NULL AND pool_target IS NOT NULL) OR (kind<>'pool' AND pool_holding IS NULL AND pool_target IS NULL AND pool_work_id IS NULL)
+- CHECK: pool_target IS NULL OR (pool_target='undecided' AND pool_work_id IS NULL) OR (pool_target='work' AND pool_work_id IS NOT NULL)
+- トリガー remainder_closing_lines_count: 追加の前
+- トリガー remainder_closing_lines_kind: 追加の前
+- トリガー remainder_closing_lines_no_delete: 削除の前
+- トリガー remainder_closing_lines_no_update: 更新の前
+- トリガー remainder_closing_lines_order: 追加の前
+- トリガー remainder_closing_lines_total: 追加の前
+
+## remainder_closings
+
+**締めの記録** — 制作を受託した案件の締め（実費の確定の記録。案件ごとの連番の追記だけ。最新の番号がいまの締め）。締めた人・日時、予算書の確定版・条件の版・契約の版の番号と、その時点の予算・制作委託費・自社のフィー・予算の内にある自社の取り分・実費の合計・残金（負は超過）・会社の分・会社に残る額を固定する。額は取り分の額の純関数が出した値を写すだけ。DB は式の恒等と、締める時点の最新の版を指すことを守る。型「受託制作」の案件だけ
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | PK（複合） |
+| 2 | project_id | INTEGER | 案件（projects。型は受託制作だけ） | 不可 | - | PK（複合）、FK（複合）→ remainder_terms_versions、FK（複合）→ budget_versions、FK（複合）→ projects |
+| 3 | closing_no | INTEGER | 案件ごとの締めの連番（1から） | 不可 | - | PK（複合）、CHECK: typeof(closing_no)='integer' AND closing_no>0 |
+| 4 | budget_version_no | INTEGER | 予算書の確定版の番号（締める時点の確定版） | 不可 | - | FK（複合）→ budget_versions、CHECK: typeof(budget_version_no)='integer' AND budget_version_no>0 |
+| 5 | terms_version_no | INTEGER | 取り分の条件の版の番号（締める時点の最新） | 不可 | - | FK（複合）→ remainder_terms_versions、CHECK: typeof(terms_version_no)='integer' AND terms_version_no>0 |
+| 6 | contract_version_no | INTEGER | 受託制作の契約の版の番号（締める時点の最新） | 不可 | - | CHECK: typeof(contract_version_no)='integer' AND contract_version_no>0 |
+| 7 | fee_placement | TEXT（列挙） | 制作委託費が予算書の内（inside）か外（outside）か | 不可 | - | 値: inside / outside |
+| 8 | budget_ex_tax_yen | INTEGER | 予算（予算書の確定版の総合計。税抜の整数の円） | 不可 | - | CHECK: typeof(budget_ex_tax_yen)='integer' AND budget_ex_tax_yen BETWEEN 0 AND 9007199254740991 |
+| 9 | commission_yen | INTEGER | 制作委託費（契約の版の受託費） | 不可 | - | CHECK: typeof(commission_yen)='integer' AND commission_yen BETWEEN 0 AND 9007199254740991 |
+| 10 | self_fee_yen | INTEGER | 自社が受け取るプロデューサーフィーの計 | 不可 | - | CHECK: typeof(self_fee_yen)='integer' AND self_fee_yen BETWEEN 0 AND 9007199254740991 |
+| 11 | own_share_yen | INTEGER | 予算の内にある自社の取り分（自社のフィー＋内のときの制作委託費） | 不可 | - | CHECK: typeof(own_share_yen)='integer' AND own_share_yen BETWEEN 0 AND 9007199254740991 |
+| 12 | actual_ex_tax_yen | INTEGER | 実費の合計（取消を除く。税抜） | 不可 | - | CHECK: typeof(actual_ex_tax_yen)='integer' AND actual_ex_tax_yen BETWEEN -9007199254740991 AND 9007199254740991 |
+| 13 | actual_line_count | INTEGER | 実費の行の数（取消を除く） | 不可 | - | CHECK: typeof(actual_line_count)='integer' AND actual_line_count>=0 |
+| 14 | remainder_yen | INTEGER | 残金（予算−自社の取り分−実費。負は超過） | 不可 | - | CHECK: typeof(remainder_yen)='integer' AND remainder_yen BETWEEN -9007199254740991 AND 9007199254740991 |
+| 15 | company_part_yen | INTEGER | 会社の分（残金の会社の行の和。超過のときは会社の負担を負で） | 不可 | - | CHECK: typeof(company_part_yen)='integer' AND company_part_yen BETWEEN -9007199254740991 AND 9007199254740991 |
+| 16 | company_keep_yen | INTEGER | 会社に残る額（制作委託費＋自社のフィー＋会社の分） | 不可 | - | CHECK: typeof(company_keep_yen)='integer' AND company_keep_yen BETWEEN -9007199254740991 AND 9007199254740991 |
+| 17 | line_count | INTEGER | 行の数（0〜30） | 不可 | - | CHECK: typeof(line_count)='integer' AND line_count BETWEEN 0 AND 30 |
+| 18 | closed_by | INTEGER | 締めた人（memberships） | 不可 | - | FK（複合）→ memberships |
+| 19 | closed_at | TEXT | 締めた日時（UTC） | 不可 | 現在時刻 | - |
+
+表の制約:
+
+- 複合の主キー: (org_id, project_id, closing_no)
+- 複合の参照: (org_id, closed_by) → memberships(org_id, user_id)
+- 複合の参照: (org_id, project_id, terms_version_no) → remainder_terms_versions(org_id, project_id, version_no)
+- 複合の参照: (org_id, project_id, budget_version_no) → budget_versions(org_id, project_id, version_no)
+- 複合の参照: (org_id, project_id) → projects(org_id, id)
+- CHECK: remainder_yen=budget_ex_tax_yen-own_share_yen-actual_ex_tax_yen
+- CHECK: (fee_placement='inside' AND own_share_yen=self_fee_yen+commission_yen) OR (fee_placement='outside' AND own_share_yen=self_fee_yen)
+- CHECK: company_keep_yen=commission_yen+self_fee_yen+company_part_yen
+- CHECK: (remainder_yen>=0 AND company_part_yen BETWEEN 0 AND remainder_yen) OR (remainder_yen<0 AND company_part_yen BETWEEN remainder_yen AND 0)
+- CHECK: line_count>0 OR (remainder_yen=0 AND company_part_yen=0)
+- トリガー remainder_closings_current: 追加の前
+- トリガー remainder_closings_no_delete: 削除の前
+- トリガー remainder_closings_no_update: 更新の前
+- トリガー remainder_closings_project_type: 追加の前
+- トリガー remainder_closings_terms_checked: 追加の前
+
+## remainder_payouts
+
+**渡すの結び** — 締めの記録の個人の行と、その取り分を払う経費の行を1対1で結ぶ（追記だけ）。行ごとの連番で、前の結びの経費が取消（置き換えなし）になったときだけ同じ行に次の結びを足せる（同じ締めの行を2回渡せない）。結べるのは最新の締めの、額が1円以上の個人の行だけ。経費は同じ案件・支払先が受け取り手・税抜が行の額。渡したかは結んだ経費の出金から読む
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | PK（複合） |
+| 2 | project_id | INTEGER | 案件 | 不可 | - | PK（複合）、FK（複合）→ remainder_closing_lines |
+| 3 | closing_no | INTEGER | 締めの番号 | 不可 | - | PK（複合）、FK（複合）→ remainder_closing_lines |
+| 4 | line_seq | INTEGER | 締めの記録の行の連番（個人の行） | 不可 | - | PK（複合）、FK（複合）→ remainder_closing_lines |
+| 5 | payout_no | INTEGER | 同じ行の結びの連番（1から。前の結びの経費を取り消したときだけ次を足せる） | 不可 | - | PK（複合）、CHECK: typeof(payout_no)='integer' AND payout_no>0 |
+| 6 | expense_id | INTEGER | 取り分を払う経費の行（expenses。1つの結びにだけ使う） | 不可 | - | FK（複合）→ expenses |
+| 7 | created_by | INTEGER | 作成した利用者（users） | 不可 | - | FK（複合）→ memberships |
+| 8 | created_at | TEXT | 作成日時 | 不可 | 現在時刻 | - |
+
+表の制約:
+
+- 複合の主キー: (org_id, project_id, closing_no, line_seq, payout_no)
+- 複合の一意: (org_id, expense_id)
+- 複合の参照: (org_id, created_by) → memberships(org_id, user_id)
+- 複合の参照: (org_id, expense_id) → expenses(org_id, id)
+- 複合の参照: (org_id, project_id, closing_no, line_seq) → remainder_closing_lines(org_id, project_id, closing_no, seq)
+- トリガー remainder_payouts_expense: 追加の前
+- トリガー remainder_payouts_latest: 追加の前
+- トリガー remainder_payouts_line: 追加の前
+- トリガー remainder_payouts_live: 追加の前
+- トリガー remainder_payouts_no_delete: 削除の前
+- トリガー remainder_payouts_no_update: 更新の前
+- トリガー remainder_payouts_order: 追加の前
+
+## remainder_terms_destinations
+
+**取り分の条件の残金の行き先** — 条件の版の残金の行き先の行（追記だけ）。種類は company（会社に入れる）・person（取引先の受け取り手へ払う）・pool（次の作品へ回す）。行ごとに割合か額のどちらか一方。割合の和は 10000 を超えず、行がすべて割合の版は和がちょうど 10000
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | PK（複合） |
+| 2 | project_id | INTEGER | 案件 | 不可 | - | PK（複合）、FK（複合）→ remainder_terms_parties、FK（複合）→ remainder_terms_versions |
+| 3 | version_no | INTEGER | 版の番号 | 不可 | - | PK（複合）、FK（複合）→ remainder_terms_parties、FK（複合）→ remainder_terms_versions |
+| 4 | seq | INTEGER | 行き先の行の連番（1から） | 不可 | - | PK（複合）、CHECK: typeof(seq)='integer' AND seq>0 |
+| 5 | kind | TEXT（列挙） | company・person・pool | 不可 | - | 値: company / person / pool |
+| 6 | party_seq | INTEGER | 受け取り手の行の連番（person だけ。取引先の行） | 可 | - | FK（複合）→ remainder_terms_parties |
+| 7 | share_bps | INTEGER | 割合（bp。1〜10000） | 可 | - | CHECK: share_bps IS NULL OR (typeof(share_bps)='integer' AND share_bps BETWEEN 1 AND 10000) |
+| 8 | amount_yen | INTEGER | 額（整数の円。1円以上） | 可 | - | CHECK: amount_yen IS NULL OR (typeof(amount_yen)='integer' AND amount_yen BETWEEN 1 AND 1000000000000) |
+| 9 | pool_holding | TEXT（列挙） | プールの持ち方（keep_in_company 会社の中に残す・carry_over 案件をまたいで繰り越す）。未入力は NULL | 可 | - | 値: keep_in_company / carry_over |
+| 10 | pool_target | TEXT（列挙） | プールの送り先（work 作品・undecided 未定）。未入力は NULL | 可 | - | 値: work / undecided |
+| 11 | pool_work_id | INTEGER | 送り先の作品（works。送り先が work のとき） | 可 | - | FK（複合）→ works |
+
+表の制約:
+
+- 複合の主キー: (org_id, project_id, version_no, seq)
+- 複合の参照: (org_id, pool_work_id) → works(org_id, id)
+- 複合の参照: (org_id, project_id, version_no, party_seq) → remainder_terms_parties(org_id, project_id, version_no, seq)
+- 複合の参照: (org_id, project_id, version_no) → remainder_terms_versions(org_id, project_id, version_no)
+- CHECK: (share_bps IS NULL AND amount_yen IS NOT NULL) OR (share_bps IS NOT NULL AND amount_yen IS NULL)
+- CHECK: (kind='person' AND party_seq IS NOT NULL) OR (kind<>'person' AND party_seq IS NULL)
+- CHECK: kind='pool' OR (pool_holding IS NULL AND pool_target IS NULL AND pool_work_id IS NULL)
+- CHECK: (pool_target IS NULL AND pool_work_id IS NULL) OR (pool_target IS NOT NULL AND pool_target='undecided' AND pool_work_id IS NULL) OR (pool_target IS NOT NULL AND pool_target='work' AND pool_work_id IS NOT NULL)
+- トリガー remainder_terms_destinations_count: 追加の前
+- トリガー remainder_terms_destinations_no_delete: 削除の前
+- トリガー remainder_terms_destinations_no_update: 更新の前
+- トリガー remainder_terms_destinations_order: 追加の前
+- トリガー remainder_terms_destinations_person_party: 追加の前
+- トリガー remainder_terms_destinations_share_total: 追加の前
+
+## remainder_terms_fees
+
+**取り分の条件のプロデューサーフィー** — 条件の版のプロデューサーフィーの行（定額。追記だけ）。受け取り手の行を連番で指す（自社でも取引先でもよい）。1つの受け取り手に付けられるフィーの行は1つ
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | PK（複合） |
+| 2 | project_id | INTEGER | 案件 | 不可 | - | PK（複合）、FK（複合）→ remainder_terms_parties、FK（複合）→ remainder_terms_versions |
+| 3 | version_no | INTEGER | 版の番号 | 不可 | - | PK（複合）、FK（複合）→ remainder_terms_parties、FK（複合）→ remainder_terms_versions |
+| 4 | seq | INTEGER | フィーの行の連番（1から） | 不可 | - | PK（複合）、CHECK: typeof(seq)='integer' AND seq>0 |
+| 5 | party_seq | INTEGER | 受け取り手の行の連番（remainder_terms_parties） | 不可 | - | FK（複合）→ remainder_terms_parties |
+| 6 | fee_yen | INTEGER | 定額（税抜の整数の円。1円以上）。未入力は NULL | 可 | - | CHECK: fee_yen IS NULL OR (typeof(fee_yen)='integer' AND fee_yen BETWEEN 1 AND 1000000000000) |
+
+表の制約:
+
+- 複合の主キー: (org_id, project_id, version_no, seq)
+- 複合の一意: (org_id, project_id, version_no, party_seq)
+- 複合の参照: (org_id, project_id, version_no, party_seq) → remainder_terms_parties(org_id, project_id, version_no, seq)
+- 複合の参照: (org_id, project_id, version_no) → remainder_terms_versions(org_id, project_id, version_no)
+- トリガー remainder_terms_fees_count: 追加の前
+- トリガー remainder_terms_fees_no_delete: 削除の前
+- トリガー remainder_terms_fees_no_update: 更新の前
+- トリガー remainder_terms_fees_order: 追加の前
+
+## remainder_terms_parties
+
+**取り分の条件の受け取り手** — 条件の版の受け取り手（追記だけ）。自社（self。取引先を指さない）か取引先（external。取引先を1つ指す）で、役（制作会社・制作プロデューサー・ラインプロデューサー・プロデューサー）を持つ。取引先の行は、その版を足した時点の法人か個人か（partner_legal_forms の最新の連番）を持ち、過去の版はその時点の型で読む。赤字の負担が「受け取り手ごとの割合」の版だけ負担の割合を持てる（和は 10000 を超えず、全員分が入った版はちょうど 10000）
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | PK（複合） |
+| 2 | project_id | INTEGER | 案件 | 不可 | - | PK（複合）、FK（複合）→ remainder_terms_versions |
+| 3 | version_no | INTEGER | 版の番号 | 不可 | - | PK（複合）、FK（複合）→ remainder_terms_versions |
+| 4 | seq | INTEGER | 受け取り手の連番（1から） | 不可 | - | PK（複合）、CHECK: typeof(seq)='integer' AND seq>0 |
+| 5 | side | TEXT（列挙） | self（自社）か external（取引先） | 不可 | - | 値: self / external |
+| 6 | partner_id | INTEGER | 取引先（partners。external だけ） | 可 | - | FK（複合）→ partner_legal_forms、FK（複合）→ partners |
+| 7 | legal_form_seq | INTEGER | その版を足した時点の法人か個人かの連番（partner_legal_forms の seq。external だけ。型の行が無い取引先は NULL＝unverified） | 可 | - | FK（複合）→ partner_legal_forms、CHECK: legal_form_seq IS NULL OR (typeof(legal_form_seq)='integer' AND legal_form_seq>0) |
+| 8 | role | TEXT（列挙） | 役（production_company・production_producer・line_producer・producer）。未入力は NULL | 可 | - | 値: production_company / production_producer / line_producer / producer |
+| 9 | deficit_share_bps | INTEGER | 赤字の負担の割合（bp。0〜10000）。未入力は NULL | 可 | - | CHECK: deficit_share_bps IS NULL OR (typeof(deficit_share_bps)='integer' AND deficit_share_bps BETWEEN 0 AND 10000) |
+
+表の制約:
+
+- 複合の主キー: (org_id, project_id, version_no, seq)
+- 複合の参照: (org_id, partner_id, legal_form_seq) → partner_legal_forms(org_id, partner_id, seq)
+- 複合の参照: (org_id, partner_id) → partners(org_id, id)
+- 複合の参照: (org_id, project_id, version_no) → remainder_terms_versions(org_id, project_id, version_no)
+- CHECK: (side='self' AND partner_id IS NULL AND legal_form_seq IS NULL) OR (side='external' AND partner_id IS NOT NULL)
+- トリガー remainder_terms_parties_count: 追加の前
+- トリガー remainder_terms_parties_deficit_share: 追加の前
+- トリガー remainder_terms_parties_deficit_total: 追加の前
+- トリガー remainder_terms_parties_legal_form: 追加の前
+- トリガー remainder_terms_parties_no_delete: 削除の前
+- トリガー remainder_terms_parties_no_update: 更新の前
+- トリガー remainder_terms_parties_order: 追加の前
+
+## remainder_terms_versions
+
+**取り分の条件（版）** — 制作を受託した案件の取り分の条件の版（案件ごとの連番の追記だけ。最新の版がいまの条件。型「受託制作」の案件だけ）。どの欄にも既定の値を持たず、未入力は NULL。制作委託費の率と額は持たない（受託制作の契約の版が持つ）。子の行の数を持ち、最後の行で割合の和を確かめる。「契約書で確かめた」（contract_check='checked'）の版は契約書の原本を指す
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | PK（複合） |
+| 2 | project_id | INTEGER | 案件（projects。型は受託制作だけ） | 不可 | - | PK（複合）、FK（複合）→ projects |
+| 3 | version_no | INTEGER | 案件ごとの版の連番（1から） | 不可 | - | PK（複合）、CHECK: typeof(version_no)='integer' AND version_no>0 |
+| 4 | fee_placement | TEXT（列挙） | 制作委託費が予算書の合計の inside（内）か outside（外）か。未入力は NULL | 可 | - | 値: inside / outside |
+| 5 | receiving_account | TEXT（列挙） | 制作費を受け取る口座（project_account 案件の口座・company_account 会社の口座）。未入力は NULL | 可 | - | 値: project_account / company_account |
+| 6 | deficit_bearing | TEXT（列挙） | 赤字の負担（company_all 制作会社が全部負う・same_ratio 残金と同じ割合・client_contract 発注元へ追加の契約・per_recipient 受け取り手ごとの割合）。未入力は NULL | 可 | - | 値: company_all / same_ratio / client_contract / per_recipient |
+| 7 | source_document_id | INTEGER | 契約書の原本（source_documents。任意） | 可 | - | FK（複合）→ source_documents |
+| 8 | contract_check | TEXT（列挙） | 契約書で確かめたか（checked・unchecked。版に1つ） | 不可 | - | 値: checked / unchecked |
+| 9 | party_count | INTEGER | 受け取り手の行の数（0〜30） | 不可 | - | CHECK: typeof(party_count)='integer' AND party_count BETWEEN 0 AND 30 |
+| 10 | fee_count | INTEGER | プロデューサーフィーの行の数（0〜30） | 不可 | - | CHECK: typeof(fee_count)='integer' AND fee_count BETWEEN 0 AND 30 |
+| 11 | destination_count | INTEGER | 残金の行き先の行の数（0〜30） | 不可 | - | CHECK: typeof(destination_count)='integer' AND destination_count BETWEEN 0 AND 30 |
+| 12 | created_by | INTEGER | 作成した利用者（users） | 不可 | - | FK（複合）→ memberships |
+| 13 | created_at | TEXT | 作成日時 | 不可 | 現在時刻 | - |
+| 14 | contract_version_no | INTEGER | その版を足した時点の受託制作の契約の最新の版の番号（契約の版が無ければ NULL。移行 20261130T2211 より前の版も NULL）。「契約書で確かめた」はこの版までと読み、最新の契約の版の番号がこれより大きければ制作委託費から出した額を未確認にする | 可 | - | CHECK: contract_version_no IS NULL OR (typeof(contract_version_no)='integer' AND contract_version_no>0) |
+
+表の制約:
+
+- 複合の主キー: (org_id, project_id, version_no)
+- 複合の参照: (org_id, created_by) → memberships(org_id, user_id)
+- 複合の参照: (org_id, source_document_id) → source_documents(org_id, id)
+- 複合の参照: (org_id, project_id) → projects(org_id, id)
+- CHECK: contract_check='unchecked' OR source_document_id IS NOT NULL
+- トリガー remainder_terms_versions_close_mark: 追加の後
+- トリガー remainder_terms_versions_contract_version: 追加の前
+- トリガー remainder_terms_versions_no_delete: 削除の前
+- トリガー remainder_terms_versions_no_update: 更新の前
+- トリガー remainder_terms_versions_project_type: 追加の前
+- トリガー remainder_terms_versions_sequence: 追加の前

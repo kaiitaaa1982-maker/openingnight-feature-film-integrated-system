@@ -5,6 +5,7 @@ import {openTestDb} from './test-db.mjs';
 import {createApp} from '../src/app.mjs';
 import {createClient, importCallSheets} from '../scripts/import-call-sheets.mjs';
 import {checkCallSheetSource, isRegisteredSheet, toBase64} from '../src/production/call-sheet-import.mjs';
+import {checkCallSheetJson} from '../src/production/call-sheet-source-check.mjs';
 
 const source = JSON.parse(await readFile(new URL('../demo-fixtures/call-sheets/call-sheets-demo.json', import.meta.url), 'utf8'));
 const readPdf = async (name) => new TextEncoder().encode(`%PDF-1.4 架空 ${name}`);
@@ -144,4 +145,85 @@ test('作品に同じ名前のロケ地が別の識別子で入っていても�
   } finally {
     await db.close();
   }
+});
+
+test('FR-PROD-SCHED-124 シーンの行の loc は、取り込みでそのシーンのロケ地になり、loc の無いシーンは最初のロケ地のまま', async (t) => {
+  const db = await openTestDb({t}), app = createApp({db, mode: 'local'});
+  const withLoc = structuredClone(source);
+  // 架空の見本の3枚すべてで、S#2・S#3 の行を駅（station）で撮ることにする。S#1 は loc を書かない
+  for (const sheet of withLoc.sheets) for (const row of sheet.rows) if (row.s && !row.again && row.s.includes('2')) row.loc = 'station';
+  assert.deepEqual(checkCallSheetSource(withLoc), []);
+  const call = await client(app);
+  const result = await importCallSheets(call, withLoc, {readPdf});
+  const production = await call('GET', `/production?workId=${result.workId}`);
+  const idOf = (no) => production.scenes.find((row) => row.scene_no === no).id;
+  const locOf = (no) => production.sceneDetails.find((d) => d.scene_id === idOf(no))?.location_key;
+  assert.deepEqual(['1', '2', '3'].map(locOf), ['park', 'station', 'station']);
+});
+
+test('FR-PROD-SCHED-124 locations に無い loc は、場所といまあるキーを返して何も取り込まない', async (t) => {
+  const db = await openTestDb({t}), app = createApp({db, mode: 'local'});
+  const bad = structuredClone(source);
+  bad.sheets[0].rows[0].loc = 'beach';
+  assert.deepEqual(checkCallSheetJson(bad), [{sheet: 'day1-draft.pdf', row: '1行目', field: 'loc', message: 'ロケ地 beach が locations にない',
+    path: '$.sheets[0].rows[0].loc', allowed: 'locations の key（park・station）'}]);
+  const call = await client(app);
+  await assert.rejects(importCallSheets(call, bad, {readPdf}));
+  // 問題があれば作品も作らない
+  assert.equal(Number((await db.get('SELECT COUNT(*) AS n FROM works WHERE org_id=? AND code=?', [1, bad.work.workCode])).n), 0);
+});
+
+test('FR-PROD-SCHED-124 同じ枚に同じ役の入りが2件あれば（@グループで広げた役を含む）、場所と重なる入りを返して何も取り込まない。別の枚なら同じ役でもよい', async (t) => {
+  const db = await openTestDb({t}), app = createApp({db, mode: 'local'});
+  const twice = structuredClone(source);
+  // 1枚目: @架空バンド（kaede・sora）の入りのあとに kaede だけの入りを足す
+  twice.sheets[0].calls.push({who: ['kaede'], time: '15:00'});
+  assert.deepEqual(checkCallSheetJson(twice), [{sheet: 'day1-draft.pdf', row: '入り3', field: 'who', message: '役 kaede の入りが 入り1 と重なる（1日に1役1件）',
+    path: '$.sheets[0].calls[2].who', allowed: '1日に1役1件。2つ目の時刻は1件目の note に書く'}]);
+  const call = await client(app);
+  await assert.rejects(importCallSheets(call, twice, {readPdf}));
+  assert.equal(Number((await db.get('SELECT COUNT(*) AS n FROM works WHERE org_id=? AND code=?', [1, twice.work.workCode])).n), 0);
+  // 同じ役でも別の枚（別の日・同じ日の別の版）の入りは重ならない
+  assert.deepEqual(checkCallSheetJson(source), []);
+  assert.ok(source.sheets[0].calls.some((c) => c.who.includes('aoi')) && source.sheets[1].calls.some((c) => c.who.includes('aoi')));
+});
+
+test('FR-PROD-SCHED-128 登録済みの版は既定では飛ばし、reapply を付けると JSON の直しをシーン・出演・帯・入りへ入れ直す。原本は置き直さない', async (t) => {
+  const db = await openTestDb({t}), app = createApp({db, mode: 'local'});
+  const call = await client(app);
+  const first = await importCallSheets(call, source, {readPdf});
+  const documents = async () => (await call('GET', `/preprod/works/${first.workId}/documents`)).documents.length;
+  const placedBefore = await documents();
+  const fixed = structuredClone(source);
+  const last = fixed.sheets.at(-1);
+  const row = last.rows.find((r) => !r.slot && !r.again);
+  row.synopsis = '架空の直したあらすじ';
+  row.dnLabel = '作りD';
+  // 既定: 登録済みの版は飛ばし、何も変えない
+  const skipped = await importCallSheets(call, fixed, {readPdf});
+  assert.deepEqual([skipped.applied.length, skipped.reapplied.length, skipped.skipped.length], [0, 0, source.sheets.length]);
+  let production = await call('GET', `/production?workId=${first.workId}`);
+  assert.notEqual(production.scenes.find((s) => s.scene_no === row.s[0]).synopsis, '架空の直したあらすじ');
+  // reapply: 全部の版を入れ直し、直したあらすじが入る。保管庫の原本の数は変わらない
+  const again = await importCallSheets(call, fixed, {readPdf: async () => { throw new Error('原本を読まない'); }, reapply: true});
+  assert.deepEqual([again.reapplied.length, again.skipped.length], [source.sheets.length, 0]);
+  production = await call('GET', `/production?workId=${first.workId}`);
+  assert.equal(production.scenes.find((s) => s.scene_no === row.s[0]).synopsis, '架空の直したあらすじ');
+  assert.equal(await documents(), placedBefore);
+});
+
+test('FR-PROD-SCHED-124 シーンの行の dn は D・N・DN のどれか（シーンの表が受ける値）で、ほかの書き方は場所と許される値を返して何も取り込まない', async (t) => {
+  const db = await openTestDb({t}), app = createApp({db, mode: 'local'});
+  const odd = structuredClone(source);
+  const index = odd.sheets[0].rows.findIndex((r) => !r.slot && !r.again);
+  odd.sheets[0].rows[index].dn = 'E?';
+  const problems = checkCallSheetJson(odd);
+  assert.deepEqual(problems.map((p) => [p.path, p.field]), [[`$.sheets[0].rows[${index}].dn`, 'dn']]);
+  assert.match(problems[0].allowed, /"D".*"N".*"DN"/);
+  await assert.rejects(importCallSheets(await client(app), odd, {readPdf}));
+  assert.equal(Number((await db.get('SELECT COUNT(*) AS n FROM works WHERE org_id=? AND code=?', [1, odd.work.workCode])).n), 0);
+  // 紙面のまま残すなら dn は null にして dnLabel に書く
+  odd.sheets[0].rows[index].dn = null;
+  odd.sheets[0].rows[index].dnLabel = 'E?';
+  assert.deepEqual(checkCallSheetJson(odd), []);
 });

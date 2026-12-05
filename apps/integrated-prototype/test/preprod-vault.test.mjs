@@ -61,3 +61,47 @@ test('保管庫: 置く・同じ原本は原本を増やさず置き場だけ足
   assert.equal((await call(app, production, 'GET', `/api/preprod/works/2/documents/${firstBody.id}/content`)).status, 403);
   await assert.rejects(db.run("UPDATE preprod_document_placements SET category='other'"), /immutable/);
 });
+
+test('FR-CORE-DATA-069 保管庫: 制作担当が文書・スクリプトとして動く形式で置いた原本は、管理者が開いても application/octet-stream の attachment で返る。PDF・画像は元の形式で inline', async (t) => {
+  const db = await openTestDb({t}), app = createApp({db});
+  const production = await login(app, 'production@openingnight.invalid'), admin = await login(app, 'admin@openingnight.invalid');
+  const base = '/api/preprod/works/1/documents';
+  const place = async (fileName, mediaType, text) => {
+    const placed = await call(app, production, 'POST', base, {fileName, mediaType, base64: b64(text), category: 'other'});
+    assert.equal(placed.status, 200, mediaType);
+    return (await placed.res.json()).id;
+  };
+  for (const mediaType of ['text/html', 'text/javascript', 'image/svg+xml', 'application/xhtml+xml', 'text/xml']) {
+    const text = `<script>/* 架空 ${mediaType} */</script>`;
+    const id = await place(`架空-${mediaType.replace('/', '-')}.txt`, mediaType, text);
+    const {status, res} = await call(app, admin, 'GET', `${base}/${id}/content`);
+    assert.equal(status, 200, mediaType);
+    assert.equal(res.headers.get('content-type'), 'application/octet-stream', mediaType);
+    assert.match(res.headers.get('content-disposition'), /^attachment; /, mediaType);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff', mediaType);
+    assert.equal(await res.text(), text, `${mediaType} の中身はそのまま`);
+  }
+  for (const [mediaType, fileName] of [['application/pdf', '架空の地図.pdf'], ['image/jpeg', '架空の写真.jpg']]) {
+    const id = await place(fileName, mediaType, `架空の ${mediaType}`);
+    const {res} = await call(app, admin, 'GET', `${base}/${id}/content`);
+    assert.equal(res.headers.get('content-type'), mediaType);
+    assert.match(res.headers.get('content-disposition'), /^inline; /, mediaType);
+    assert.equal(await res.text(), `架空の ${mediaType}`);
+  }
+});
+
+test('保管庫: 原本の表の上限 12MB までの原本は入力の大きさの検査で断らない。12MB を超える原本と 17MB を超える入力は断る', async (t) => {
+  const db = await openTestDb({t}), app = createApp({db});
+  const production = await login(app, 'production@openingnight.invalid');
+  const base = '/api/preprod/works/1/documents';
+  const filled = (n, byte) => Buffer.alloc(n, byte).toString('base64');
+  const pdf = await call(app, production, 'POST', base, {fileName: '架空の地図_1.7MB.pdf', mediaType: 'application/pdf', base64: filled(1700 * 1024, 1), category: 'location'});
+  assert.equal(pdf.status, 200, await pdf.res.clone().text());
+  const exact = await call(app, production, 'POST', base, {fileName: '架空の原稿_12MB.pdf', base64: filled(12 * 1024 * 1024, 2), category: 'other'});
+  assert.equal(exact.status, 200, await exact.res.clone().text());
+  const over = await call(app, production, 'POST', base, {fileName: '大きすぎる原稿.pdf', base64: filled(12 * 1024 * 1024 + 1, 3), category: 'other'});
+  assert.equal(over.status, 400);
+  const tooBig = await call(app, production, 'POST', base, {fileName: '入力が大きすぎる.pdf', base64: filled(13 * 1024 * 1024, 4), category: 'other'});
+  assert.equal(tooBig.status, 413);
+  assert.equal((await db.get('SELECT COUNT(*) AS n FROM source_documents')).n, 2);
+});

@@ -7,12 +7,16 @@ import {expenseSource} from '../expense-sheet/expense-read.mjs';
 // 書き込みはすべて1回の db.batch（明細・監査記録と同時）。数字は画面から受け取らず、サーバーで作り直す。
 import {importLimits} from '../import/limits.mjs';
 import {labelOf} from '../ui/labels.mjs';
+import {royaltyInputErrors} from './royalty-input-fields.mjs';
 import {
   CALCULATION_VERSION, ROYALTY_CATEGORIES, IRREGULAR_KINDS, normalizeTermInput, normalizeScheduleInput, termFor, phaseFor, cycleText, dueText,
   rateText, isMonth, isDate, monthsBetween, monthLabel, buildLedger, buildStatement, holderClosings, statementStatus, eventState, checksOk, enumerateClosings,
   holdStates, reportedMonths, scheduleConflicts, irregularReversalConflict, statementBlockReason, markBlockedPeriods, isCreatablePeriod, CYCLE_PRESETS, DUE_PRESETS, TARGET_CHANNELS,
 } from './royalty-model.mjs';
 import {todayJst, loadAgreements, loadEntries, loadManual, loadStatements, loadItems, holdersOf, royaltyPeriods, entryOf} from './royalty-data.mjs';
+import {termAppendErrors} from './term-append-model.mjs';
+import {registerRoyaltyDealRoutes} from './royalty-deal-routes.mjs';
+import {registerRoyaltyTermDraftRoutes} from './royalty-term-draft-routes.mjs';
 
 const fail = (message, status = 400, details) => Object.assign(new Error(message), {status, details});
 // 一括作成で1回に作る確定版の数（D1 は1回の Worker 呼び出しあたりの問い合わせ数に上限があるため。残りは続けて作る）
@@ -88,8 +92,13 @@ export function registerRoyaltyRoutes(app, ctx) {
   });
   const nextId = async (table) => Number((await db.get(`SELECT COALESCE(MAX(id),0)+1 AS id FROM ${table}`)).id);
   const invalid = (errors) => fail(errors.map((e) => e.message).join(' ／ '), 400, {errors});
-  async function readBody(c) {
-    try { return await body(c); } catch (error) { throw fail(error.message); }
+  // 本文を読み、受け付けない欄があれば何も書かずに 400 にする（kind は royalty-input-fields.mjs の受け口の名前。FR-SETL-ACCR-103）
+  async function readBody(c, kind) {
+    let input;
+    try { input = await body(c); } catch (error) { throw fail(error.message); }
+    const extra = royaltyInputErrors(kind, input);
+    if (extra.length) throw invalid(extra);
+    return input;
   }
   function asOfOf(c) {
     const raw = c.req.query('asOf');
@@ -216,7 +225,7 @@ export function registerRoyaltyRoutes(app, ctx) {
   }));
 
   app.post('/api/royalty/agreements', handle(async (c, i) => {
-    const input = await readBody(c);
+    const input = await readBody(c, 'agreement');
     const errors = [];
     const workId = positiveId(input.workId);
     const holderId = positiveId(input.holderPartnerId);
@@ -258,12 +267,9 @@ export function registerRoyaltyRoutes(app, ctx) {
 
   app.post('/api/royalty/agreements/:id/terms', handle(async (c, i) => {
     const {agreement} = await agreementFor(i, c.req.param('id'));
-    const input = await readBody(c);
+    const input = await readBody(c, 'term');
     const term = normalizeTermInput(input);
-    const errors = [...term.errors];
-    const latest = agreement.terms.at(-1);
-    if (latest && term.ok && term.value.effectiveFrom <= latest.effectiveFrom) errors.push({field: 'effectiveFrom', message: `適用開始は、前の版（${monthLabel(latest.effectiveFrom)}から）より後の月にしてください`});
-    if (latest && !term.value.reason) errors.push({field: 'reason', message: '条件を変える理由（覚書・再契約など）を入れてください'});
+    const errors = [...term.errors, ...termAppendErrors(agreement.terms, term.value, {valid: term.ok})];
     if (errors.length) throw invalid(errors);
     const termId = await nextId('royalty_term_versions');
     await runBatch([...termStatements(i, agreement.id, termId, term.value),
@@ -271,9 +277,14 @@ export function registerRoyaltyRoutes(app, ctx) {
     return c.json({ok: true, id: termId, termVersionId: termId}, 201);
   }));
 
+  // 契約書から AI が書いた条件書（royalty-deal/1）の予行。版は足さない（royalty-deal-routes.mjs）
+  registerRoyaltyDealRoutes(app, {db, ctx, handle, agreementFor, fail});
+  // 条件書の2回の読みから条件版の下書きを足し、人のログインが承認・差し戻す（royalty-term-draft-routes.mjs。承認は termStatements で版を足す）
+  registerRoyaltyTermDraftRoutes(app, {db, ctx, handle, agreementFor, fail, termStatements, nextId, batchLimit});
+
   app.post('/api/royalty/agreements/:id/schedules', handle(async (c, i) => {
     const {agreement} = await agreementFor(i, c.req.param('id'));
-    const input = await readBody(c);
+    const input = await readBody(c, 'schedule');
     const schedule = normalizeScheduleInput(input);
     const errors = [...schedule.errors];
     if (agreement.schedules.length && !schedule.value.reason) errors.push({field: 'reason', message: 'サイクルを変える理由を入れてください'});
@@ -292,7 +303,7 @@ export function registerRoyaltyRoutes(app, ctx) {
 
   // ---------- 実額の計上 ----------
   app.post('/api/royalty/manual-accruals', handle(async (c, i) => {
-    const input = await readBody(c);
+    const input = await readBody(c, 'manualAccrual');
     const {agreement} = await agreementFor(i, input.agreementId);
     const errors = [];
     const accrualMonth = text(input.accrualMonth);
@@ -324,7 +335,7 @@ export function registerRoyaltyRoutes(app, ctx) {
     const row = id ? await db.get('SELECT * FROM royalty_manual_accruals WHERE org_id=? AND id=?', [i.org_id, id]) : null;
     if (!row) throw fail('実額の計上が見つかりません', 404);
     await agreementFor(i, row.agreement_id);
-    const input = await readBody(c);
+    const input = await readBody(c, 'reverse');
     const reason = text(input.reason);
     if (!reason || reason.length > 1000) throw invalid([{field: 'reason', message: '取り消す理由を入れてください'}]);
     if (row.reverses_entry_id) throw fail('取消の行は取り消せません', 409);
@@ -346,7 +357,7 @@ export function registerRoyaltyRoutes(app, ctx) {
   }
 
   app.post('/api/royalty/irregular-entries', handle(async (c, i) => {
-    const input = await readBody(c);
+    const input = await readBody(c, 'irregularEntry');
     const kind = text(input.kind);
     if (!IRREGULAR_KINDS.includes(kind)) throw invalid([{field: 'kind', message: '記録の種類を選んでください'}]);
     let agreement = null;
@@ -401,7 +412,7 @@ export function registerRoyaltyRoutes(app, ctx) {
     const row = id ? await db.get('SELECT * FROM royalty_irregular_entries WHERE org_id=? AND id=?', [i.org_id, id]) : null;
     if (!row) throw fail('イレギュラーの記録が見つかりません', 404);
     await holderScope(i, row.holder_partner_id);
-    const input = await readBody(c);
+    const input = await readBody(c, 'reverse');
     const reason = text(input.reason);
     if (!reason || reason.length > 1000) throw invalid([{field: 'reason', message: '取り消す理由を入れてください'}]);
     if (row.reverses_entry_id) throw fail('取消の記録は取り消せません', 409);
@@ -483,7 +494,7 @@ export function registerRoyaltyRoutes(app, ctx) {
   // 作成待ち・期限超過の期間を古い順に確定版にする（1件ごとに1回の batch）。keys を渡すとその期間だけ（同じ権利者の前の期間を飛ばさない）。
   // 読み込み（契約・台帳・確定版・売上）は権利者ごとにせず1回だけ。1回に作るのは GENERATE_LIMIT 通までで、残りは remaining で返す（画面から続けて作る）
   app.post('/api/royalty/statements/generate', handle(async (c, i) => {
-    const input = await readBody(c);
+    const input = await readBody(c, 'generate');
     if (input.confirmed !== true) throw fail('内容を確かめてから作成してください（確認が必要です）');
     const asOf = input.asOf ? text(input.asOf) : todayJst();
     if (!isDate(asOf)) throw fail('基準日を「2026-09-30」の形で指定してください');
@@ -642,7 +653,7 @@ export function registerRoyaltyRoutes(app, ctx) {
 
   app.post('/api/royalty/statements/:id/void', handle(async (c, i) => {
     const statement = await statementFor(i, c.req.param('id'));
-    const input = await readBody(c);
+    const input = await readBody(c, 'reverse');
     const reason = text(input.reason);
     if (!reason || reason.length > 1000) throw invalid([{field: 'reason', message: '取り消す理由を入れてください'}]);
     if (statement.voided) throw fail('この報告書は取消済みです', 409);
@@ -661,7 +672,7 @@ export function registerRoyaltyRoutes(app, ctx) {
   app.post('/api/royalty/statements/:id/events', handle(async (c, i) => {
     const statement = await statementFor(i, c.req.param('id'));
     if (statement.voided) throw fail('取り消した報告書には記録できません', 409);
-    const input = await readBody(c);
+    const input = await readBody(c, 'statementEvent');
     const kind = text(input.kind);
     const errors = [];
     const note = text(input.note) || null;

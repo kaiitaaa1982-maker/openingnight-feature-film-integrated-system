@@ -32,15 +32,14 @@ export default async ({page, shot, step, api}) => {
   if (orgs.find((org) => org.id === session.user.orgId)?.name !== HOME_ORG) await switchOrgFromTop(page, HOME_ORG);
   assert.equal((await (await api.get('/api/sales-sheet/columns')).json()).adopted, false, '組織1の列が採用済みです。launch からやり直してください');
 
-  // ssf-menu：計上の左メニューに「売上集計シート」
+  // ssf-menu：販売管理（F07）の左メニューに「売上集計シート」（帳票センターの前）
   const nav = await openSubArea(page, '計上');
   const labels = (await nav.getByRole('link').allInnerTexts()).map((text) => text.split('\n')[0].trim());
-  assert.equal(labels[labels.indexOf('帳票センター') + 1], '売上集計シート', labels.join('・'));
-  assert.equal(labels[labels.indexOf('売上集計シート') + 1], '経費集計シート', labels.join('・'));
+  assert.equal(labels[labels.indexOf('帳票センター') - 1], '売上集計シート', labels.join('・'));
   await nav.getByRole('link', {name: /^売上集計シート/}).click();
   await page.getByRole('heading', {name: '売上集計シート', level: 1, exact: true}).waitFor();
   assert.equal(new URL(page.url()).searchParams.get('p'), 'sales-sheet');
-  step('ssf-menu: 売上基幹 → 計上 の左メニュー（帳票センターの次）に「売上集計シート」。押すと単独の画面（URL p=sales-sheet）');
+  step('ssf-menu: 左メニューの F07 販売管理で、帳票センターの前に「売上集計シート」。押すと単独の画面（URL p=sales-sheet）');
   await shot('ssf-menu');
 
   // ssf-unadopted：未採用の案内 → 採用済みの組織へ切り替えて開く

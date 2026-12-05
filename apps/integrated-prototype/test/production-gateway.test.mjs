@@ -14,6 +14,7 @@ test('all assets and APIs require authentication; local fixture login never open
 test('valid identity passes; wrong host, cross-origin and revoked identity cannot',async()=>{
  let active=true;const gateway=productionGateway({env,db:{},authenticate:async()=>active?{user_id:1,role:'admin'}:null,handle:async(req,identity)=>Response.json({id:identity.user_id})});
  let response=await gateway(new Request(env.ON_PUBLIC_ORIGIN+'/'));assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'private, no-store');
+ assert.match(response.headers.get('content-security-policy'),/(^|; )form-action 'self'(;|$)/,'動いたスクリプトがフォームの送信で外へ持ち出せない');
  assert.equal((await gateway(new Request('https://wrong.example.com/'))).status,403);
  assert.equal((await gateway(new Request(env.ON_PUBLIC_ORIGIN+'/',{method:'POST',headers:{origin:'https://wrong.example.com'}}))).status,403);
  active=false;assert.equal((await gateway(new Request(env.ON_PUBLIC_ORIGIN+'/'))).status,403);

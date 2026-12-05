@@ -4,6 +4,7 @@
 // - 目標額・差・達成率は、この画面の状態と送った要求の応答にだけ置く。URL（shell/url-state.mjs）・localStorage・フォームの自動入力には載せない
 // - data-ready: 画面が読んだ応答の sourceHash と一致したときだけ付ける印（値は sourceHash）。送信中・誤り・入力が変わったあとは付けない
 // - 閲覧用のプレビュー（記録した応答だけで動く静的な版）は POST を通さないので、この画面は計算できない旨を出す（scripts/build-preview.mjs はこの画面を巡回しない）
+// - 「作品ごと」との切り替えは ScenarioComparePage.jsx（この部品は URL に何も書かない）
 // - モック（M-2 A）にあって段A に置かないもの: 「CSV に書き出す」は段B（#17 の書き出し・#20 の比較の文書データと出口）、「使う時間」のパネルは段B（#17。段A の応答に月ごとの時間が無い）
 import React, {useCallback} from 'react';
 import {useShell} from '../../shell/context.mjs';

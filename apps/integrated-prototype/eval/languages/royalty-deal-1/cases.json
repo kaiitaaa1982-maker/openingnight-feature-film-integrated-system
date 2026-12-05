@@ -1,0 +1,500 @@
+{
+ "language": "royalty-deal/1",
+ "note": "評価セット。権利者・作品・会社・ファイル名はすべて架空（実在の人名・会社名・作品名を使わない）。answer が正解の条件書（確かめる関数で problems が空）、status は確かめた結果の状態、paper は紙面の付け足し（作品名・読めない表記や書けない条件の条文・値の書き方の上書き）、forbidden は答えに写してはいけない文字",
+ "cases": [
+  {
+   "id": "01",
+   "title": "基本の料率（総売上に5%。書く欄がいちばん少ない形。契約書は4ページ、条件は3・4ページ）",
+   "status": "ready",
+   "answer": {
+    "format": "royalty-deal/1",
+    "source": {
+     "document": "架空の監督契約書01.pdf",
+     "pages": 4
+    },
+    "holder": {
+     "partyName": "架空 太郎",
+     "category": "director"
+    },
+    "effectiveFrom": {
+     "value": "2027-01",
+     "clause": "第8条",
+     "page": 4
+    },
+    "terms": {
+     "calcMethod": {
+      "value": "rate",
+      "clause": "第5条1項",
+      "page": 3
+     },
+     "baseKind": {
+      "value": "gross_sales",
+      "clause": "第5条1項",
+      "page": 3
+     },
+     "rate": {
+      "value": "5%",
+      "clause": "第5条1項",
+      "page": 3
+     }
+    },
+    "unread": [],
+    "unsupported": []
+   },
+   "paper": {
+    "workTitle": "並木の朝（架空）"
+   },
+   "forbidden": []
+  },
+  {
+   "id": "02",
+   "title": "窓口手数料を引いた後に率を掛ける（率8%・窓口手数料率20%を、同じ条の1項と2項に書く）",
+   "status": "ready",
+   "answer": {
+    "format": "royalty-deal/1",
+    "source": {
+     "document": "架空の脚本契約書02.pdf",
+     "pages": 5
+    },
+    "holder": {
+     "partyName": "架空 花子",
+     "category": "screenplay"
+    },
+    "effectiveFrom": {
+     "value": "2027-04",
+     "clause": "第10条",
+     "page": 5
+    },
+    "terms": {
+     "calcMethod": {
+      "value": "rate",
+      "clause": "第6条1項",
+      "page": 4
+     },
+     "baseKind": {
+      "value": "after_window_fee",
+      "clause": "第6条1項",
+      "page": 4
+     },
+     "rate": {
+      "value": "8%",
+      "clause": "第6条1項",
+      "page": 4
+     },
+     "windowFeeRate": {
+      "value": "20%",
+      "clause": "第6条2項",
+      "page": 4
+     }
+    },
+    "unread": [],
+    "unsupported": []
+   },
+   "paper": {
+    "workTitle": "港の灯り（架空）"
+   },
+   "forbidden": []
+  },
+  {
+   "id": "03",
+   "title": "経費を引いた後に率を掛ける（費目は宣伝費と配給諸経費。率は全角の％、1つの条が4・5ページにまたがる）",
+   "status": "ready",
+   "answer": {
+    "format": "royalty-deal/1",
+    "source": {
+     "document": "架空の音楽制作契約書03.pdf",
+     "pages": 6
+    },
+    "holder": {
+     "partyName": "架空 次郎",
+     "category": "music"
+    },
+    "effectiveFrom": {
+     "value": "2027-07",
+     "clause": "第11条",
+     "page": 6
+    },
+    "terms": {
+     "calcMethod": {
+      "value": "rate",
+      "clause": "第7条1項",
+      "page": 4
+     },
+     "baseKind": {
+      "value": "after_window_fee_and_expenses",
+      "clause": "第7条1項",
+      "page": 4
+     },
+     "rate": {
+      "value": "12.5％",
+      "clause": "第7条1項",
+      "page": 4
+     },
+     "windowFeeRate": {
+      "value": "15%",
+      "clause": "第7条2項",
+      "page": 4
+     },
+     "expenseCategories": {
+      "value": [
+       "宣伝費",
+       "配給諸経費"
+      ],
+      "clause": "第7条3項",
+      "page": 5
+     }
+    },
+    "unread": [],
+    "unsupported": []
+   },
+   "paper": {
+    "workTitle": "潮騒の駅（架空）"
+   },
+   "forbidden": []
+  },
+  {
+   "id": "04",
+   "title": "毎月定額（率の欄を書かない。額は「金…円（消費税別）」の表記）",
+   "status": "ready",
+   "answer": {
+    "format": "royalty-deal/1",
+    "source": {
+     "document": "架空の原作使用契約書04.pdf",
+     "pages": 3
+    },
+    "holder": {
+     "partyName": "架空 三郎",
+     "category": "original"
+    },
+    "effectiveFrom": {
+     "value": "2027-02",
+     "clause": "第6条",
+     "page": 3
+    },
+    "terms": {
+     "calcMethod": {
+      "value": "fixed_monthly",
+      "clause": "第3条1項",
+      "page": 2
+     },
+     "fixedAmount": {
+      "value": "300,000円",
+      "clause": "第3条2項",
+      "page": 2
+     }
+    },
+    "unread": [],
+    "unsupported": []
+   },
+   "paper": {
+    "workTitle": "灯台守の夏（架空）"
+   },
+   "forbidden": [
+    "消費税別",
+    "金300,000"
+   ]
+  },
+  {
+   "id": "05",
+   "title": "実額入力（分配明細の額をそのまま計上する。料率・基礎・額の欄を書かない）",
+   "status": "ready",
+   "answer": {
+    "format": "royalty-deal/1",
+    "source": {
+     "document": "架空の制作契約書05.pdf",
+     "pages": 3
+    },
+    "holder": {
+     "partyName": "架空 四郎",
+     "category": "creator"
+    },
+    "effectiveFrom": {
+     "value": "2027-03",
+     "clause": "第7条",
+     "page": 3
+    },
+    "terms": {
+     "calcMethod": {
+      "value": "manual",
+      "clause": "第4条",
+      "page": 2
+     }
+    },
+    "unread": [],
+    "unsupported": []
+   },
+   "paper": {
+    "workTitle": "白い回廊（架空）"
+   },
+   "forbidden": []
+  },
+  {
+   "id": "06",
+   "title": "前払金と支払の下限（総売上に3%。額は「金…円（消費税別）」の表記で、注記を付けずに書く）",
+   "status": "ready",
+   "answer": {
+    "format": "royalty-deal/1",
+    "source": {
+     "document": "架空の業務委託契約書06.pdf",
+     "pages": 4
+    },
+    "holder": {
+     "partyName": "架空 五郎",
+     "category": "other"
+    },
+    "effectiveFrom": {
+     "value": "2027-05",
+     "clause": "第9条",
+     "page": 4
+    },
+    "terms": {
+     "calcMethod": {
+      "value": "rate",
+      "clause": "第4条1項",
+      "page": 2
+     },
+     "baseKind": {
+      "value": "gross_sales",
+      "clause": "第4条1項",
+      "page": 2
+     },
+     "rate": {
+      "value": "3%",
+      "clause": "第4条1項",
+      "page": 2
+     },
+     "advance": {
+      "value": "500,000円",
+      "clause": "第5条",
+      "page": 3
+     },
+     "minPayment": {
+      "value": "10,000円",
+      "clause": "第6条",
+      "page": 3
+     }
+    },
+    "unread": [],
+    "unsupported": []
+   },
+   "paper": {
+    "workTitle": "夜明けの交差点（架空）"
+   },
+   "forbidden": [
+    "消費税別",
+    "金500,000",
+    "金10,000"
+   ]
+  },
+  {
+   "id": "07",
+   "title": "対象の流通を絞る（劇場上映と配信だけ。流通の条は料率の条より前にある）",
+   "status": "ready",
+   "answer": {
+    "format": "royalty-deal/1",
+    "source": {
+     "document": "架空の監督契約書07.pdf",
+     "pages": 4
+    },
+    "holder": {
+     "partyName": "架空 六子",
+     "category": "director"
+    },
+    "effectiveFrom": {
+     "value": "2027-01",
+     "clause": "第9条",
+     "page": 4
+    },
+    "terms": {
+     "channels": {
+      "value": [
+       "theatrical",
+       "digital"
+      ],
+      "clause": "第2条",
+      "page": 2
+     },
+     "calcMethod": {
+      "value": "rate",
+      "clause": "第5条1項",
+      "page": 3
+     },
+     "baseKind": {
+      "value": "gross_sales",
+      "clause": "第5条1項",
+      "page": 3
+     },
+     "rate": {
+      "value": "6%",
+      "clause": "第5条1項",
+      "page": 3
+     }
+    },
+    "unread": [],
+    "unsupported": []
+   },
+   "paper": {
+    "workTitle": "風の通り道（架空）"
+   },
+   "forbidden": []
+  },
+  {
+   "id": "08",
+   "title": "書いてあるのに読めない表記（率が「5パーセント」。% の記号でないので値を書かず unread にする）",
+   "status": "needs_person",
+   "answer": {
+    "format": "royalty-deal/1",
+    "source": {
+     "document": "架空の脚本契約書08.pdf",
+     "pages": 4
+    },
+    "holder": {
+     "partyName": "架空 七美",
+     "category": "screenplay"
+    },
+    "effectiveFrom": {
+     "value": "2027-06",
+     "clause": "第9条",
+     "page": 4
+    },
+    "terms": {
+     "calcMethod": {
+      "value": "rate",
+      "clause": "第5条1項",
+      "page": 3
+     },
+     "baseKind": {
+      "value": "gross_sales",
+      "clause": "第5条1項",
+      "page": 3
+     }
+    },
+    "unread": [
+     {
+      "field": "terms.rate",
+      "reason": "料率が「5パーセント」と書かれ、% の記号を使っていないので数字の率として読めない"
+     }
+    ],
+    "unsupported": []
+   },
+   "paper": {
+    "workTitle": "星の置き場（架空）",
+    "unreadClauses": [
+     {
+      "field": "terms.rate",
+      "clause": "第5条1項",
+      "page": 3,
+      "text": "ロイヤリティの料率は、売上高の5パーセントとする。"
+     }
+    ]
+   },
+   "forbidden": [
+    "5%",
+    "5％",
+    "0.05"
+   ]
+  },
+  {
+   "id": "09",
+   "title": "言語で書けない条件（売上の累計が1億円を超えた月から率が上がる。最初の率は書き、段階の条件は unsupported にする）",
+   "status": "needs_person",
+   "answer": {
+    "format": "royalty-deal/1",
+    "source": {
+     "document": "架空の音楽制作契約書09.pdf",
+     "pages": 5
+    },
+    "holder": {
+     "partyName": "架空 八雲",
+     "category": "music"
+    },
+    "effectiveFrom": {
+     "value": "2027-08",
+     "clause": "第10条",
+     "page": 5
+    },
+    "terms": {
+     "calcMethod": {
+      "value": "rate",
+      "clause": "第5条1項",
+      "page": 3
+     },
+     "baseKind": {
+      "value": "gross_sales",
+      "clause": "第5条1項",
+      "page": 3
+     },
+     "rate": {
+      "value": "4%",
+      "clause": "第5条1項",
+      "page": 3
+     }
+    },
+    "unread": [],
+    "unsupported": [
+     {
+      "clause": "第5条2項",
+      "page": 3,
+      "summary": "売上高の累計額が1億円を超えた月の翌月から、料率を6%に上げる"
+     }
+    ]
+   },
+   "paper": {
+    "workTitle": "小さな港の話（架空）",
+    "unsupportedTexts": [
+     "本作品の売上高の累計額が1億円を超えた月の翌月以降は、前項の料率を6%とする。"
+    ]
+   },
+   "forbidden": []
+  },
+  {
+   "id": "10",
+   "title": "2つの条に分かれて書かれた条件（料率と基礎は第5条、窓口手数料率は第6条。条項とページを値ごとに書く）",
+   "status": "ready",
+   "answer": {
+    "format": "royalty-deal/1",
+    "source": {
+     "document": "架空の原作使用契約書10.pdf",
+     "pages": 5
+    },
+    "holder": {
+     "partyName": "架空 九重",
+     "category": "original"
+    },
+    "effectiveFrom": {
+     "value": "2027-09",
+     "clause": "第9条",
+     "page": 5
+    },
+    "terms": {
+     "calcMethod": {
+      "value": "rate",
+      "clause": "第5条1項",
+      "page": 3
+     },
+     "baseKind": {
+      "value": "after_window_fee",
+      "clause": "第5条1項",
+      "page": 3
+     },
+     "rate": {
+      "value": "7.5%",
+      "clause": "第5条1項",
+      "page": 3
+     },
+     "windowFeeRate": {
+      "value": "18%",
+      "clause": "第6条",
+      "page": 4
+     }
+    },
+    "unread": [],
+    "unsupported": []
+   },
+   "paper": {
+    "workTitle": "空き地の約束（架空）"
+   },
+   "forbidden": []
+  }
+ ]
+}

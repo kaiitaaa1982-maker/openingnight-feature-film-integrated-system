@@ -2,7 +2,9 @@
 # Windows PowerShell 5.1。staging の PostgreSQL（PlanetScale）へ代表が流す（手順は core の docs/platform/operations/runbooks/13-planetscale-schema.md）。
 # AI のセッションからは、-CredentialFile（代表が登録した接続値。D-005 の 2026-10-25 継続許可）の catalog・migrate-dryrun・migrate だけを staging に向けて流す。
 # ほかの Action を staging へ流すのは代表。Claude は -LocalContainer（手元の Docker の使い捨てのコンテナ）にも向けて通す。
-#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\apps\integrated-prototype\scripts\pg-staging.ps1 -Action <schema|catalog|permissions|seed|reconcile|member|migrate-dryrun|migrate|rls|rls-off>
+# データの投入（seed・library・library-extras・showcase・showcase-formats・member・reconcile）は、GitHub の ubuntu でも
+# scripts/staging-seed.mjs（workflow staging-seed.yml。手順書13の 6b）で同じ SQL を流せる。この ps1 は残す。
+#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\apps\integrated-prototype\scripts\pg-staging.ps1 -Action <schema|catalog|permissions|seed|library|library-extras|showcase|showcase-formats|showcase-distribution|reconcile|member|migrate-dryrun|migrate|rls|rls-off>
 # ・rls・rls-off（RLS 計画 #5。手順書16）: Default で pg/rls.sql を当てて pg/staging-rls-check.sql の真偽6行を出す／pg/rls-off.sql で外す。どちらも1つのトランザクション
 # 接続値（Host・Username・Password・メール）は Read-Host -AsSecureString で受け、Docker の psql（postgres:18.6-alpine）へは環境変数の名前だけを渡す。
 # 画面・ファイルに出さない。psql の失敗の文も出さない（接続値や行の値を含みうる）。
@@ -25,7 +27,7 @@
 # 終了コード: 0 通った（当てるものが無いを含む）・1 止まった
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory=$true)][ValidateSet('schema','catalog','permissions','seed','reconcile','member','migrate-dryrun','migrate','rls','rls-off')][string]$Action,
+    [Parameter(Mandatory=$true)][ValidateSet('schema','catalog','permissions','seed','library','library-extras','showcase','showcase-formats','showcase-distribution','reconcile','member','migrate-dryrun','migrate','rls','rls-off')][string]$Action,
     [ValidatePattern('^on-[a-z0-9][a-z0-9_.-]{0,59}$')][string]$LocalContainer,
     [string]$CredentialFile,
     [string]$ConfirmTarget,
@@ -416,6 +418,42 @@ try {
                 if (-not (Test-Path -LiteralPath (Join-Path $appPath 'data/staging-seed/pg.sql'))) { throw 'Generate staging seed first' }
                 $commands = @('-c','SET LOCAL search_path TO public;', '-f','/work/data/staging-seed/pg.sql')
             }
+            'library' {
+                # ライブラリ販売のデモ（架空）を DEMO-SALES へ追記する。生成は scripts/library-demo/library-staging-sql.mjs。-1 で全体が1つのトランザクション（止めに当たれば全部戻る）
+                if (-not (Test-Path -LiteralPath (Join-Path $appPath 'data/library-staging/pg.sql'))) { throw 'Generate library staging SQL first' }
+                $commands = @('-c','SET LOCAL search_path TO public;', '-f','/work/data/library-staging/pg.sql')
+            }
+            'library-extras' {
+                # ライブラリ販売のデモの2段目（取引先のサービス・放送の契約と枠・商品の仕様）を DEMO-SALES へ追記する。生成は scripts/library-demo/library-staging-extras-sql.mjs。
+                # 1段目（library）を当ててから流す。-1 で全体が1つのトランザクション（止めに当たれば全部戻る）
+                if (-not (Test-Path -LiteralPath (Join-Path $appPath 'data/library-staging/extras.sql'))) { throw 'Generate library extras SQL first' }
+                $commands = @('-c','SET LOCAL search_path TO public;', '-f','/work/data/library-staging/extras.sql')
+            }
+            'showcase' {
+                # 進捗報告会のデモの作品 DEMO-S60 を DEMO-SALES へ追記する。生成は scripts/showcase-staging-sql.mjs。-1 で全体が1つのトランザクション（止めに当たれば全部戻る）
+                # 手元で作り直した SQL（data/showcase-staging/pg.sql）が無ければ、ブランチに入れてある生成済みの SQL（demo-fixtures/showcase/staging-pg.sql）を使う
+                $showcaseSql = if (Test-Path -LiteralPath (Join-Path $appPath 'data/showcase-staging/pg.sql')) { 'data/showcase-staging/pg.sql' } else { 'demo-fixtures/showcase/staging-pg.sql' }
+                if (-not (Test-Path -LiteralPath (Join-Path $appPath $showcaseSql))) { throw 'Showcase staging SQL not found' }
+                # 失敗の文は値を含みうるので、SQLSTATE だけを出す（VERBOSITY=sqlstate）。止まったら SQL のファイルの行番号と SQLSTATE だけを見せる
+                $psqlArgs = @($psqlArgs | ForEach-Object { if ($_ -eq 'VERBOSITY=terse') { 'VERBOSITY=sqlstate' } else { $_ } })
+                $commands = @('-c','SET LOCAL search_path TO public;', '-f',"/work/$showcaseSql")
+            }
+            'showcase-formats' {
+                # showcase のあとに、配信各社の5つの書式（架空）の2月分を DEMO-SALES へ足す差分。生成は scripts/showcase-staging-sql.mjs --part formats。
+                # DEMO-S60 が無い・5つの取引先か商品 DEMO-S60-VOD がもうある、なら先頭の止めで何も書かない（-1 で全部戻る）
+                $showcaseSql = if (Test-Path -LiteralPath (Join-Path $appPath 'data/showcase-staging/formats-pg.sql')) { 'data/showcase-staging/formats-pg.sql' } else { 'demo-fixtures/showcase/staging-formats-pg.sql' }
+                if (-not (Test-Path -LiteralPath (Join-Path $appPath $showcaseSql))) { throw 'Showcase formats staging SQL not found' }
+                $psqlArgs = @($psqlArgs | ForEach-Object { if ($_ -eq 'VERBOSITY=terse') { 'VERBOSITY=sqlstate' } else { $_ } })
+                $commands = @('-c','SET LOCAL search_path TO public;', '-f',"/work/$showcaseSql")
+            }
+            'showcase-distribution' {
+                # showcase・showcase-formats のあとに、DEMO-S60 の2月分（25行）に流通区分（販売方式）を足し、区分の行が無い列対応に次の版を足す差分。
+                # 生成は scripts/showcase-distribution-sql.mjs。区分がもうある行・区分の行のある列対応には足さないので、2回目は何も書かない
+                $showcaseSql = 'demo-fixtures/showcase/staging-distribution-pg.sql'
+                if (-not (Test-Path -LiteralPath (Join-Path $appPath $showcaseSql))) { throw 'Showcase distribution staging SQL not found' }
+                $psqlArgs = @($psqlArgs | ForEach-Object { if ($_ -eq 'VERBOSITY=terse') { 'VERBOSITY=sqlstate' } else { $_ } })
+                $commands = @('-c','SET LOCAL search_path TO public;', '-f',"/work/$showcaseSql")
+            }
             'rls' {
                 # 行単位の権限を当て、真偽だけの確かめを同じトランザクションで流す（手順書16）。書き出しの定時とロックがぶつかるので避ける
                 Assert-ExportQuiet '当てる直前'
@@ -439,6 +477,16 @@ try {
         if ($rlsRolledBack) {
             $ran.Out | Where-Object { $_ -match '^[a-z_]+\|[tf]$' } | Write-Output
             Write-Host '止まった: f の行があるので pg/rls.sql ごと巻き戻した（RLS は当たっていない）。次の一手: f の行の名前だけを Claude に渡す'
+            $exitWith = 1
+        }
+        elseif ($ran.Code -ne 0 -and $Action -in @('showcase','showcase-formats','showcase-distribution')) {
+            # 行番号と SQLSTATE（5文字）だけ。値・接続値は出さない。psql の行でなければ（Docker が動いていないなど）種類だけを出す
+            $codes = @(@($ran.Err) + @($ran.Out) | ForEach-Object { if ($_ -match '^psql:/work/[^:]+:(\d+): ERROR:\s+([0-9A-Z]{5})\s*$') { '止まった行 ' + $Matches[1] + '・SQLSTATE ' + $Matches[2] } })
+            if ($codes.Count) { $codes | Write-Output }
+            elseif (@($ran.Err) -match 'docker|daemon|pipe') { Write-Output '止まった: Docker に接続できない（Docker Desktop を起動してから流し直す）' }
+            elseif (@($ran.Err) -match 'password authentication|authentication failed|SSL|could not translate host|Connection refused|timeout') { Write-Output '止まった: staging に接続できない（Host・Username〈Default のもの〉・Password を確かめて流し直す）' }
+            else { Write-Output '止まった: 行番号を読めなかった' }
+            Write-Host '次の一手: この出力を Claude に渡す（1つのトランザクションなので全部戻っている。接続値は出していない）'
             $exitWith = 1
         }
         elseif ($ran.Code -ne 0) { throw 'psql failed; stop here. Inspect locally without sharing connection values.' }

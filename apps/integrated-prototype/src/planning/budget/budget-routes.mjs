@@ -8,6 +8,7 @@ import {readBudgetFile} from './budget-xlsx.mjs';
 import {BUDGET_READ_SEEDS} from './budget-read-seeds.mjs';
 import {budgetReadDefinitionText, inUseReadVersions} from './budget-read-model.mjs';
 import {buildBudgetWorkbook} from './budget-xlsx-write.mjs';
+import {registerBudgetReadRoutes} from './budget-read-routes.mjs';
 import {BUDGET_CATEGORIES, budgetFolderState, budgetReadNotices, budgetTotals, checkParsedBudget, checkRunRecord, checkScreenVersion, compareBudgetVersions,
   currentFixedVersionNo, departmentTotals, noticesForLines, normalizeBudgetVersionInput, versionInputFromParsed, normalizeTemplateItems,
   templateItemsFromLines, addItemsToTemplate} from './budget-model.mjs';
@@ -24,6 +25,7 @@ const lostRace = (error, table) => (dbErrorKind(error) === 'raise' && STALE.test
 const MAX_BASE64 = 28 * 1024 * 1024;
 const NO_DEFINITION = '使用中（承認済み）の予算書の読み取りの定義がありません。定義の版を承認してください';
 const READ_STALE = 'ほかの画面で読み取りの定義が変わりました。もう一度置いてください';
+const READ_HASH_MISMATCH = '定義の指紋が中身と合いません（版を足し直してください）';
 // 検査を通らずに飛ばした読み取りの定義を、応答の警告にする（名前・版・誤り。画面は文字として出す）
 const skippedWarnings = (skipped = []) => (skipped.length ? {warnings: skipped.map(({name, versionNo, errors}) => ({kind: 'skipped_definition', name, versionNo, errors}))} : {});
 const skippedDetails = (skipped = []) => (skipped.length ? {skippedDefinitions: skipped.map(({name, versionNo, errors}) => ({name, versionNo, errors}))} : {});
@@ -61,8 +63,8 @@ export function registerBudgetRoutes(app, {db, bad, body, permittedProjects, sha
     throw new Error('budget routes require app, db, bad, body, permittedProjects and sha256');
   }
 
-  // 組織の使用中の読み取りの定義（定義ごとに1つ。作った順）。定義を1つも持たない組織には、先に種を初期値として入れる
-  async function readDefinitionsInUse(orgId, userId) {
+  // 定義を1つも持たない組織には、種を初期値として入れる（FR-PLAN-BUDGET-040）。組織の定義の版（最後の判定つき）を返す
+  async function readVersionsWithSeeds(orgId, userId) {
     let rows = await readBudgetReadVersions(db, orgId);
     if (!rows.length) {
       const seeds = await Promise.all(BUDGET_READ_SEEDS.map(async (seed) => {
@@ -77,8 +79,18 @@ export function registerBudgetRoutes(app, {db, bad, body, permittedProjects, sha
       }
       rows = await readBudgetReadVersions(db, orgId);
     }
-    return inUseReadVersions(rows.map((row) => ({profileId: Number(row.profile_id), profileName: row.profile_name, versionId: Number(row.version_id),
+    return rows;
+  }
+
+  // 組織の使用中の読み取りの定義（定義ごとに1つ。作った順）。指紋が中身（JSON）の SHA-256 と合わない版は、
+  // 検査を通らない定義と同じく飛ばす印（errors）を付ける（FR-PLAN-BUDGET-042・049）
+  async function readDefinitionsInUse(orgId, userId) {
+    const rows = await readVersionsWithSeeds(orgId, userId);
+    const inUse = inUseReadVersions(rows.map((row) => ({profileId: Number(row.profile_id), profileName: row.profile_name, versionId: Number(row.version_id),
       versionNo: Number(row.version_no), definitionJson: row.definition_json, definitionHash: row.definition_hash, latestAction: row.latest_action})));
+    const json = new Map(rows.map((row) => [Number(row.version_id), row.definition_json]));
+    return Promise.all(inUse.map(async (entry) => (await sha256(json.get(entry.readVersionId)) === entry.definitionHash ? entry
+      : {...entry, errors: [READ_HASH_MISMATCH]})));
   }
 
   async function financeProjectIds(identity) {
@@ -313,7 +325,8 @@ export function registerBudgetRoutes(app, {db, bad, body, permittedProjects, sha
     if (denied) return {error: denied};
     const orgId = c.get('identity').org_id;
     const raw = c.req.param('templateId');
-    const template = /^\d+$/.test(raw) ? await readBudgetTemplate(db, orgId, Number(raw)) : null;
+    const templateId = /^\d+$/.test(raw) ? Number(raw) : NaN;
+    const template = Number.isSafeInteger(templateId) && templateId > 0 ? await readBudgetTemplate(db, orgId, templateId) : null;
     if (!template) return {error: bad(c, 'その型はありません', 404)};
     const versions = await readTemplateVersions(db, orgId, Number(template.id));
     const wanted = c.req.query('version');
@@ -422,5 +435,8 @@ export function registerBudgetRoutes(app, {db, bad, body, permittedProjects, sha
     if (Array.isArray(input.items)) return {items: input.items, source: {kind: 'screen'}};
     return {error: bad(c, '型の出どころ（案件の版・予算書 xlsx・費目の一覧）を選んでください', 400)};
   }
+
+  // 読み取りの定義の版を足す・予行する・判定する受け口（FR-PLAN-BUDGET-044〜050）
+  registerBudgetReadRoutes(app, {db, bad, body: readBody, sha256, readVersionsWithSeeds});
 
 }

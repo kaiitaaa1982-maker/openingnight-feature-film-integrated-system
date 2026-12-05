@@ -184,6 +184,100 @@ export const productionActualLinesMigrationSql = readFileSync(resolve(here, '../
 // 香盤の読みの記録と、撮影の結果の行と読みの束の結び（会社ルートの plans/2026-11-20-genba-inbox.md の手順7）。作るだけの文なので0068のあとに毎回当てる。番号 0069 は仮（調整役が決める）
 export const SHOOTING_SCENE_READS_MIGRATION = '0069_shooting_scene_reads.sql';
 export const shootingSceneReadsMigrationSql = readFileSync(resolve(here, '../migrations', SHOOTING_SCENE_READS_MIGRATION), 'utf8');
+// 予算書の読み取りの定義の版の予行（会社ルートの plans/2026-11-12-ingest-definitions.md の手順5）。作るだけの文なので0069のあとに毎回当てる。番号 0070 は仮（調整役が決める。0068・0069 は現場の記録 #318）
+export const BUDGET_READ_PREVIEWS_MIGRATION = '0070_budget_read_previews.sql';
+export const budgetReadPreviewsMigrationSql = readFileSync(resolve(here, '../migrations', BUDGET_READ_PREVIEWS_MIGRATION), 'utf8');
+// ロケ地の下の駐車場（会社ルートの plans/2026-11-22-location-parking.md の手順2）。作るだけの文なので0070のあとに毎回当てる。番号 0071 は仮（調整役が決める）
+export const LOCATION_PARKINGS_MIGRATION = '0071_production_location_parkings.sql';
+export const locationParkingsMigrationSql = readFileSync(resolve(here, '../migrations', LOCATION_PARKINGS_MIGRATION), 'utf8');
+// 原本の版の結び（会社ルートの plans/2026-11-22-source-viewer.md の手順4b）。作るだけの文なので連番の 0071 のあとに毎回当てる（時刻つきの名前。docs/rules/database.md）
+export const SOURCE_DOCUMENT_REVISIONS_MIGRATION = '20261125T2054_source_document_revisions.sql';
+export const sourceDocumentRevisionsMigrationSql = readFileSync(resolve(here, '../migrations', SOURCE_DOCUMENT_REVISIONS_MIGRATION), 'utf8');
+// ロケ地の下の地点と、地点に結んだ写真（会社ルートの plans/2026-11-23-location-scout.md の手順3）。作るだけの文なので0071のあとに毎回当てる
+export const LOCATION_POINTS_MIGRATION = '20261126T1945_production_location_points.sql';
+export const locationPointsMigrationSql = readFileSync(resolve(here, '../migrations', LOCATION_POINTS_MIGRATION), 'utf8');
+// ロケハン香盤（会社ルートの plans/2026-11-23-location-scout.md の手順4）。作るだけの文なので20261126T1945のあとに毎回当てる
+export const LOCATION_SCOUTS_MIGRATION = '20261126T1946_production_location_scouts.sql';
+export const locationScoutsMigrationSql = readFileSync(resolve(here, '../migrations', LOCATION_SCOUTS_MIGRATION), 'utf8');
+// ロケ地の配置図（区画・配線・備品）と喫煙スペース（会社ルートの plans/2026-11-23-location-scout.md の手順5a）。作るだけの文なので20261126T1946のあとに毎回当てる
+export const LOCATION_LAYOUTS_MIGRATION = '20261126T1947_production_location_layouts.sql';
+export const locationLayoutsMigrationSql = readFileSync(resolve(here, '../migrations', LOCATION_LAYOUTS_MIGRATION), 'utf8');
+// 役の格と部屋割り（会社ルートの plans/2026-11-23-location-scout.md の手順5b）。作るだけの文なので20261126T1947のあとに毎回当てる
+export const ROOM_ASSIGNMENTS_MIGRATION = '20261126T1948_production_room_assignments.sql';
+export const roomAssignmentsMigrationSql = readFileSync(resolve(here, '../migrations', ROOM_ASSIGNMENTS_MIGRATION), 'utf8');
+// 道路使用の依頼（会社ルートの plans/2026-11-23-location-scout.md の手順6）。作るだけの文なので20261126T1948のあとに毎回当てる
+export const ROAD_USE_REQUESTS_MIGRATION = '20261126T1949_production_road_use_requests.sql';
+export const roadUseRequestsMigrationSql = readFileSync(resolve(here, '../migrations', ROAD_USE_REQUESTS_MIGRATION), 'utf8');
+// 報酬の行（会社ルートの plans/2026-10-08-phase1-five-second-yojitsu.md の香盤表 #17）。作るだけの文なので20261126T1949のあとに毎回当てる（時刻つきの名前。docs/rules/database.md）
+export const COMPENSATION_LINES_MIGRATION = '20261126T2350_compensation_lines.sql';
+export const compensationLinesMigrationSql = readFileSync(resolve(here, '../migrations', COMPENSATION_LINES_MIGRATION), 'utf8');
+// 報酬の行を AI に入れさせる委任（会社ルートの plans/2026-11-28-ai-compensation-entry.md）。作るだけの文なので報酬の行のあとに毎回当てる
+export const COMPENSATION_DELEGATIONS_MIGRATION = '20261128T0622_compensation_delegations.sql';
+export const compensationDelegationsMigrationSql = readFileSync(resolve(here, '../migrations', COMPENSATION_DELEGATIONS_MIGRATION), 'utf8');
+// 企画の骨子（会社ルートの plans/2026-11-23-kikaku-outline.md）。作るだけの文なので20261126T1949のあとに毎回当てる
+export const PLANNING_OUTLINES_MIGRATION = '20261127T0001_planning_outlines.sql';
+export const planningOutlinesMigrationSql = readFileSync(resolve(here, '../migrations', PLANNING_OUTLINES_MIGRATION), 'utf8');
+// 企画の売上試算の写し（会社ルートの plans/2026-11-27-work-scenario-compare.md）。作るだけの文なので20261127T0001のあとに毎回当てる
+export const TRIAL_BOOKS_MIGRATION = '20261127T0405_planning_trial_books.sql';
+export const trialBooksMigrationSql = readFileSync(resolve(here, '../migrations', TRIAL_BOOKS_MIGRATION), 'utf8');
+// ロイヤリティの条件の版の下書き（2回の読み）と人の判定（会社ルートの plans/2026-11-23-deal-terms-language.md の段 B1）。作るだけの文なので20261127T0405のあとに毎回当てる
+export const ROYALTY_TERM_DRAFTS_MIGRATION = '20261127T0900_royalty_term_drafts.sql';
+export const royaltyTermDraftsMigrationSql = readFileSync(resolve(here, '../migrations', ROYALTY_TERM_DRAFTS_MIGRATION), 'utf8');
+// Google の文書の目印（会社ルートの plans/2026-11-22-source-viewer.md の手順8）。作るだけの文なので20261127T0900のあとに毎回当てる
+export const SOURCE_GDRIVE_DOCUMENTS_MIGRATION = '20261127T0901_source_gdrive_documents.sql';
+export const sourceGdriveDocumentsMigrationSql = readFileSync(resolve(here, '../migrations', SOURCE_GDRIVE_DOCUMENTS_MIGRATION), 'utf8');
+// 撮影の切り替えの所要時間の決まりと役ごとの準備の分（会社ルートの plans/2026-11-24-shooting-transitions.md の手順3b）。作るだけの文なので20261127T0901のあとに毎回当てる
+export const SHOOTING_TRANSITIONS_MIGRATION = '20261127T0930_shooting_transitions.sql';
+export const shootingTransitionsMigrationSql = readFileSync(resolve(here, '../migrations', SHOOTING_TRANSITIONS_MIGRATION), 'utf8');
+// 取引先別リストのサービスの流通ID・並び順の列（ALTER TABLE の2文と流通ID を確かめるトリガー）。列がまだ無い DB にだけ、1つのトランザクションで当てる。
+// 文は外へ出さない（試験が名前の順に全部の *Sql を当てるとき、partner_lists を作る r4ExtensionsSql より先に当たらないように）
+export const PARTNER_LIST_SERVICE_COLUMNS_MIGRATION = '20261127T1230_partner_list_service_columns.sql';
+const partnerListServiceColumnsMigrationSql = readFileSync(resolve(here, '../migrations', PARTNER_LIST_SERVICE_COLUMNS_MIGRATION), 'utf8');
+// 流通マスタの流通ID R007（レンタル・納品）。まだ無い DB にだけ足す文（WHERE NOT EXISTS）なので毎回当てる（流通マスタの表のあと）。
+// 文は外へ出さない（試験が名前の順に全部の *Sql を当てるとき、流通マスタの表より先に当たらないように）
+export const DISTRIBUTION_R007_MIGRATION = '20261127T2249_distribution_r007_rental_delivery.sql';
+const distributionR007MigrationSql = readFileSync(resolve(here, '../migrations', DISTRIBUTION_R007_MIGRATION), 'utf8');
+// 受託制作の契約の版の受託費率（＝制作委託費率）を未入力・0〜10000 bps で持つ新しい版の表（会社ルートの plans/2026-11-28-production-money-line.md の手順7）と、
+// 取り分の条件の版・取引先の法人か個人か（同じ手順7）。作るだけの文なので毎回当てる（0013 の版の表と取引先・作品・原本の表のあと）。
+// 文は外へ出さない（試験が名前の順に全部の *Sql を当てるとき、0013 の表より先に当たらないように）
+export const CONTRACT_PRODUCTION_OPEN_RATE_MIGRATION = '20261129T0802_contract_production_open_rate.sql';
+const contractProductionOpenRateMigrationSql = readFileSync(resolve(here, '../migrations', CONTRACT_PRODUCTION_OPEN_RATE_MIGRATION), 'utf8');
+export const REMAINDER_TERMS_MIGRATION = '20261129T0803_remainder_terms.sql';
+const remainderTermsMigrationSql = readFileSync(resolve(here, '../migrations', REMAINDER_TERMS_MIGRATION), 'utf8');
+// 作品ごとの役目（作品×人×役目の付与と終了を追記する1表）。作るだけの文なので取り分の条件の版のあとに毎回当てる（時刻つきの名前。docs/rules/database.md）
+export const WORK_ROLES_MIGRATION = '20261130T0538_work_roles.sql';
+export const workRolesMigrationSql = readFileSync(resolve(here, '../migrations', WORK_ROLES_MIGRATION), 'utf8');
+// 締め（実費の確定の記録）と、条件の版が確かめた時点の契約の版の番号の列（会社ルートの plans/2026-11-28-production-money-line.md の手順9）。
+// 条件の版の表へ列を足す文（ALTER TABLE … ADD COLUMN）を含むので、列がまだ無い DB にだけ、1つのトランザクションで当てる（取り分の条件の版のあと）
+export const REMAINDER_CLOSINGS_MIGRATION = '20261130T2211_remainder_closings.sql';
+const remainderClosingsMigrationSql = readFileSync(resolve(here, '../migrations', REMAINDER_CLOSINGS_MIGRATION), 'utf8');
+// 道路使用の申請書の文章を AI に書かせた記録（brain の D-070。表を作るだけの移行なので、何度当てても同じ）
+export const ROAD_USE_AI_RUNS_MIGRATION = '20261201T0913_road_use_ai_runs.sql';
+const roadUseAiRunsMigrationSql = readFileSync(resolve(here, '../migrations', ROAD_USE_AI_RUNS_MIGRATION), 'utf8');
+// 置き場（R2）の同期の記録（会社ルートの plans/2026-11-30-business-data-versions.md の手順4）。作るだけの文なので報酬の委任のあとに毎回当てる
+export const BUSINESS_DATA_SYNC_RUNS_MIGRATION = '20261201T1617_business_data_sync_runs.sql';
+export const businessDataSyncRunsMigrationSql = readFileSync(resolve(here, '../migrations', BUSINESS_DATA_SYNC_RUNS_MIGRATION), 'utf8');
+// 道路使用の依頼に人が置くカメラと被写体の印（表を作るだけの移行）
+export const ROAD_USE_MARKS_MIGRATION = '20261202T0300_road_use_marks.sql';
+const roadUseMarksMigrationSql = readFileSync(resolve(here, '../migrations', ROAD_USE_MARKS_MIGRATION), 'utf8');
+// 道路使用の申請書の定型文（表を作るだけの移行）
+export const ROAD_USE_PHRASES_MIGRATION = '20261202T0400_road_use_phrases.sql';
+const roadUsePhrasesMigrationSql = readFileSync(resolve(here, '../migrations', ROAD_USE_PHRASES_MIGRATION), 'utf8');
+// 道路使用の依頼の車両と使うシーン（表を作るだけの移行）
+export const ROAD_USE_DETAILS_MIGRATION = '20261202T0500_road_use_details.sql';
+const roadUseDetailsMigrationSql = readFileSync(resolve(here, '../migrations', ROAD_USE_DETAILS_MIGRATION), 'utf8');
+// キャスト一覧（キャスト・マネージャー・CM の競合案件・役との結び付きの4表）。作るだけの文なので道路使用の依頼の車両のあとに毎回当てる（時刻つきの名前。docs/rules/database.md）
+export const CAST_MEMBERS_MIGRATION = '20261202T0600_cast_members.sql';
+export const castMembersMigrationSql = readFileSync(resolve(here, '../migrations', CAST_MEMBERS_MIGRATION), 'utf8');
+// キャストの NG 日の台帳（受け取りと NG 日の2表）。作るだけの文なのでキャスト一覧のあとに毎回当てる（時刻つきの名前。docs/rules/database.md）
+export const CAST_NG_DAYS_MIGRATION = '20261203T0036_cast_ng_days.sql';
+export const castNgDaysMigrationSql = readFileSync(resolve(here, '../migrations', CAST_NG_DAYS_MIGRATION), 'utf8');
+// 台本の確認版への合意（1表）。作るだけの文なのでキャストの NG 日のあとに毎回当てる（時刻つきの名前。docs/rules/database.md）
+export const SCRIPT_AGREEMENTS_MIGRATION = '20261203T0037_script_agreements.sql';
+export const scriptAgreementsMigrationSql = readFileSync(resolve(here, '../migrations', SCRIPT_AGREEMENTS_MIGRATION), 'utf8');
+const postScheduleMigrationSql = readFileSync(resolve(here, '../migrations/20261203T0800_post_schedule.sql'), 'utf8');
+// 台本の稿・ロケ香盤・予算の見通し・進言（7表）。作るだけの文なので毎回当てる（時刻つきの名前。docs/rules/database.md）
+const scriptRevisionsMigrationSql = readFileSync(resolve(here, '../migrations/20261204T1010_script_revisions.sql'), 'utf8');
 
 export class LocalDatabase {
   // init: false は、表の定義も試作用の行も流さずに開く（本番の写しの上で書き込みを記録するとき。写しに行を黙って足さない）
@@ -276,6 +370,45 @@ export class LocalDatabase {
     this.raw.exec(budgetReadDefinitionsMigrationSql);
     this.raw.exec(productionActualLinesMigrationSql);
     this.raw.exec(shootingSceneReadsMigrationSql);
+    this.raw.exec(budgetReadPreviewsMigrationSql);
+    this.raw.exec(locationParkingsMigrationSql);
+    this.raw.exec(sourceDocumentRevisionsMigrationSql);
+    this.raw.exec(locationPointsMigrationSql);
+    this.raw.exec(locationScoutsMigrationSql);
+    this.raw.exec(locationLayoutsMigrationSql);
+    this.raw.exec(roomAssignmentsMigrationSql);
+    this.raw.exec(roadUseRequestsMigrationSql);
+    this.raw.exec(compensationLinesMigrationSql);
+    this.raw.exec(planningOutlinesMigrationSql);
+    this.raw.exec(trialBooksMigrationSql);
+    this.raw.exec(royaltyTermDraftsMigrationSql);
+    this.raw.exec(sourceGdriveDocumentsMigrationSql);
+    this.raw.exec(shootingTransitionsMigrationSql);
+    const listColumns = new Set(this.raw.prepare('PRAGMA table_info(partner_lists)').all().map((row) => row.name));
+    if (!listColumns.has('distribution_code')) this.transaction('BEGIN IMMEDIATE', () => this.raw.exec(partnerListServiceColumnsMigrationSql));
+    this.raw.exec(distributionR007MigrationSql);
+    this.raw.exec(compensationDelegationsMigrationSql);
+    this.raw.exec(contractProductionOpenRateMigrationSql);
+    this.raw.exec(remainderTermsMigrationSql);
+    this.raw.exec(workRolesMigrationSql);
+    const termsColumns = new Set(this.raw.prepare('PRAGMA table_info(remainder_terms_versions)').all().map((row) => row.name));
+    if (!termsColumns.has('contract_version_no')) this.transaction('BEGIN IMMEDIATE', () => this.raw.exec(remainderClosingsMigrationSql));
+    this.raw.exec(roadUseAiRunsMigrationSql);
+    this.raw.exec(businessDataSyncRunsMigrationSql);
+    this.raw.exec(roadUseMarksMigrationSql);
+    this.raw.exec(roadUsePhrasesMigrationSql);
+    this.raw.exec(roadUseDetailsMigrationSql);
+    this.raw.exec(castMembersMigrationSql);
+    this.raw.exec(readFileSync(resolve(here, "../migrations/20261203T1200_line_ledgers.sql"), "utf8"));
+    // 道路使用の申請書の申請者と現場責任者（表を作るだけの移行）
+    this.raw.exec(readFileSync(resolve(here, "../migrations/20261204T0100_road_use_applicant.sql"), "utf8"));
+    this.raw.exec(castNgDaysMigrationSql);
+    this.raw.exec(scriptAgreementsMigrationSql);
+    this.raw.exec(postScheduleMigrationSql);
+    // 渡す（個人へ払う残金の取り分を経費の行に結ぶ。会社ルートの plans/2026-11-28-production-money-line.md の手順12）。表を作るだけの移行で、締めの記録と経費の表のあと
+    this.raw.exec(readFileSync(resolve(here, '../migrations/20261204T0608_remainder_payouts.sql'), 'utf8'));
+    // 台本の稿・ロケ香盤・予算の見通し・進言（plans/2026-12-04-line-producer-outlook.md）。移行の名前の時刻の順に当てる
+    this.raw.exec(scriptRevisionsMigrationSql);
   }
   // 入口の4つと読み取りの一括（FR-CORE-DATA-003・009）。エラーには共通のエラーの種類を付ける（src/data-platform/db-errors.mjs）。
   // 新しい行の ID は INSERT … RETURNING id を get で受け取る（lastInsertRowid は返さない。docs/rules/dialect.md）

@@ -1,0 +1,32 @@
+/* 撮影日の詳細に出すロケ地（DayLocations.jsx）。見た目の決まり: core の docs/design/integrated-system-visual.md
+   （色7つ・赤は要確認だけ・角丸0・影なし）。トークンはこの部品の中だけに置く。iPad の縦・スマホを先に考える（図が上・表が下） */
+.dl{--ink:#111111;--paper:#ffffff;--soft:#f3f1ec;--sub:#5e5850;--faint:#6b655c;--rule:#cfc8ba;--red:#b3261e;
+  --jp:"Noto Sans JP","Yu Gothic","Hiragino Sans","Meiryo",sans-serif;
+  display:grid;gap:12px;min-width:0;margin-top:16px;color:var(--ink);font-family:var(--jp)}
+.dl *{border-radius:0;box-shadow:none}
+.dl-top,.dl-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.dl-top h4,.dl-head h5{margin:0;font-size:14px;font-weight:800}
+.dl-head h5{font-size:15px}
+.dl-top>button,.dl-head>.dl-go{margin-left:auto}
+.dl button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.dl button:hover,.dl button:focus-visible{background:var(--soft)}
+.dl-loc{display:grid;gap:8px;min-width:0;padding:8px 0;border-top:1px solid var(--ink)}
+.dl-faint{color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums}
+.dl-tag{display:inline-block;padding:0 4px;border:1px solid var(--ink);font-size:12px;white-space:nowrap}
+.dl-tag.is-red{border-color:var(--red);color:var(--red)}
+.dl-problem{margin:0;color:var(--red);font-size:12px;font-weight:700}
+.dl .dl-photos{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:44px;padding:2px;border:0;background:transparent;text-align:left}
+.dl-info{display:grid;grid-template-columns:56px minmax(0,1fr);gap:2px 8px;margin:0;font-size:13px}
+.dl-info dt{color:var(--sub);font-size:12px;font-weight:700}
+.dl-info dd{margin:0;overflow-wrap:anywhere}
+.dl a{color:var(--ink)}
+.dl-park{display:block}
+.dl-wrap{max-width:100%;min-width:0;overflow-x:auto}
+.dl-table{width:100%;border-collapse:collapse;font-size:13px;background:var(--paper)}
+.dl-table th,.dl-table td{border:1px solid var(--rule);padding:4px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.dl .dl-table tbody tr:last-child>*{border-bottom:1px solid var(--rule)}
+.dl-table thead th{background:var(--soft);font-weight:700;white-space:nowrap}
+.dl-table th.dl-no{width:44px;background:var(--soft);text-align:center;font-variant-numeric:tabular-nums}
+.dl-road{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}
+.dl-road+.dl-road{margin-top:4px}
+@media (max-width:520px){.dl-table thead th:nth-child(3),.dl-table td:nth-child(3){width:30%}}

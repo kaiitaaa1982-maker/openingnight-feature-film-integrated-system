@@ -225,6 +225,18 @@ export async function openTestDb({ t, kind = testDbKind() } = {}) {
 
 const isPg = (db) => db instanceof PgDatabase;
 
+// 同じ DB へのもう1本の接続（本物の PostgreSQL のときだけ。2つの接続で同時に書く試験に使う。SQLite と PGlite は1接続なので null）。
+// DB を閉じる（DROP DATABASE … WITH (FORCE)）前に、この接続を先に閉じる（残っていると FORCE が切り、試験が落ちる）
+export async function openPeerConnection(db) {
+  if (db?.engine !== 'postgres') return null;
+  const { default: pg } = await import('pg');
+  const client = new pg.Client({ connectionString: dbUrl(db.queryable.database) });
+  await client.connect();
+  const close = db.close;
+  db.close = async () => { await client.end().catch(() => {}); return close(); };
+  return client;
+}
+
 // 外部キーの違反の行（無ければ空の配列）。LocalDatabase（ファクトリの外で作ったものも）と、ファクトリの PostgreSQL の DB を受け付ける。
 // - SQLite: PRAGMA foreign_key_check の行（SQLite は foreign_keys=ON でも、移行の途中など文の外で違反が残りうるので表を読む）
 // - PostgreSQL: すべての外部キーについて、表を読んで違反の行を数える（MATCH SIMPLE: 列のどれかが NULL の行は見ない）。

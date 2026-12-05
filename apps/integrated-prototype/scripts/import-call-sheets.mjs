@@ -8,13 +8,15 @@
 //   検査だけ:      node scripts/import-call-sheets.mjs --check-only --source <JSON> [--files <PDFのフォルダ>]（受け口を呼ばない）
 // ・取り込む前に JSON の形と中の食い違いを確かめ（src/production/call-sheet-source-check.mjs）、問題があれば何も書かない。
 // ・--db の指定は必須（staging・検査だけのときを除く）。data/integrated.sqlite へは --allow-main-db を付けたときだけ書く。
-// ・2回流しても増えない（保管庫に同じファイル名・日付の原本がある版は飛ばす）。staging の受け口は予行を持たないので --dry-run は無い。
-// 終了コード: 0 済んだ・1 JSON の問題か受け口のエラー・2 使い方の誤り
+// ・2回流しても増えない（保管庫に同じファイル名・日付の原本がある版は飛ばす）。--reapply を付けると、その版も行・帯・入り・出演を JSON から入れ直す（原本は置き直さない）。staging の受け口は予行を持たないので --dry-run は無い。
+// ・取り込んだあと、制作情報を読み戻して JSON と欄ごとに照らし、数とずれた欄の場所を出す（値は出さない。FR-PROD-SCHED-133）
+// 終了コード: 0 済んだ・1 JSON の問題か受け口のエラーか取り込んだあとの照合のずれ・2 使い方の誤り
 import {readFile, access} from 'node:fs/promises';
 import {resolve, join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {importCallSheets, isRegisteredSheet} from '../src/production/call-sheet-import.mjs';
-import {checkCallSheetJson, formatProblem} from '../src/production/call-sheet-source-check.mjs';
+import {verifyImportedCallSheets} from '../src/production/call-sheet-verify.mjs';
+import {checkCallSheetJson, describeProblem} from '../src/production/call-sheet-source-check.mjs';
 import {STAGING_ORIGIN, ORG_ID, accessHeaders, accessToken, assertApiPath, redact, selectOrgCookie} from './staging-access.mjs';
 
 export {importCallSheets};
@@ -45,8 +47,15 @@ export function createStagingClient({token, fetchImpl = fetch, orgCookie = null}
   };
 }
 
+// 取り込みのあとの照合（FR-PROD-SCHED-133）を出す。ずれ・欠けがあれば終了コード1（書いた値が JSON と違う＝取り込みの欠陥か、あとから誰かが直した）
+export function printVerify(verify, {stdout, stderr}) {
+  for (const line of verify.lines) (verify.ok ? stdout : stderr)(line);
+  if (!verify.ok) stderr('取り込んだあとの照合でずれがあった。値は scripts/compare-call-sheets.mjs --with-values で手元だけで見る');
+  return verify.ok ? 0 : 1;
+}
+
 export function parseArgs(argv) {
-  const flags = new Set(['--staging', '--check-only', '--allow-main-db']);
+  const flags = new Set(['--staging', '--check-only', '--allow-main-db', '--reapply']);
   const values = new Set(['--db', '--source', '--files', '--email', '--work-id', '--org']);
   const options = {};
   for (let i = 0; i < argv.length; i += 1) {
@@ -88,7 +97,7 @@ export async function runWithoutLocalDb(argv, {env = process.env, fetchImpl = fe
   const problems = checkCallSheetJson(source);
   if (problems.length) {
     stderr(`日々スケの JSON に ${problems.length} 件の問題があるので取り込まない:`);
-    for (const problem of problems) stderr(`- ${formatProblem(problem)}`);
+    for (const problem of problems) stderr(`- ${describeProblem(problem)}`);
     return {code: 1};
   }
   const log = (m) => stdout(`  ${m}`);
@@ -114,9 +123,9 @@ export async function runWithoutLocalDb(argv, {env = process.env, fetchImpl = fe
       const placed = (await call('GET', `/preprod/works/${work.id}/documents`)).documents;
       const missing = await missingPdfs(source.sheets.filter((sheet) => !isRegisteredSheet(placed, sheet)), options.files);
       if (missing.length) { stderr(`PDF が見つかりません: ${missing.join('、')}`); return {code: 1}; }
-      const result = await importCallSheets(call, source, {work, readPdf, log});
-      stdout(`staging に登録しました: 作品 ${result.workId}・新しい版 ${result.applied.length}枚・登録済みで飛ばした版 ${result.skipped.length}枚`);
-      return {code: 0};
+      const result = await importCallSheets(call, source, {work, readPdf, log, reapply: Boolean(options.reapply)});
+      stdout(`staging に登録しました: 作品 ${result.workId}・新しい版 ${result.applied.length}枚・入れ直した版 ${result.reapplied.length}枚・登録済みで飛ばした版 ${result.skipped.length}枚`);
+      return {code: printVerify(await verifyImportedCallSheets(call, source, result.workId), {stdout, stderr})};
     } catch (error) {
       stderr(`止まった: ${redact(error.message, token)}`);
       return {code: 1};
@@ -143,9 +152,9 @@ export async function main(argv, io = {}) {
     const login = await app.request('/api/local/login', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({email: options.email || 'admin@openingnight.invalid'})});
     if (login.status !== 200) throw new Error(`ログインできません（${login.status}）`);
     const call = createClient({app, cookie: login.headers.get('set-cookie').split(';')[0]});
-    const result = await importCallSheets(call, source, {readPdf, log});
-    stdout(`登録しました: 作品 ${result.workId}・新しい版 ${result.applied.length}枚・登録済みで飛ばした版 ${result.skipped.length}枚`);
-    return 0;
+    const result = await importCallSheets(call, source, {readPdf, log, reapply: Boolean(options.reapply)});
+    stdout(`登録しました: 作品 ${result.workId}・新しい版 ${result.applied.length}枚・入れ直した版 ${result.reapplied.length}枚・登録済みで飛ばした版 ${result.skipped.length}枚`);
+    return printVerify(await verifyImportedCallSheets(call, source, result.workId), {stdout, stderr});
   } finally {
     db.close();
   }

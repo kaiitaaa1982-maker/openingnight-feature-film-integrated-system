@@ -81,3 +81,19 @@ export function parseManifest(text) {
   }
   return rows;
 }
+
+// 本取り込みで既にある原本の場所を動かす行の数（受け口の移動の判定を、書かずに同じ順でなぞる）。
+// AI（サービストークン）の経路は、これが1以上の本取り込みを全体で断る（FR-CORE-DATA-067）。existing は findSourceDocumentsBySha256 の行（書き換えない）
+export function countManifestMoves(rows, existing) {
+  const seen = new Map(existing.map((row) => [row.sha256, {storage: row.storage, external_location: row.external_location}]));
+  const keys = new Set(rows.map((row) => row.key));
+  let moves = 0;
+  for (const row of rows) {
+    const document = seen.get(row.sha256);
+    if (document?.storage === 'external' && document.external_location !== row.key && !keys.has(document.external_location)) {
+      document.external_location = row.key;
+      moves += 1;
+    } else if (!document) seen.set(row.sha256, {storage: 'external', external_location: row.key});
+  }
+  return moves;
+}

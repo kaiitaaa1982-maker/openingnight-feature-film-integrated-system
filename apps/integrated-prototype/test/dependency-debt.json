@@ -46,7 +46,7 @@
  "sql": {
   "src/admin/data-browser-routes.mjs": 4,
   "src/admin/er-routes.mjs": 5,
-  "src/app.mjs": 313,
+  "src/app.mjs": 309,
   "src/billing/receivables-routes.mjs": 8,
   "src/broadcast.mjs": 46,
   "src/broadcast/broadcast-approvals-routes.mjs": 4,

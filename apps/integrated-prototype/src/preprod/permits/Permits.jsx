@@ -1,7 +1,11 @@
 // 撮影の許可申請（道路・公園・施設）を全案件で1行1件に並べる画面（ページ ID `許可申請`、`?p=permits`。移行 0060）。
 // 見た目は docs/design/integrated-system-visual.md（黒・白・灰と赤1色、角丸0・影なし、状態は文字の札）。赤は差戻と、申請の最終日を過ぎた準備だけ。
 import React, {useEffect, useMemo, useState} from 'react';
-import {PERMIT_KINDS, PERMIT_STATES, PERMIT_DOCUMENT_ROLES, filterRows, pickupFrom} from './permit-model.mjs';
+import {PERMIT_KINDS, PERMIT_STATES, PERMIT_DOCUMENT_ROLES, filterRows, pickupFrom, permitViewerItems, permitRevisionBlocker, supersededDocumentIds} from './permit-model.mjs';
+import {useShell} from '../../shell/context.mjs';
+import {buildSearch} from '../../shell/url-state.mjs';
+import SourceViewer, {useViewerParam} from '../../source-documents/SourceViewer.jsx';
+import RoadUseRequests from '../../production/road-use/RoadUseRequests.jsx';
 import './permits.css';
 
 const md = (d) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : '—');
@@ -61,7 +65,23 @@ function OfficeForm({onSave, onCancel}) {
   );
 }
 
-function Detail({row, offices, request, onChanged}) {
+// 申請者（道路使用許可申請書の表紙の「住所・申請者・氏名」。組織で1つ・版で持つ。会社ルートの plans/2026-12-03-road-use-ux-and-sketch.md の手順6）
+function ApplicantForm({applicant, onSave, onCancel}) {
+  const [v, setV] = useState({address: applicant.address || '', company: applicant.company || '', representative: applicant.representative || '', tel: applicant.tel || ''});
+  const [err, setErr] = useState('');
+  const set = (k) => (e) => setV({...v, [k]: e.target.value});
+  return (
+    <form className="pm-form" aria-label="申請者" onSubmit={async (e) => { e.preventDefault(); setErr(''); try { await onSave(v); } catch (x) { setErr(x.message || '保存できませんでした'); } }}>
+      <label className="pm-wide"><span>住所</span><input aria-label="申請者の住所" maxLength={60} value={v.address} onChange={set('address')} /></label>
+      <label className="pm-wide"><span>会社名</span><input aria-label="申請者の会社名" maxLength={40} value={v.company} onChange={set('company')} /></label>
+      <label className="pm-wide"><span>代表者（肩書と名前）</span><input aria-label="申請者の代表者" placeholder="代表取締役 〇〇 〇〇" maxLength={40} value={v.representative} onChange={set('representative')} /></label>
+      <label><span>電話</span><input aria-label="申請者の電話" inputMode="tel" maxLength={20} value={v.tel} onChange={set('tel')} /></label>
+      <div className="pm-act"><button type="submit" className="on">保存</button><button type="button" onClick={onCancel}>やめる</button>{err && <span className="pm-stop">{err}</span>}</div>
+    </form>
+  );
+}
+
+function Detail({row, offices, request, onChanged, viewer, role, onNavigate}) {
   const [detail, setDetail] = useState(null);
   const [vault, setVault] = useState([]);
   const [link, setLink] = useState({documentId: '', role: 'application'});
@@ -73,10 +93,26 @@ function Detail({row, offices, request, onChanged}) {
     request(`/preprod/works/${row.workId}/documents`).then((r) => alive && setVault(r.documents || [])).catch(() => alive && setVault([]));
     return () => { alive = false; };
   }, [row.id, row.workId, request, reloadNo]);
+  // 書類の名前を押すと見る画面で開く。前へ・次へはこの申請に結び付いた書類の中で移る。
+  // 作品のプリプロの保管庫に置いた原本は保管庫の受け口から読み（作品への権限）、保管庫に無い原本は原本の置き場の受け口から読む（権限が無ければ 403 の理由が出る）。
+  // 保管庫の原本かは、詳細の受け口が書類ごとに返す印（in_vault）で見分ける（保管庫の一覧の取得の前・失敗のときも同じに読む）
+  const viewItems = useMemo(() => permitViewerItems(detail?.documents, {workId: row.workId}), [detail, row.workId]);
+  // 版（手順4b・Q8）。結んだ版は付け替えず、新しい版があれば見る画面に「旧版・新しい版があります」を出す（新しい版へは原本の置き場で開く）。
+  // 直した版を置けるのは、管理者・編集者が、置き場の原本で最新の版を開いているときだけ（保管庫の受け口で読む書類は置き場で開いて置く）
+  const canRevise = ['admin', 'editor'].includes(role);
+  // 置き場の最新の版へ。外枠の画面の移り方（onNavigate）があればそれで移り、無ければ（単独の表示）リンクのまま
+  const treeParams = (id) => ({doc: String(id), open: String(id)});
+  const openTree = (id) => onNavigate('原本の置き場', treeParams(id));
+  const revision = {
+    stateOf: (item) => ({versions: null, blocker: permitRevisionBlocker(item, {canRevise}),
+      newer: item.hasNewer ? (canRevise && item.latestId != null
+        ? {href: buildSearch({page: '原本の置き場', params: treeParams(item.latestId)}), onOpen: onNavigate ? () => openTree(item.latestId) : null} : {}) : null}),
+    onOpenVersion: () => {}, onRevised: () => setReloadNo((n) => n + 1), onSettled: () => setReloadNo((n) => n + 1),
+    onOpenExisting: canRevise && onNavigate ? openTree : null,
+  };
   if (!detail) return <p className="pm-sub">{msg || '読み込み中'}</p>;
   const linked = new Set(detail.documents.map((d) => d.document_id));
-  // 作品のプリプロの保管庫に置いた原本は、名前を押すと開く（保管庫に無い原本は名前だけ。原本の置き場から開く）
-  const placed = new Set(vault.map((d) => d.document_id));
+  const superseded = supersededDocumentIds(detail.documents);
   const choices = vault.filter((d) => !linked.has(d.document_id));
   async function save(v) {
     await request(`/permits/${row.id}/versions`, {method: 'POST', body: JSON.stringify({...toBody(v), baseVersionNo: row.versionNo})});
@@ -91,8 +127,7 @@ function Detail({row, offices, request, onChanged}) {
     <div className="pm-detail">
       {detail.canWrite ? <PermitForm initial={toForm(row)} offices={offices} works={[]} onSave={save} onCancel={onChanged} /> : null}
       <table aria-label="原本"><thead><tr><th>書類</th><th>ファイル</th><th>受領</th></tr></thead>
-        <tbody>{detail.documents.map((d) => <tr key={d.id}><td><span className="pm-tag">{PERMIT_DOCUMENT_ROLES[d.role]}</span></td>
-          <td>{placed.has(d.document_id) ? <a href={`/api/preprod/works/${row.workId}/documents/${d.document_id}/content`} target="_blank" rel="noopener">{d.file_name}</a> : d.file_name}</td><td>{md(d.received_on)}</td></tr>)}
+        <tbody>{detail.documents.map((d) => <tr key={d.id}><td><span className="pm-tag">{PERMIT_DOCUMENT_ROLES[d.role]}</span>{superseded.has(Number(d.id)) && <span className="pm-sub"> 前の版</span>}</td><td><button type="button" className="pm-file" onClick={() => viewer.open(d.document_id)}>{d.file_name}</button></td><td>{md(d.received_on)}</td></tr>)}
           {!detail.documents.length && <tr><td colSpan={3} className="pm-sub">—</td></tr>}</tbody></table>
       {detail.canWrite && (
         <div className="pm-act">
@@ -102,16 +137,24 @@ function Detail({row, offices, request, onChanged}) {
           {msg && <span className="pm-stop">{msg}</span>}
         </div>
       )}
+      {viewer.id && viewItems.some((item) => item.id === viewer.id)
+        && <SourceViewer items={viewItems} currentId={viewer.id} request={request} onMove={viewer.move} onClose={viewer.close} revision={revision} />}
     </div>
   );
 }
 
-export default function Permits({request}) {
+export default function Permits({request, role = null, onNavigate = null}) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
-  const [workId, setWorkId] = useState(null);
   const [kind, setKind] = useState(null);
-  const [open, setOpen] = useState(null);
+  // 開いている申請（URL の permit）と、見る画面で開いている書類（URL の open）。再読込しても同じ申請・同じ書類が開く
+  const shell = useShell();
+  // ロケハンの画面の段「4 許可申請」は、その作品で絞って開く（URL の pwork。初めの絞り込みだけで、URL には書き戻さない）
+  const [workId, setWorkId] = useState(() => Number(shell.getParam?.('pwork', null)) || null);
+  const [localOpen, setLocalOpen] = useState(null);
+  const open = shell.isFallback ? localOpen : Number(shell.getParam('permit', null)) || null;
+  const setOpen = (id) => { setLocalOpen(id); shell.setParam('permit', id == null ? null : String(id), {replace: true}); };
+  const viewer = useViewerParam(shell, 'open');
   const [adding, setAdding] = useState('');
   const [reloadNo, setReloadNo] = useState(0);
   useEffect(() => {
@@ -119,13 +162,19 @@ export default function Permits({request}) {
     request('/permits').then((r) => alive && setData(r)).catch((e) => alive && setErr(e.message || '読み込めませんでした'));
     return () => { alive = false; };
   }, [request, reloadNo]);
-  const rows = useMemo(() => filterRows(data?.applications || [], {workId, kind}), [data, workId, kind]);
+  // URL の pwork が見える作品に無いとき（権限の無い作品・消えた作品）は、絞り込みを掛けない（空の表で解除の手がかりが無くなるため）
+  const shownWorkId = (data?.works || []).some((w) => w.id === workId) ? workId : null;
+  const rows = useMemo(() => filterRows(data?.applications || [], {workId: shownWorkId, kind}), [data, shownWorkId, kind]);
   const reload = () => { setOpen(null); setAdding(''); setReloadNo((n) => n + 1); };
   if (!data) return <div className="pm"><p className="pm-sub">{err || '読み込み中'}</p></div>;
   const alerts = (data.applications || []).filter((r) => r.alert).length;
   const writable = data.works.filter((w) => w.canWrite);
   async function create(v) {
     await request('/permits', {method: 'POST', body: JSON.stringify({...toBody(v), workId: Number(v.workId)})});
+    reload();
+  }
+  async function saveApplicant(v) {
+    await request('/permit-applicant/versions', {method: 'POST', body: JSON.stringify({...v, baseVersionNo: data.applicant?.versionNo ?? 0})});
     reload();
   }
   async function addOffice(v) {
@@ -135,15 +184,23 @@ export default function Permits({request}) {
   return (
     <div className="pm">
       <div className="pm-bar">
-        <Chips label="作品" value={workId} options={data.works.map((w) => [w.id, w.title])} onChange={setWorkId} />
+        <Chips label="作品" value={shownWorkId} options={data.works.map((w) => [w.id, w.title])} onChange={setWorkId} />
         <Chips label="種類" value={kind} options={Object.entries(PERMIT_KINDS)} onChange={setKind} />
         <span className="pm-fill" />
         {alerts > 0 && <span className="pm-alert">! 要確認 {alerts}</span>}
         {writable.length > 0 && <button type="button" onClick={() => setAdding(adding === 'permit' ? '' : 'permit')}>＋ 申請</button>}
         <button type="button" onClick={() => setAdding(adding === 'office' ? '' : 'office')}>＋ 提出先</button>
+        {data.canEditApplicant && <button type="button" onClick={() => setAdding(adding === 'applicant' ? '' : 'applicant')}>申請者</button>}
       </div>
+      {/* 申請者は申請書の表紙に入る。空のあいだは赤く出す（道路使用の「出す前に人が確かめる所」にも出る） */}
+      <p className={data.applicant?.company ? 'pm-sub' : 'pm-stop'} role="status" aria-label="申請書の申請者">
+        申請者：{data.applicant?.company ? `${data.applicant.company}　${data.applicant.representative || '代表者 未入力'}　${data.applicant.address || '住所 未入力'}` : '未入力（申請書の表紙に入ります）'}
+      </p>
+      {adding === 'applicant' && <ApplicantForm applicant={data.applicant || {}} onSave={saveApplicant} onCancel={() => setAdding('')} />}
       {adding === 'permit' && <PermitForm isNew initial={{...blank, workId: writable[0]?.id ?? ''}} offices={data.offices} works={writable} onSave={create} onCancel={() => setAdding('')} />}
       {adding === 'office' && <OfficeForm onSave={addOffice} onCancel={() => setAdding('')} />}
+      {/* 制作部が地点の上に線を引いて出した道路使用の依頼（移行 20261126T1949）。下書きは Claude Code が入れ、下の表に申請（準備）として並ぶ */}
+      <RoadUseRequests request={request} />
       <div className="pm-scroll">
         <table aria-label="許可申請">
           <thead><tr><th>作品</th><th>種類</th><th>提出先</th><th>場所</th><th>使う日</th><th>申請日</th><th>受け取り予定</th><th>状態</th><th className="pm-num">手数料</th><th className="pm-num">原本</th><th>申請の最終日</th></tr></thead>
@@ -158,7 +215,7 @@ export default function Permits({request}) {
                   <td className="pm-num">{num(r.feeYen)}</td><td className="pm-num">{r.documentCount}</td>
                   <td className={r.alert === 'late' ? 'pm-late' : ''}>{r.state === 'draft' ? md(r.applyBy) : '—'}</td>
                 </tr>
-                {open === r.id && <tr className="pm-open"><td colSpan={11}><Detail row={r} offices={data.offices} request={request} onChanged={reload} /></td></tr>}
+                {open === r.id && <tr className="pm-open"><td colSpan={11}><Detail row={r} offices={data.offices} request={request} onChanged={reload} viewer={viewer} role={role} onNavigate={onNavigate} /></td></tr>}
               </React.Fragment>
             ))}
             {!rows.length && <tr><td colSpan={11} className="pm-sub">—</td></tr>}

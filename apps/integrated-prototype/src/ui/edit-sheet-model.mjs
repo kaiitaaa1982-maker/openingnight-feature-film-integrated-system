@@ -525,6 +525,13 @@ export function nextFilter(choices = [], picked = []) {
 
 // 呼び出し側へ渡す選択（onSelect）。range は2セル以上を選んでいるか、rowKeys は範囲に入っている見えている行の鍵
 // （最後の空の行は入れない）、visibleKeys は絞り込み・並べ替えの後に見えている行の鍵（見えている順）
+// 呼び出し側が初めに選ばせたいセル（{key: 行の鍵, column: 列の key}）の位置。見えている行と列に無ければ null
+export function cellAt(visibleKeys = [], columns = [], {key, column} = {}) {
+  const r = visibleKeys.indexOf(String(key ?? ''));
+  const c = columns.findIndex((item) => item.key === column);
+  return r < 0 || c < 0 ? null : {r, c};
+}
+
 export function selectionInfo(rect, visibleKeys = []) {
   const keys = [...visibleKeys];
   if (!rect) return {range: false, rowKeys: [], visibleKeys: keys};

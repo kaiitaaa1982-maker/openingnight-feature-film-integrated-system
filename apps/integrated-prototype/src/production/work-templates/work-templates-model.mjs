@@ -180,8 +180,40 @@ export function normalizeVersionInput(input, {first}) {
   return out;
 }
 
+// ---- 貼った定義から作る（FR-PROD-TMPL-015） ----
+// 画面に貼った JSON を読み、受け口と同じ判定（1版目）にかける。通らなければ直し方の分かる文で断る
+export const MAX_DEFINITION_CHARS = 100000;
+export function parseDefinitionText(text) {
+  const raw = typeof text === 'string' ? text.trim() : '';
+  if (!raw) fail('定義を貼ってください');
+  if (raw.length > MAX_DEFINITION_CHARS) fail('定義が大きすぎます');
+  let value;
+  try { value = JSON.parse(raw); } catch (error) {
+    // 行の出し方は実行する環境で違う。行か位置が書いてあるときだけ添える
+    const message = String(error?.message);
+    const byLine = /line (\d+)/.exec(message);
+    const at = /position (\d+)/.exec(message);
+    const line = byLine ? Number(byLine[1]) : at ? raw.slice(0, Number(at[1])).split('\n').length : null;
+    fail(`JSON として読めません${line ? `（${line}行目のあたり）` : ''}。括弧・引用符・カンマを確かめてください`);
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail('定義は { で始まる1つのまとまりにしてください');
+  if (value.retired === true) fail('やめた印のある定義からは作れません');
+  return normalizeVersionInput({...value, retired: false, reason: ''}, {first: true});
+}
+
+// 判定を通った定義を、画面の「ひな型を作る」の入力の形にする
+export function definitionToDraft(version) {
+  const source = version?.source ?? {kind: 'unverified'};
+  return {
+    name: version?.name ?? '', purpose: version?.purpose ?? '', scene: version?.scene ?? '', driveRef: version?.driveRef ?? '',
+    source: {kind: source.kind ?? 'unverified', note: source.note ?? '', origin: source.origin ?? ''},
+    variables: (version?.variables ?? []).map((v) => ({...v})), blocks: JSON.parse(JSON.stringify(version?.blocks ?? [])),
+    retired: false, reason: '',
+  };
+}
+
 // ---- 穴を埋める ----
-const filled = (values, key) => String(values?.[key] ?? '').trim() !== '';
+const filled =(values, key) => String(values?.[key] ?? '').trim() !== '';
 export function whenHolds(when, values) {
   if (!when) return true;
   const value = String(values?.[when.key] ?? '').trim();

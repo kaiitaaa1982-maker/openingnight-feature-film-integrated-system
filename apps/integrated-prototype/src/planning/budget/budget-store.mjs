@@ -27,6 +27,24 @@ export async function readBudgetLines(db, orgId, versionId) {
     source_cell,note FROM budget_version_lines WHERE org_id=? AND version_id=? ORDER BY category_code,line_no`, [orgId, versionId]);
 }
 
+// 受託制作の案件をまとめて読む文（会社の PL の受託の段と会社への利益額。会社ルートの plans/2026-11-28-production-money-line.md の手順11）。
+// scope は案件の ID の副問い合わせ（案件 ID を値として並べないので、案件の数によらず3文）。予算書の版・確定の記録（版の番号つき）と、
+// 版ごと・区分ごとに足した行の税抜額（残金に使う版は読む側が budgetTarget で選ぶ。額は行のままと同じ）。どの文も返す列を fields に持つ
+// （expenses-store の readContractMoneyRecords が、ほかの材料と1つの文〈UNION ALL〉にまとめる）。額の計算に使わない列は読まない
+export function budgetMoneyStatements(orgId, scope) {
+  return [
+    {sql: `SELECT project_id,id,version_no,management_fee_yen,contingency_yen,tax_rate_bps FROM budget_versions
+      WHERE org_id=? AND project_id IN (${scope.sql})`, params: [orgId, ...scope.params],
+    fields: ['project_id', 'id', 'version_no', 'management_fee_yen', 'contingency_yen', 'tax_rate_bps']},
+    {sql: `SELECT f.project_id,f.seq,f.action,v.version_no FROM budget_fixes f
+      JOIN budget_versions v ON v.org_id=f.org_id AND v.id=f.version_id WHERE f.org_id=? AND f.project_id IN (${scope.sql})`,
+    params: [orgId, ...scope.params], fields: ['project_id', 'seq', 'action', 'version_no']},
+    {sql: `SELECT l.version_id,l.category_code,SUM(l.amount_ex_tax_yen) AS amount_ex_tax_yen FROM budget_version_lines l
+      JOIN budget_versions v ON v.org_id=l.org_id AND v.id=l.version_id WHERE l.org_id=? AND v.project_id IN (${scope.sql})
+      GROUP BY l.version_id,l.category_code`, params: [orgId, ...scope.params], fields: ['version_id', 'category_code', 'amount_ex_tax_yen']},
+  ];
+}
+
 export async function readBudgetCheckRuns(db, orgId, projectId) {
   return db.all(`SELECT version_id,run_no,verdict,passed,failed,checks_json,created_at FROM budget_check_runs WHERE org_id=? AND project_id=?
     ORDER BY version_id,run_no`, [orgId, projectId]);
@@ -212,4 +230,106 @@ export async function readVersionReadDefinition(db, orgId, versionId) {
   return db.get(`SELECT p.name,rv.version_no,rv.definition_hash FROM budget_version_reads r
     JOIN budget_read_versions rv ON rv.org_id=r.org_id AND rv.id=r.read_version_id JOIN budget_read_profiles p ON p.org_id=rv.org_id AND p.id=rv.profile_id
     WHERE r.org_id=? AND r.version_id=?`, [orgId, versionId]);
+}
+
+// ---- 読み取りの定義の版を足す・予行する・判定する（移行 0066・0070。要件 FR-PLAN-BUDGET-044〜050）----
+
+// 定義の一覧に要る版（定義・版の番号・最後の判定・予行の回数）と、定義の版で読んだ予算書の版ごとの最新の検査
+export async function readBudgetReadOverview(db, orgId) {
+  const [versions, books] = await Promise.all([
+    db.all(`SELECT p.id AS profile_id,p.name AS profile_name,p.source AS profile_source,v.id AS version_id,v.version_no,
+        (SELECT a.action FROM budget_read_approvals a WHERE a.org_id=v.org_id AND a.version_id=v.id ORDER BY a.seq DESC LIMIT 1) AS latest_action,
+        (SELECT COUNT(*) FROM budget_read_previews r WHERE r.org_id=v.org_id AND r.read_version_id=v.id) AS preview_count
+      FROM budget_read_profiles p JOIN budget_read_versions v ON v.org_id=p.org_id AND v.profile_id=p.id WHERE p.org_id=? ORDER BY p.id,v.version_no`, [orgId]),
+    db.all(`SELECT rv.profile_id,bv.created_at,r.checks_json FROM budget_version_reads br
+      JOIN budget_read_versions rv ON rv.org_id=br.org_id AND rv.id=br.read_version_id
+      JOIN budget_versions bv ON bv.org_id=br.org_id AND bv.id=br.version_id
+      JOIN budget_check_runs r ON r.org_id=br.org_id AND r.version_id=br.version_id
+        AND r.run_no=(SELECT MAX(x.run_no) FROM budget_check_runs x WHERE x.org_id=r.org_id AND x.version_id=r.version_id)
+      WHERE br.org_id=? ORDER BY rv.profile_id,bv.id`, [orgId]),
+  ]);
+  return {versions, books};
+}
+
+export async function readBudgetReadProfile(db, orgId, profileId) {
+  return db.get('SELECT id,name,source,created_by,created_at FROM budget_read_profiles WHERE org_id=? AND id=?', [orgId, profileId]);
+}
+
+// 定義の版（中身・指紋・足した人の表示名）を番号の順に
+export async function readBudgetReadProfileVersions(db, orgId, profileId) {
+  return db.all(`SELECT v.id,v.version_no,v.definition_json,v.definition_hash,v.source,v.reason,v.created_by,u.display_name AS created_by_name,v.created_at
+    FROM budget_read_versions v LEFT JOIN users u ON u.id=v.created_by WHERE v.org_id=? AND v.profile_id=? ORDER BY v.version_no`, [orgId, profileId]);
+}
+
+// 定義の版の判定（承認・差し戻し）を版と連番の順に
+export async function readBudgetReadDecisions(db, orgId, profileId) {
+  return db.all(`SELECT a.version_id,v.version_no,a.seq,a.action,a.source,a.reason,a.created_by,u.display_name AS created_by_name,a.created_at
+    FROM budget_read_approvals a JOIN budget_read_versions v ON v.org_id=a.org_id AND v.id=a.version_id LEFT JOIN users u ON u.id=a.created_by
+    WHERE a.org_id=? AND v.profile_id=? ORDER BY v.version_no,a.seq`, [orgId, profileId]);
+}
+
+// 定義の版の予行（見本の原本・比べた版・指紋・件数）を版と回の順に
+export async function readBudgetReadPreviews(db, orgId, profileId) {
+  return db.all(`SELECT r.read_version_id,v.version_no,r.run_no,r.source_document_id,r.baseline_read_version_id,b.version_no AS baseline_version_no,
+      r.result_hash,r.summary_json,r.created_by,u.display_name AS created_by_name,r.created_at
+    FROM budget_read_previews r JOIN budget_read_versions v ON v.org_id=r.org_id AND v.id=r.read_version_id
+    LEFT JOIN budget_read_versions b ON b.org_id=r.org_id AND b.id=r.baseline_read_version_id LEFT JOIN users u ON u.id=r.created_by
+    WHERE r.org_id=? AND v.profile_id=? ORDER BY v.version_no,r.run_no`, [orgId, profileId]);
+}
+
+// 変更の記録の詳細: 定義の中身は残さない（名前は利用者が付けた業務の語なので ID と番号だけ）。AI（サービストークン）が書いたかを残す
+const via = (authKind) => (authKind === 'service_token' ? {via: 'service_token'} : {});
+
+// 定義を新しく作る（定義と版1を1回の batch で。定義の ID は名前から引く）。同じ名前の定義は一意の制約が断る
+export async function addBudgetReadProfile(db, orgId, {name, definitionJson, definitionHash, reason}, {createdBy, authKind}) {
+  const profileId = `(SELECT p.id FROM budget_read_profiles p WHERE p.org_id=${Number(orgId)} AND p.name=?)`;
+  await db.batch([
+    {sql: "INSERT INTO budget_read_profiles(org_id,name,source,created_by) VALUES(?,?,'member',?)", params: [orgId, name, createdBy]},
+    {sql: `INSERT INTO budget_read_versions(org_id,profile_id,version_no,definition_json,definition_hash,source,reason,created_by)
+      VALUES(?,${profileId},1,?,?,'member',?,?)`, params: [orgId, name, definitionJson, definitionHash, reason, createdBy]},
+    {sql: `INSERT INTO audit_log(org_id,user_id,action,entity_type,entity_id,detail_json)
+      SELECT ?,?,'append','budget_read_version',CAST(p.id AS TEXT)||':1',? FROM budget_read_profiles p WHERE p.org_id=? AND p.name=?`,
+    params: [orgId, createdBy, JSON.stringify({versionNo: 1, newProfile: true, definitionHash, ...via(authKind)}), orgId, name]},
+  ]);
+  return Number((await db.get('SELECT id FROM budget_read_profiles WHERE org_id=? AND name=?', [orgId, name])).id);
+}
+
+// 既存の定義に版を足す（番号の取り合いは budget_read_versions_sequence が断る）
+export async function addBudgetReadVersion(db, orgId, profileId, {versionNo, definitionJson, definitionHash, reason}, {createdBy, authKind}) {
+  await db.batch([
+    {sql: `INSERT INTO budget_read_versions(org_id,profile_id,version_no,definition_json,definition_hash,source,reason,created_by)
+      VALUES(?,?,?,?,?,'member',?,?)`, params: [orgId, profileId, versionNo, definitionJson, definitionHash, reason, createdBy]},
+    {sql: AUDIT_INSERT, params: [orgId, createdBy, 'append', 'budget_read_version', `${profileId}:${versionNo}`,
+      JSON.stringify({profileId, versionNo, definitionHash, ...via(authKind)})]},
+  ]);
+}
+
+// 予行を1回足す（回の取り合いは budget_read_previews_sequence が断る）。見本の原本は source_documents の ID で指す
+export async function addBudgetReadPreview(db, orgId, {profileId, versionNo, readVersionId, runNo, sourceDocumentId, baselineReadVersionId, resultHash, summary},
+  {createdBy, authKind}) {
+  await db.batch([
+    {sql: `INSERT INTO budget_read_previews(org_id,read_version_id,run_no,source_document_id,baseline_read_version_id,result_hash,summary_json,created_by)
+      VALUES(?,?,?,?,?,?,?,?)`, params: [orgId, readVersionId, runNo, sourceDocumentId, baselineReadVersionId ?? null, resultHash, JSON.stringify(summary), createdBy]},
+    {sql: AUDIT_INSERT, params: [orgId, createdBy, 'append', 'budget_read_preview', `${profileId}:${versionNo}:${runNo}`,
+      JSON.stringify({profileId, versionNo, runNo, sourceDocumentId, resultHash, ...via(authKind)})]},
+  ]);
+}
+
+// 判定（承認・差し戻し）を1行足す（連番の取り合いは budget_read_approvals_sequence と一意の制約が断る）
+// 承認は、同じ batch の先頭で「最後の予行の回が見た回のまま」「使用中の版（この版を除く承認の最新）が予行で比べた版のまま」を確かめ、
+// 違えば transaction_guards の CHECK で batch ごと止める（受け口が読んでから書くまでの間に予行・判定が入った場合。受け口は 409 にする）
+const DECISION_GUARD = `INSERT INTO transaction_guards(value) SELECT 0 WHERE
+  COALESCE((SELECT MAX(p.run_no) FROM budget_read_previews p WHERE p.org_id=? AND p.read_version_id=?),0)<>?
+  OR COALESCE((SELECT v.id FROM budget_read_versions v WHERE v.org_id=? AND v.profile_id=? AND v.id<>?
+    AND (SELECT a.action FROM budget_read_approvals a WHERE a.org_id=v.org_id AND a.version_id=v.id ORDER BY a.seq DESC LIMIT 1)='approve'
+    ORDER BY v.version_no DESC LIMIT 1),0)<>?`;
+
+export async function addBudgetReadDecision(db, orgId, {profileId, versionNo, versionId, seq, action, reason, previewRunNo, resultHash, baselineReadVersionId}, {createdBy}) {
+  await db.batch([
+    ...(action === 'approve' ? [{sql: DECISION_GUARD, params: [orgId, versionId, previewRunNo, orgId, profileId, versionId, baselineReadVersionId ?? 0]}] : []),
+    {sql: `INSERT INTO budget_read_approvals(org_id,version_id,seq,action,source,reason,created_by) VALUES(?,?,?,?,'member',?,?)`,
+      params: [orgId, versionId, seq, action, reason, createdBy]},
+    {sql: AUDIT_INSERT, params: [orgId, createdBy, action, 'budget_read_version', `${profileId}:${versionNo}`,
+      JSON.stringify({profileId, versionNo, seq, previewRunNo: previewRunNo ?? null, resultHash: resultHash ?? null})]},
+  ]);
 }

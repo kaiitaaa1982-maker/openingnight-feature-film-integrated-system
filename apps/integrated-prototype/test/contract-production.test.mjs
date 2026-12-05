@@ -29,20 +29,22 @@ const version = (overrides = {}) => {
   assert.equal(result.ok, true, JSON.stringify(result.errors));
   return result.value;
 };
-const insertVersion = (db, projectId, {versionNo = 1, budget = 1000000, markup = 1000, fee = 100000, count = 2} = {}) => raw(db,
-  'INSERT INTO contract_production_versions(org_id,project_id,version_no,budget_yen,markup_bps,fee_yen,milestone_count,created_by) VALUES(1,?,?,?,?,?,?,1)',
+// 版を SQL で直に足す（アプリを通さない書き込み）。2026-11-29 からの版は _v2 の表（移行 20261129T0802）。legacy は移行 0013 の表（前からある版の形）
+const insertVersion = (db, projectId, {versionNo = 1, budget = 1000000, markup = 1000, fee = 100000, count = 2, legacy = false} = {}) => raw(db,
+  `INSERT INTO ${legacy ? 'contract_production_versions' : 'contract_production_versions_v2'}(org_id,project_id,version_no,budget_yen,markup_bps,fee_yen,milestone_count,created_by) VALUES(1,?,?,?,?,?,?,1)`,
   [projectId, versionNo, budget, markup, fee, count]);
-const insertMilestone = (db, projectId, {versionNo = 1, seq, dueOn, share}) => raw(db,
-  'INSERT INTO contract_production_milestones(org_id,project_id,version_no,seq,due_on,share_bps) VALUES(1,?,?,?,?,?)', [projectId, versionNo, seq, dueOn, share]);
+const insertMilestone = (db, projectId, {versionNo = 1, seq, dueOn, share, legacy = false}) => raw(db,
+  `INSERT INTO ${legacy ? 'contract_production_milestones' : 'contract_production_milestones_v2'}(org_id,project_id,version_no,seq,due_on,share_bps) VALUES(1,?,?,?,?,?)`,
+  [projectId, versionNo, seq, dueOn, share]);
 
 test('FR-REV-CWORK-035 受託制作の契約の版は型「受託制作」の案件にだけ足せて、版を足して残り、書き換え・削除・番号の飛ばし・古い画面からの書き込みを断る', async (t) => {
   const db = await openTestDb({t});
   const id = await createProject(db);
-  assert.equal(await planning.addContractVersion(db, 1, id, version({contractReference: 'FICT/契約書/架空_第1版.pdf'}), {createdBy: ADMIN}), 1);
+  assert.equal(await planning.addContractVersion(db, 1, id, version({markupBps: 1000, contractReference: 'FICT/契約書/架空_第1版.pdf'}), {createdBy: ADMIN}), 1);
   assert.equal(await planning.addContractVersion(db, 1, id, version({previousVersionNo: 1, budgetYen: 52364117, markupBps: 1250,
     milestones: [{dueOn: '2026-05-01', shareBps: 3333}, {dueOn: '2026-09-01', shareBps: 3334}, {dueOn: '2027-01-01', shareBps: 3333}]}), {createdBy: ADMIN}), 2);
   const {versions, milestones} = await planning.readContractVersions(db, 1, id);
-  // 第1版は既定の受託費率 1000（10%）で 4,827,190.3 → 4,827,190、第2版は 12.5% で 6,545,514.625 → 6,545,514（truncate）
+  // 第1版は受託費率 1000（10%）で 4,827,190.3 → 4,827,190、第2版は 12.5% で 6,545,514.625 → 6,545,514（truncate）
   assert.deepEqual(versions.map((v) => [Number(v.version_no), Number(v.budget_yen), Number(v.markup_bps), Number(v.fee_yen), Number(v.milestone_count), v.contract_reference]), [
     [1, 48271903, 1000, 4827190, 2, 'FICT/契約書/架空_第1版.pdf'],
     [2, 52364117, 1250, 6545514, 3, null],
@@ -56,13 +58,18 @@ test('FR-REV-CWORK-035 受託制作の契約の版は型「受託制作」の案
   assert.equal(await auditRows(), 2, '版を1つ足すごとに変更の記録が1行');
   await rejects(planning.addContractVersion(db, 1, id, version({previousVersionNo: 1}), {createdBy: ADMIN}), 'raise', /stale contract production version/);
   await rejects(insertVersion(db, id, {versionNo: 5}), 'raise', /stale contract production version/);
-  assert.equal(Number((await db.get('SELECT count(*) AS n FROM contract_production_milestones WHERE org_id=1 AND project_id=?', [id])).n), 5);
+  assert.equal(Number((await db.get('SELECT count(*) AS n FROM contract_production_milestones_v2 WHERE org_id=1 AND project_id=?', [id])).n), 5);
   assert.equal(await auditRows(), 2, '断った書き込みは記録を残さない');
   // 版と節目は書き換えも削除もできない（アプリを通さない書き込みでも）
-  await rejects(raw(db, 'UPDATE contract_production_versions SET markup_bps=1500 WHERE org_id=1 AND project_id=?', [id]), 'raise', /append-only/);
-  await rejects(raw(db, 'DELETE FROM contract_production_versions WHERE org_id=1 AND project_id=?', [id]), 'raise', /append-only/);
-  await rejects(raw(db, 'UPDATE contract_production_milestones SET share_bps=1 WHERE org_id=1 AND project_id=?', [id]), 'raise', /append-only/);
-  await rejects(raw(db, 'DELETE FROM contract_production_milestones WHERE org_id=1 AND project_id=?', [id]), 'raise', /append-only/);
+  await rejects(raw(db, 'UPDATE contract_production_versions_v2 SET markup_bps=1500 WHERE org_id=1 AND project_id=?', [id]), 'raise', /append-only/);
+  await rejects(raw(db, 'DELETE FROM contract_production_versions_v2 WHERE org_id=1 AND project_id=?', [id]), 'raise', /append-only/);
+  await rejects(raw(db, 'UPDATE contract_production_milestones_v2 SET share_bps=1 WHERE org_id=1 AND project_id=?', [id]), 'raise', /append-only/);
+  await rejects(raw(db, 'DELETE FROM contract_production_milestones_v2 WHERE org_id=1 AND project_id=?', [id]), 'raise', /append-only/);
+  // 前からある版の表（移行 0013）も書き換え・削除を断る
+  const legacy = await createProject(db, {code: 'FICT-CW-LEGACY'});
+  await insertVersion(db, legacy, {legacy: true, count: 1});
+  await rejects(raw(db, 'UPDATE contract_production_versions SET markup_bps=1500 WHERE org_id=1 AND project_id=?', [legacy]), 'raise', /append-only/);
+  await rejects(raw(db, 'DELETE FROM contract_production_versions WHERE org_id=1 AND project_id=?', [legacy]), 'raise', /append-only/);
   // 型が受託制作でない案件（買付）と型の無い既存の案件（PRJ-DEMO）には足せない。別の組織の案件は外部キーで断る
   const acquisition = await createProject(db, {code: 'FICT-ACQ-1', title: '架空の買付', projectType: 'acquisition', earningType: 'acquisition'});
   await rejects(planning.addContractVersion(db, 1, acquisition, version(), {createdBy: ADMIN}), 'raise', /needs a contract production project/);
@@ -76,24 +83,33 @@ test('FR-REV-CWORK-035 受託制作の契約の版は型「受託制作」の案
   assert.deepEqual(await planning.readLatestContractVersions(db, 2, [id]), []);
 });
 
-test('FR-REV-CWORK-035 受託費が総製作費×受託費率の truncate と違う版と、範囲の外の受託費率・総製作費は、アプリを通さない書き込みでも DB が断る', async (t) => {
+test('FR-REV-CWORK-035 受託費が総製作費×受託費率の truncate と違う版と、幅（0〜10000 bps）の外の受託費率・総製作費は、アプリを通さない書き込みでも DB が断り、率を書かない版は未入力（NULL）のまま', async (t) => {
   const db = await openTestDb({t});
   const id = await createProject(db);
   await rejects(insertVersion(db, id, {budget: 48271903, markup: 1000, fee: 4827191}), 'check'); // 1円多い
   await rejects(insertVersion(db, id, {budget: 48271903, markup: 1000, fee: 4827189}), 'check'); // 1円少ない
-  await rejects(insertVersion(db, id, {budget: 1000000, markup: 999, fee: 99900}), 'check');
-  await rejects(insertVersion(db, id, {budget: 1000000, markup: 1501, fee: 150100}), 'check');
+  await rejects(insertVersion(db, id, {budget: 1000000, markup: -1, fee: 0}), 'check');
+  await rejects(insertVersion(db, id, {budget: 1000000, markup: 10001, fee: 1000100}), 'check');
   await rejects(insertVersion(db, id, {budget: 0, markup: 1000, fee: 0}), 'check');
   await rejects(insertVersion(db, id, {budget: 1000000000001, markup: 1000, fee: 100000000000}), 'check');
   await rejects(insertVersion(db, id, {budget: 1000000.5, markup: 1000, fee: 100000}), 'check');
   await rejects(insertVersion(db, id, {count: 0}), 'check');
   await rejects(insertVersion(db, id, {count: 61}), 'check');
-  // 受託費率を書かなければ既定の 1000（10%）で、受託費はその額でなければ断る
-  await rejects(raw(db, 'INSERT INTO contract_production_versions(org_id,project_id,version_no,budget_yen,fee_yen,milestone_count,created_by) VALUES(1,?,1,1000000,150000,1,1)', [id]), 'check');
-  await raw(db, 'INSERT INTO contract_production_versions(org_id,project_id,version_no,budget_yen,fee_yen,milestone_count,created_by) VALUES(1,?,1,1000000,100000,1,1)', [id]);
-  assert.equal(Number((await db.get('SELECT markup_bps FROM contract_production_versions WHERE org_id=1 AND project_id=?', [id])).markup_bps), 1000);
-  // 境界のちょうど（1500・1兆円）は通る
-  await insertVersion(db, id, {versionNo: 2, budget: 1000000000000, markup: 1500, fee: 150000000000, count: 1});
+  // 受託費率を書かなければ未入力（既定の率を持たない）で、受託費も持てない
+  await rejects(raw(db, 'INSERT INTO contract_production_versions_v2(org_id,project_id,version_no,budget_yen,fee_yen,milestone_count,created_by) VALUES(1,?,1,1000000,100000,1,1)', [id]), 'check');
+  await raw(db, 'INSERT INTO contract_production_versions_v2(org_id,project_id,version_no,budget_yen,milestone_count,created_by) VALUES(1,?,1,1000000,1,1)', [id]);
+  const unrated = await db.get('SELECT markup_bps,fee_yen FROM contract_production_versions_v2 WHERE org_id=1 AND project_id=?', [id]);
+  assert.deepEqual([unrated.markup_bps, unrated.fee_yen], [null, null]);
+  // 境界のちょうど（0・10000・1兆円）は通る。8% と 20%（10〜15% の外）も通る
+  await insertVersion(db, id, {versionNo: 2, budget: 1000000, markup: 0, fee: 0, count: 1});
+  await insertVersion(db, id, {versionNo: 3, budget: 1000000000000, markup: 10000, fee: 1000000000000, count: 1});
+  await insertVersion(db, id, {versionNo: 4, budget: 9500000, markup: 800, fee: 760000, count: 1});
+  await insertVersion(db, id, {versionNo: 5, budget: 9500000, markup: 2000, fee: 1900000, count: 1});
+  // 前からある版の表（移行 0013）の決まりは変えていない（既定 1000・1000〜1500）。その表の行も書き換えない
+  const legacy = await createProject(db, {code: 'FICT-CW-LEGACY'});
+  await rejects(insertVersion(db, legacy, {legacy: true, markup: 800, fee: 80000}), 'check');
+  await raw(db, 'INSERT INTO contract_production_versions(org_id,project_id,version_no,budget_yen,fee_yen,milestone_count,created_by) VALUES(1,?,1,1000000,100000,1,1)', [legacy]);
+  assert.equal(Number((await db.get('SELECT markup_bps FROM contract_production_versions WHERE org_id=1 AND project_id=?', [legacy])).markup_bps), 1000);
 });
 
 test('FR-REV-CWORK-035 節目は月初の日の順に入り、行の数を超えず、最後の行で割合の和がちょうど 10000 になる（アプリを通さない書き込みでも）', async (t) => {
@@ -119,7 +135,7 @@ test('FR-REV-CWORK-035 節目は月初の日の順に入り、行の数を超え
   assert.deepEqual([Number(latest.recorded_milestones), Number(latest.share_total_bps)], [2, 10000]);
 });
 
-test('FR-REV-YOJITSU-044 制作受託の使う率は最新の契約の版の受託費率で、節目の欠けた版（アプリを通さない書き込み）は率を使わず理由を返す', async (t) => {
+test('FR-REV-YOJITSU-044 制作受託の使う率は最新の契約の版の受託費率で、率が未入力の版と節目の欠けた版（アプリを通さない書き込み）は率を使わず理由を返し、0% は 0 を返す', async (t) => {
   const db = await openTestDb({t});
   const id = await createProject(db);
   const rateOf = async () => {
@@ -127,14 +143,23 @@ test('FR-REV-YOJITSU-044 制作受託の使う率は最新の契約の版の受�
     return revenueClassBases(inputs).get(id).rate;
   };
   assert.deepEqual(await rateOf(), {bps: null, source: 'contract', status: null, versionNo: null, reason: 'contract_version_unregistered'});
+  // 率を入れていない版は率を決めず、理由 contract_rate_unentered（0 や既定の率で埋めない）
   await planning.addContractVersion(db, 1, id, version(), {createdBy: ADMIN});
-  assert.deepEqual(await rateOf(), {bps: 1000, source: 'contract', status: null, versionNo: 1, reason: null});
+  assert.deepEqual(await rateOf(), {bps: null, source: 'contract', status: null, versionNo: 1, reason: 'contract_rate_unentered'});
   await planning.addContractVersion(db, 1, id, version({previousVersionNo: 1, markupBps: 1350}), {createdBy: ADMIN});
   assert.deepEqual(await rateOf(), {bps: 1350, source: 'contract', status: null, versionNo: 2, reason: null}, '版を足すと新しい版の率');
-  // 節目を3行と書いて1行しか入れていない第3版（アプリは1回の batch で書くので作らない形）
-  await insertVersion(db, id, {versionNo: 3, budget: 1000000, markup: 1200, fee: 120000, count: 3});
-  await insertMilestone(db, id, {versionNo: 3, seq: 1, dueOn: '2026-05-01', share: 5000});
-  assert.deepEqual(await rateOf(), {bps: null, source: 'contract', status: null, versionNo: 3, reason: 'contract_version_incomplete'});
+  // 0% は「制作委託費なし」で率 0 を返す（未入力と混ぜない）
+  await planning.addContractVersion(db, 1, id, version({previousVersionNo: 2, markupBps: 0}), {createdBy: ADMIN});
+  assert.deepEqual(await rateOf(), {bps: 0, source: 'contract', status: null, versionNo: 3, reason: null});
+  // 節目を3行と書いて1行しか入れていない第4版（アプリは1回の batch で書くので作らない形）
+  await insertVersion(db, id, {versionNo: 4, budget: 1000000, markup: 1200, fee: 120000, count: 3});
+  await insertMilestone(db, id, {versionNo: 4, seq: 1, dueOn: '2026-05-01', share: 5000});
+  assert.deepEqual(await rateOf(), {bps: null, source: 'contract', status: null, versionNo: 4, reason: 'contract_version_incomplete'});
+  // 前からある版（移行 0013 の表）は、その版の率のまま読む（行は書き換えない）
+  const legacy = await createProject(db, {code: 'FICT-CW-LEGACY'});
+  await insertVersion(db, legacy, {legacy: true, markup: 1200, fee: 120000, count: 1});
+  await insertMilestone(db, legacy, {legacy: true, seq: 1, dueOn: '2026-05-01', share: 10000});
+  assert.deepEqual(revenueClassBases(await planning.readRevenueClassInputs(db, 1, [legacy])).get(legacy).rate, {bps: 1200, source: 'contract', status: null, versionNo: 1, reason: null});
 });
 
 // 要件の対応表を写した期待値の作り方（実装を読まずに、fixture と表から独立に計算する）。
@@ -250,7 +275,7 @@ test('FR-REV-CWORK-035 契約の版の受け口は財務の権限のある人だ
   const stale = await call(admin, `/planning/projects/${id}/contract-versions`, {method: 'POST', payload});
   assert.equal(stale.status, 409);
   assert.match(stale.body.error, /ほかの画面で契約の版が足されました/);
-  const invalid = await call(admin, `/planning/projects/${id}/contract-versions`, {method: 'POST', payload: {...payload, previousVersionNo: 1, markupBps: 1600, milestones: [{dueOn: '2026-05-01', shareBps: 9999}]}});
+  const invalid = await call(admin, `/planning/projects/${id}/contract-versions`, {method: 'POST', payload: {...payload, previousVersionNo: 1, markupBps: 10001, milestones: [{dueOn: '2026-05-01', shareBps: 9999}]}});
   assert.equal(invalid.status, 400);
   assert.deepEqual(invalid.body.details.map((e) => e.field), ['markupBps', 'milestones']);
   assert.equal((await audits()).length, auditBefore + 1);
@@ -278,7 +303,8 @@ test('FR-REV-CWORK-035 契約の版の受け口は財務の権限のある人だ
   await raw(db, "UPDATE project_memberships SET permission='edit' WHERE org_id=1 AND project_id=? AND user_id=2", [id]);
   const byEditor = await call(editor, `/planning/projects/${id}/contract-versions`, {method: 'POST', payload: {...payload, previousVersionNo: 1, markupBps: null}});
   assert.equal(byEditor.status, 201, JSON.stringify(byEditor.body));
-  assert.deepEqual([byEditor.body.versionNo, byEditor.body.markupBps, byEditor.body.feeYen], [2, 1000, 5236411]);
+  // 率の null は未入力のまま（既定の 10% に読み替えない。FR-REV-CWORK-035 の 2026-11-29 の改め）
+  assert.deepEqual([byEditor.body.versionNo, byEditor.body.markupBps, byEditor.body.feeYen], [2, null, null]);
   // 断った書き込み（制作担当・権限の無い編集担当）は記録を残さず、編集担当の版は編集担当の ID で残る
   const auditAfterEditor = await audits();
   assert.equal(auditAfterEditor.length, auditBefore + 2);

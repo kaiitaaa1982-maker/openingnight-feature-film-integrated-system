@@ -1,5 +1,5 @@
 // 受託制作の契約の版の入力の画面（行動指標の計画 #3）の欄の文字と受け口の本文の行き来（src/planning/contract-production/contract-version-form-model.mjs）を、
-// DB を使わずに確かめる。期待値は要件 docs/requirements/revenue/contract-work.md の FR-REV-CWORK-035（受託費率は 1000〜1500 bps・既定 1000、
+// DB を使わずに確かめる。期待値は要件 docs/requirements/revenue/contract-work.md の FR-REV-CWORK-035（2026-11-29 の改め: 受託費率は既定なし・未入力あり・0〜10000 bps、
 // 受託費＝総製作費×受託費率の truncate、節目は月初の日×割合で和が 10000）と、kpi-scenario-forecast.md の FR-REV-KPI-006（受託費率は交渉の条件で、
 // 案件の編集の1項目として契約の版に書く）から持ってくる。架空の値だけを使う
 import test from 'node:test';
@@ -23,8 +23,10 @@ test('FR-REV-CWORK-035 案件の選択肢は、売上の4区分の受け口が�
   assert.deepEqual(contractProjectOptions(null), []);
 });
 
-test('FR-REV-CWORK-035 版の無い案件の欄は受託費率が既定の 10%・節目1行 100%、版のある案件は最新の版の値（率は % の文字）から改める', () => {
-  assert.deepEqual(formFromVersion(null), {budget: '', ratePercent: '10', milestones: [{month: '', sharePercent: '100'}], contractReference: '', note: ''});
+test('FR-REV-CWORK-035 版の無い案件の欄は受託費率が空（既定の率を持たない）・節目1行 100%、版のある案件は最新の版の値（率は % の文字。未入力の版は空）から改める', () => {
+  assert.deepEqual(formFromVersion(null), {budget: '', ratePercent: '', milestones: [{month: '', sharePercent: '100'}], contractReference: '', note: ''});
+  assert.equal(formFromVersion({versionNo: 1, budgetYen: 1000, markupBps: null, feeYen: null, contractReference: null, milestones: []}).ratePercent, '');
+  assert.equal(formFromVersion({versionNo: 1, budgetYen: 1000, markupBps: 0, feeYen: 0, contractReference: null, milestones: []}).ratePercent, '0');
   const latest = {versionNo: 2, budgetYen: 52364117, markupBps: 1250, feeYen: 6545514, contractReference: 'FICT/契約書/架空_第2版.pdf',
     milestones: [{seq: 1, dueOn: '2026-05-01', shareBps: 3333}, {seq: 2, dueOn: '2026-09-01', shareBps: 6667}]};
   assert.deepEqual(formFromVersion(latest), {budget: '52,364,117', ratePercent: '12.5',
@@ -42,15 +44,16 @@ test('FR-REV-CWORK-035 欄の文字は受け口の本文（総製作費は整数
   assert.deepEqual([loose.ok, loose.body.previousVersionNo, loose.body.budgetYen, loose.body.markupBps, loose.body.milestones], [true, 0, 1000000, 1500, [{dueOn: '2026-05-01', shareBps: 10000}]]);
 });
 
-test('FR-REV-CWORK-035 範囲の外の受託費率・割合の和は止めずに受け口へ送り（判定は受け口の項目ごとの 400）、読めない欄と空の受託費率だけをここで止める', () => {
-  // 16%・9.99% は bp にして送る（範囲の判定を画面に重ねない）
+test('FR-REV-CWORK-035 幅の外の受託費率・割合の和は止めずに受け口へ送り（判定は受け口の項目ごとの 400）、読めない欄だけをここで止め、空の受託費率は未入力として送る', () => {
+  // 16%・9.99%・120% は bp にして送る（幅の判定を画面に重ねない）
   assert.deepEqual([contractVersionBody(form({ratePercent: '16'}), 0).ok, contractVersionBody(form({ratePercent: '16'}), 0).body.markupBps], [true, 1600]);
   assert.equal(contractVersionBody(form({ratePercent: '9.99'}), 0).body.markupBps, 999);
+  assert.equal(contractVersionBody(form({ratePercent: '120'}), 0).body.markupBps, 12000);
+  assert.equal(contractVersionBody(form({ratePercent: '0'}), 0).body.markupBps, 0);
   assert.equal(contractVersionBody(form({milestones: [{month: '2026-05', sharePercent: '99.99'}]}), 0).ok, true);
-  // 空の受託費率は送らない（受け口は空を既定 10% にするので、打ち間違いで率が黙って既定に戻らないようにする）
+  // 空の受託費率は未入力（null）として送る（既定の率に読み替えない）
   const blank = contractVersionBody(form({ratePercent: ' '}), 0);
-  assert.equal(blank.ok, false);
-  assert.match(blank.errors.markupBps, /受託費率を入れてください（既定は 10%）/);
+  assert.deepEqual([blank.ok, blank.body.markupBps, blank.errors], [true, null, {}]);
   assert.match(contractVersionBody(form({ratePercent: '12.345'}), 0).errors.markupBps, /小数は2桁まで/);
   assert.match(contractVersionBody(form({ratePercent: '十二'}), 0).errors.markupBps, /% の数/);
   // 総製作費: 空・負・小数は止める
@@ -62,14 +65,14 @@ test('FR-REV-CWORK-035 範囲の外の受託費率・割合の和は止めずに
   assert.deepEqual(Object.keys(rows.errors).sort(), ['milestones.1.dueOn', 'milestones.1.shareBps']);
 });
 
-test('FR-REV-CWORK-035 受託費の見込みは総製作費×受託費率の truncate（版に残る額と同じ）で、範囲の外の率と読めない欄では出さない', () => {
+test('FR-REV-CWORK-035 受託費の見込みは総製作費×受託費率の truncate（版に残る額と同じ）で、幅（0〜100%）の外の率と読めない欄・空の率では出さない', () => {
   // 52,364,117 × 12.5% ＝ 6,545,514.625 → 6,545,514
   assert.deepEqual(feePreview(form()), {feeYen: 6545514, budgetYen: 52364117, markupBps: 1250, reason: null});
-  // 範囲の両端は出し、1bp 外は出さない
-  assert.equal(feePreview(form({ratePercent: '10'})).feeYen, 5236411);
-  assert.equal(feePreview(form({ratePercent: '15'})).feeYen, 7854617);
-  assert.deepEqual([feePreview(form({ratePercent: '15.01'})).feeYen, feePreview(form({ratePercent: '15.01'})).reason], [null, 'rate_range']);
-  assert.deepEqual([feePreview(form({ratePercent: '9.99'})).feeYen, feePreview(form({ratePercent: '9.99'})).reason], [null, 'rate_range']);
+  // 幅の両端は出し（0% は 0円）、1bp 外は出さない。10〜15% の外（8%）も出す
+  assert.equal(feePreview(form({ratePercent: '0'})).feeYen, 0);
+  assert.equal(feePreview(form({ratePercent: '100'})).feeYen, 52364117);
+  assert.equal(feePreview(form({ratePercent: '8'})).feeYen, 4189129);
+  assert.deepEqual([feePreview(form({ratePercent: '100.01'})).feeYen, feePreview(form({ratePercent: '100.01'})).reason], [null, 'rate_range']);
   assert.equal(feePreview(form({ratePercent: ''})).reason, 'rate');
   assert.equal(feePreview(form({budget: ''})).reason, 'budget');
   assert.equal(feePreview(form({budget: '0'})).reason, 'budget');

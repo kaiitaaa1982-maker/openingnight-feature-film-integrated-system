@@ -75,9 +75,9 @@ test('every sales group belongs to one of the four sub-areas, and only sales pag
 
 test('subAreaOf follows the design table (計上・MG・ロイヤリティ・製作委員会)', () => {
   const expected = {
-    uriage: ['売上', '売上集計シート', '経費集計シート', '原本取り込み', 'フォルダ', '売上データ編集', '報告書マッピング', '請求・入金', '月別消込', '入出金', '税ルール・台帳', '帳票センター', '収支', 'PL・BS', '分析・Lightdash', 'シナリオの比較', '予実管理', '経費', 'デモ資料'],
+    uriage: ['売上', '売上集計シート', '経費集計シート', '原本取り込み', 'フォルダ', '売上データ編集', '報告書マッピング', '請求・入金', '月別消込', '入出金', '税ルール・台帳', '帳票センター', '収支', 'PL・BS', '報酬', '分析・Lightdash', 'シナリオの比較', '予実管理', '経費', 'デモ資料'],
     mg: ['MG契約・台帳', 'MG 買付', '権利先・MG帳票'],
-    royalty: ['ロイヤリティフォルダ', 'ロイヤリティ作成', 'ロイヤリティ集計', 'ロイヤリティ報告書', 'ロイヤリティ契約', '権利・分配'],
+    royalty: ['ロイヤリティフォルダ', 'ロイヤリティ作成', 'ロイヤリティ集計', 'ロイヤリティ報告書', 'ロイヤリティ契約', 'ロイヤリティ条件の下書き', '権利・分配'],
     committee: ['委員会月次収支', '製作委員会', '委員会の台帳'],
   };
   for (const [sub, pages] of Object.entries(expected)) for (const page of pages) assert.equal(subAreaOf(page), sub, page);
@@ -121,7 +121,7 @@ test('the sub-area tab model marks the selected tab and drops sub-areas with no 
   const tabs = subAreaTabs('royalty');
   assert.deepEqual(tabs.map((tab) => tab.label), ['計上', 'MG', 'ロイヤリティ', '製作委員会']);
   assert.deepEqual(tabs.filter((tab) => tab.selected).map((tab) => tab.id), ['royalty']);
-  assert.deepEqual(tabs.map((tab) => tab.pageCount), [19, 3, 6, 3], '計上は経費集計シートとシナリオの比較とフォルダの見本と予実管理と入出金の履歴を含めて19画面。ロイヤリティはフォルダを含めて6画面。製作委員会は契約の式と台帳を含めて3画面');
+  assert.deepEqual(tabs.map((tab) => tab.pageCount), [20, 3, 7, 3], '計上は経費集計シートとシナリオの比較とフォルダの見本と予実管理と入出金の履歴と報酬を含めて20画面。ロイヤリティはフォルダと条件の下書きを含めて7画面。製作委員会は契約の式と台帳を含めて3画面');
   const withoutMg = subAreaTabs('uriage', new Set(['MG契約・台帳', 'MG 買付', '権利先・MG帳票']));
   assert.deepEqual(withoutMg.map((tab) => tab.id), ['uriage', 'royalty', 'committee']);
   assert.deepEqual(subAreaTabs('uriage', hiddenPagesForRole('production')), []);
@@ -175,7 +175,7 @@ test('production hides every sales page automatically; other roles keep the visi
   for (const page of [...SALES_PAGES, ...EIGYO_PAGES]) assert.ok(production.has(page), page);
   for (const page of [...PRODUCTION_HIDDEN_WORK_PAGES, ...ADMIN_ONLY_PAGES]) assert.ok(production.has(page), page);
   const visible = (hidden, pages) => pages.filter((page) => !hidden.has(page));
-  assert.deepEqual(visible(production, WORK_PAGES), ['フォルダ一覧', 'ホーム', '全案件', '作品・商品マスタ', '企画・作品', 'プロデュース管理', 'プリプロ', '許可申請', '小道具', '制作', '台本・香盤', '撮影の記録', '業務ひな型', 'ポスプロ', '宣伝']);
+  assert.deepEqual(visible(production, WORK_PAGES), ['フォルダ一覧', 'ホーム', '全案件', '作品・商品マスタ', '企画・作品', 'プロデュース管理', 'プリプロ', 'ロケハン', '許可申請', '小道具', '制作', '台本・香盤', 'ロケ香盤', '撮影の記録', '業務ひな型', 'ポスプロ', '宣伝']);
   assert.deepEqual(visible(production, SALES_PAGES), []);
   assert.deepEqual(visible(production, EIGYO_PAGES), []);
   assert.deepEqual(visibleGroups('sales', production), []);

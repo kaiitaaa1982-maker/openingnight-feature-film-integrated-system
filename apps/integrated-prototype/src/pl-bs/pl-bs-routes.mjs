@@ -97,6 +97,8 @@ export function registerPlBsRoutes(app, ctx) {
         workPl: report.workPl, workDetail: report.workDetail, workBalances: report.workBalances, bsUnavailable: report.bsUnavailable,
         expenseClassification: report.expenseClassification,
         companyPl: scope.company ? report.companyPl : null, companyBs: scope.company ? report.companyBs : null,
+        // 会社の受託の段（受託制作の締めた案件の実績・見込み・額を出せない案件）。会社全体を見てよい人だけ。受託制作の案件が無い組織は出さない
+        ...(scope.company && report.contractProduction ? {contractProduction: report.contractProduction} : {}),
         checks: scope.company ? report.checks : report.checks.filter((row) => row.scope === 'work'),
         // 入金ベースの未確定の入出金（期間）。作品に付かない分は会社の数字なので、会社全体を見られる人だけに返す
         unsettled: report.unsettled ? {rows: scope.company ? report.unsettled.rows : report.unsettled.rows.filter((row) => row.workId !== null)} : null,

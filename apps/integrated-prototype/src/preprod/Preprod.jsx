@@ -84,7 +84,8 @@ export default function Preprod({data, request, onNavigate}) {
   if (state.error) return <div className="pp"><p className="pp-stop">{state.error}</p></div>;
   if (!doc) return <div className="pp"><p className="pp-sub">読み込み中</p></div>;
   const s = doc.summary;
-  const go = (t) => (t.view ? setView(t.view) : onNavigate?.(t.page, t.tab ? {tab: t.tab} : {}));
+  // 行き先の条件は params（ロケハンの段など）か、香盤・日々スケのタブ（tab）
+  const go = (t) => (t.view ? setView(t.view) : onNavigate?.(t.page, t.params || (t.tab ? {tab: t.tab} : {})));
   const canEdit = Boolean(state.plans);
   const save = (path) => async (v) => { await request(`/preprod/works/${workId}/${path}`, {method: 'POST', body: JSON.stringify(v)}); setEdit(null); setReloadNo((n) => n + 1); };
   const sceneOptions = Object.fromEntries([['', '—'], ...doc.scenes.map((sc) => [String(sc.id), `S#${sc.no}`])]);
@@ -192,7 +193,7 @@ export default function Preprod({data, request, onNavigate}) {
 
           <Chapter no="06" title="ロケ地" art version={version}>
             <table><thead><tr><th>ロケ地</th><th>撮影日</th><th>住所</th><th>控室</th><th>駐車場</th><th>設備</th></tr></thead>
-              <tbody>{doc.locations.map((l) => <tr key={l.name}><td>{l.name}</td><td>{l.days.map(md).join('・')}</td><td>{l.address || <span className="pp-tag red">未入力</span>}</td><td>{l.greenRoom}</td><td>{l.parking}</td><td>{l.facilities}</td></tr>)}</tbody></table>
+              <tbody>{doc.locations.map((l) => <tr key={l.name}><td>{l.name}</td><td>{l.days.map(md).join('・')}</td><td>{l.address || <span className="pp-tag red">未入力</span>}</td><td>{l.greenRoom}</td><td>{l.parking}{l.parkings.length > 0 && <ol className="pp-parkings" aria-label={`${l.name}の駐車場`}>{l.parkings.map((p) => <li key={p.no}><span className="pp-num">{p.no}</span> {p.name}{p.address && <span className="pp-sub"> {p.address}</span>}{p.href && <> <a href={p.href} target="_blank" rel="noopener noreferrer">地図</a></>}</li>)}</ol>}</td><td>{l.facilities}</td></tr>)}</tbody></table>
           </Chapter>
 
           <Chapter no="07" title="キャスト" version={version}>

@@ -1,0 +1,285 @@
+{
+ "_about": "verify の機能の地図（core の .claude/skills/verify/features/*.md）ごとに、デモの組織（DEMO-SALES）でその機能を試せる架空データをどの seed の節（scripts/seed-all-demo.mjs の DEMO_SEED_STEPS の key）が入れるかを書く。seed は節の key、対象外は理由つき、未整備はまだデモで試せない（または確かめていない）借り。機能を足す PR は、ここに1行足す（test/demo-coverage.test.mjs が載せ忘れと未整備の増加を落とす）。会社ルートの plans/2026-11-30-demo-real-parity.md の手順3",
+ "features": {
+  "actual-lines-sheet": {
+   "seed": "showcase"
+  },
+  "all-works": {
+   "seed": "kouban"
+  },
+  "billing": {
+   "seed": "sales"
+  },
+  "broadcast-windows": {
+   "seed": "broadcast"
+  },
+  "budget": {
+   "seed": "showcase"
+  },
+  "budget-read-definitions": {
+   "state": "未整備"
+  },
+  "business-data-storage": {
+   "state": "対象外",
+   "reason": "原本の置き場（R2）は本番の組織だけが使い、デモの組織は前の版の取り込みと同期の記録を断る（brain の D-043・FR-CORE-DATA-068）。手元は ON_BUSINESS_DATA_DIR の架空のファイルで確かめる（verify の business-data-storage）"
+  },
+  "cast-list": {
+   "seed": "kouban"
+  },
+  "cast-ng-days": {
+   "seed": "kouban"
+  },
+  "chotatsu": {
+   "state": "未整備"
+  },
+  "committee-ledger": {
+   "state": "未整備"
+  },
+  "company-pl-contract": {
+   "seed": "contract-production"
+  },
+  "compensation": {
+   "state": "未整備"
+  },
+  "demo-entry": {
+   "seed": "kouban"
+  },
+  "eigyo-review-fixes": {
+   "seed": "eigyo"
+  },
+  "expense-folders": {
+   "seed": "expenses"
+  },
+  "expense-sheet": {
+   "seed": "expenses"
+  },
+  "expenses": {
+   "seed": "expenses"
+  },
+  "folder-sales-reports": {
+   "state": "対象外",
+   "reason": "フォルダの見本は画面に架空データを内蔵する（folders-preview-model.mjs。mode local の見本）"
+  },
+  "ipad-touch": {
+   "state": "対象外",
+   "reason": "端末の見え方を横断して見る機能で、ほかの機能のデータを使う"
+  },
+  "kikaku-budget-draft": {
+   "state": "未整備"
+  },
+  "kikaku-document-link": {
+   "state": "未整備"
+  },
+  "kikaku-document-open": {
+   "state": "未整備"
+  },
+  "kikaku-named-documents": {
+   "state": "対象外",
+   "reason": "外の置き場（R2）の目録の取り込みで入る原本が前提で、デモの組織は業務データの置き場に接続しない（レシピは使い捨て DB に架空の目録を入れる）"
+  },
+  "kikaku-outline": {
+   "state": "未整備"
+  },
+  "kikaku-trial-book": {
+   "state": "未整備"
+  },
+  "line-ledger": {
+   "seed": "line-ledger"
+  },
+  "kouban-demo": {
+   "seed": "kouban"
+  },
+ "line-producer-outlook": {
+   "seed": "line-producer"
+  },
+  "location-layout": {
+   "state": "未整備"
+  },
+  "location-parkings": {
+   "state": "未整備"
+  },
+  "location-points": {
+   "seed": "road-use"
+  },
+  "location-scout-entry": {
+   "seed": "road-use"
+  },
+  "location-scouts": {
+   "state": "未整備"
+  },
+  "login-roles": {
+   "state": "対象外",
+   "reason": "ログインと役割は組織を問わない土台。デモの組織にも同じ所属の仕組みで入る"
+  },
+  "mg-sell-list": {
+   "seed": "sales"
+  },
+  "partner-lists": {
+   "seed": "eigyo"
+  },
+  "permits": {
+   "seed": "genba"
+  },
+  "pl-bs": {
+   "seed": "plbs"
+  },
+  "preprod": {
+   "seed": "genba"
+  },
+  "production-actual-lines": {
+   "seed": "showcase"
+  },
+  "project-money": {
+   "seed": "contract-production"
+  },
+  "project-plbs": {
+   "seed": "contract-production"
+  },
+  "proposals": {
+   "seed": "eigyo"
+  },
+  "props": {
+   "seed": "genba"
+  },
+  "props-board": {
+   "seed": "genba"
+  },
+  "release-windows": {
+   "seed": "eigyo"
+  },
+  "remainder-amounts": {
+   "seed": "contract-production"
+  },
+  "remainder-close": {
+   "seed": "contract-production"
+  },
+  "remainder-payout": {
+   "seed": "contract-production-payout"
+  },
+  "remainder-terms": {
+   "seed": "contract-production"
+  },
+  "road-use-request": {
+   "seed": "road-use"
+  },
+  "role-cleanup": {
+   "seed": "kouban"
+  },
+  "room-assignment": {
+   "state": "未整備"
+  },
+  "royalty-agreements": {
+   "seed": "sales"
+  },
+  "royalty-folder": {
+   "seed": "sales"
+  },
+  "royalty-term-drafts": {
+   "state": "未整備"
+  },
+  "sales-activity-results": {
+   "seed": "scenario"
+  },
+  "sales-import-detect": {
+   "seed": "showcase"
+  },
+  "sales-manual": {
+   "state": "未整備"
+  },
+  "sales-sheet": {
+   "seed": "eigyo"
+  },
+  "sales-sheet-findability": {
+   "seed": "eigyo"
+  },
+  "scenario-compare": {
+   "seed": "scenario"
+  },
+  "schedule-commit": {
+   "seed": "kouban"
+  },
+  "script-structuring": {
+   "seed": "kouban"
+  },
+  "sheet-sample": {
+   "state": "対象外",
+   "reason": "表の見本は画面に架空データを内蔵する（sheet-sample-data.mjs。mode local の見本）"
+  },
+  "shoot-records": {
+   "state": "未整備"
+  },
+  "shooting-day-location": {
+   "seed": "genba"
+  },
+  "source-derived": {
+   "state": "対象外",
+   "reason": "原本の置き場（R2）は本番の組織だけが使い、デモの組織は断る（brain の D-043・FR-CORE-DATA-068）。手元は ON_BUSINESS_DATA_DIR の架空のファイルで確かめる"
+  },
+  "source-explorer": {
+   "state": "対象外",
+   "reason": "原本の置き場（R2）は本番の組織だけが使い、デモの組織は断る（brain の D-043・FR-CORE-DATA-068）。手元は ON_BUSINESS_DATA_DIR の架空のファイルで確かめる"
+  },
+  "source-revision": {
+   "state": "対象外",
+   "reason": "原本の置き場（R2）は本番の組織だけが使い、デモの組織は断る（brain の D-043・FR-CORE-DATA-068）。手元は ON_BUSINESS_DATA_DIR の架空のファイルで確かめる"
+  },
+  "source-upload": {
+   "state": "対象外",
+   "reason": "原本の置き場（R2）は本番の組織だけが使い、デモの組織は断る（brain の D-043・FR-CORE-DATA-068）。手元は ON_BUSINESS_DATA_DIR の架空のファイルで確かめる"
+  },
+  "source-viewer": {
+   "state": "未整備"
+  },
+  "source-viewer-docx": {
+   "state": "未整備"
+  },
+  "source-viewer-pptx": {
+   "state": "未整備"
+  },
+  "source-viewer-video": {
+   "state": "対象外",
+   "reason": "原本の置き場（R2）は本番の組織だけが使い、デモの組織は断る（brain の D-043・FR-CORE-DATA-068）。手元は ON_BUSINESS_DATA_DIR の架空のファイルで確かめる"
+  },
+  "source-viewer-xlsx": {
+   "state": "未整備"
+  },
+  "tax-rules": {
+   "state": "未整備"
+  },
+  "team-invite": {
+   "state": "対象外",
+   "reason": "招待は組織を問わない土台。デモの組織の招待は実在の人を入れることになるので架空データを置かない"
+  },
+  "transitions": {
+   "state": "未整備"
+  },
+  "trial-compare": {
+   "state": "未整備"
+  },
+  "view-mode": {
+   "state": "対象外",
+   "reason": "表示の切り替えは組織を問わない土台"
+  },
+  "work-catalog": {
+   "seed": "masters"
+  },
+  "work-master": {
+   "seed": "masters"
+  },
+  "script-agreements": {
+   "seed": "kouban"
+  },
+  "work-roles": {
+   "state": "未整備"
+  },
+  "work-templates-checkbox": {
+   "state": "未整備"
+  },
+  "work-templates-paste": {
+   "state": "未整備"
+  },
+  "yojitsu-folder": {
+   "state": "未整備"
+  }
+ }
+}

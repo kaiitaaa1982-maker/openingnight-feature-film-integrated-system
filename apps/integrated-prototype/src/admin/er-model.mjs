@@ -45,9 +45,9 @@ export const TABLE_LABELS = Object.freeze({
   source_check_runs: '検査の結果（回）', source_sampling_reviews: '抜き取りの記録',
   // 予算書の版・行・検査の結果・確定の記録（移行 0024。予算書作成）
   // ポストプロダクションの版・指摘・対応・タスク・納品物（移行 0048）
-  post_cuts: '編集の版', post_notes: 'ポスプロの指摘', post_note_actions: '指摘への対応', post_tasks: 'ポスプロの工程のタスク', post_task_events: 'タスクの記録',
+  post_schedule_versions: '仕上げ予定の版', post_cuts: '編集の版', post_notes: 'ポスプロの指摘', post_note_actions: '指摘への対応', post_tasks: 'ポスプロの工程のタスク', post_task_events: 'タスクの記録',
   post_deliverable_items: '納品物の行', post_deliverable_events: '納品物の状態の記録',
-  budget_versions: '予算書（版）', budget_version_lines: '予算書の行', budget_check_runs: '予算書の検査の結果（回）', budget_fixes: '予算書の確定の記録', source_documents: '共通の原本', source_document_moves: '原本の場所の移動',
+  budget_versions: '予算書（版）', budget_version_lines: '予算書の行', budget_check_runs: '予算書の検査の結果（回）', budget_fixes: '予算書の確定の記録', source_documents: '共通の原本', source_document_moves: '原本の場所の移動', source_document_revisions: '原本の版の結び',
   // プロデュース管理の進行表（移行 0047）
   produce_tasks: '進行表のチケット（版）', produce_task_events: '進行表の着手・完了の記録', produce_task_checks: '進行表のチェック項目',
   produce_task_posts: '進行表の掲示板', produce_task_links: '進行表の関連する場所', produce_task_templates: '進行表のテンプレート（版）', produce_task_template_items: '進行表のテンプレートの行',
@@ -61,10 +61,11 @@ export const TABLE_LABELS = Object.freeze({
   budget_version_templates: '予算書の版の型', budget_line_items: '予算書の行の内訳',
   // 予算書の読み取りの定義（移行 0066）
   budget_read_profiles: '予算書の読み取りの定義', budget_read_versions: '予算書の読み取りの定義（版）', budget_read_approvals: '予算書の読み取りの定義の判定',
-  budget_version_reads: '予算書の版を読んだ定義',
+  budget_version_reads: '予算書の版を読んだ定義', budget_read_previews: '予算書の読み取りの定義の予行',
   // 企画（移行 0050）
   planning_documents: '企画の原本の結び付き', planning_profile_versions: '企画の項目（版）', planning_profile_people: '企画の体制の候補',
   planning_trial_versions: '試算（版）', planning_trial_rates: '試算の率', planning_trial_lines: '試算の詳細の行', planning_trial_investments: '試算の出資',
+  planning_trial_books: '試算の写し（版）', planning_trial_book_scenarios: '試算の写しのシナリオ', planning_trial_book_channels: '試算の写しの流通の内訳', planning_trial_book_months: '試算の写しの月の入出金',
   project_owner_versions: '案件の担当者（版）', planning_materials: '企画の素材', planning_facts: '企画の事実（抜き出し）',
   // 撮影の結果・撮影日の記録の原本・日報の項目（移行 0051。プロダクションの撮影の記録）
   shooting_scene_results: '撮影の結果', shooting_day_records: '撮影日の記録の原本', shooting_day_report_items: '日報の項目',
@@ -81,6 +82,19 @@ export const TABLE_LABELS = Object.freeze({
   permit_offices: '許可申請の提出先', permit_office_versions: '許可申請の提出先の設定の版', permit_applications: '許可申請', permit_application_versions: '許可申請の版', permit_application_documents: '許可申請の原本の結び付き',
   // 小道具の品目と打ち合わせ（移行 0061）
   prop_meetings: '小道具の打ち合わせ', prop_items: '小道具の品目', prop_item_versions: '小道具の品目の版',
+  // 作品ごとの役目（移行 20261130T0538_work_roles）
+  work_role_grants: '作品ごとの役目',
+  script_review_agreements: '台本の確認版への合意',
+  line_ledger_versions: '現場制作費台帳の保存版',
+  cast_members: 'キャスト',
+  cast_managers: 'キャストのマネージャー',
+  cast_cm_conflicts: 'キャストの CM の競合案件',
+  cast_role_links: '役とキャストの結び付き',
+  cast_ng_receipts: 'キャストの NG 日の受け取り',
+  cast_ng_days: 'キャストの NG 日',
+  // 台本の稿・ロケ香盤・予算の見通し・進言（移行 20261204T1010_script_revisions）
+  script_revisions: '台本の稿', script_revision_scenes: '台本の稿のシーン', script_revision_scene_roles: '台本の稿のシーンの役',
+  script_scene_matches: '稿のシーン番号の結び', budget_driver_marks: '予算書の行の駆動の印', budget_outlook_settings: '見通しの基準稿と前提', outlook_advices: '予算の見通しの進言',
   // 制作部の業務のひな型（移行 0057）
   work_template_folders: '業務のひな型のフォルダ', work_templates: '業務のひな型', work_template_versions: '業務のひな型の版', work_template_folder_revisions: '業務のひな型のフォルダの直し', work_template_moves: '業務のひな型の移動', work_template_files: '業務のひな型の原本（Office）',
   // 現場の連絡帳（移行 0055。共通の部品 src/notebook/）
@@ -124,7 +138,7 @@ export const TABLE_LABELS = Object.freeze({
   joint_committee_snapshots: '共同製作の報告', joint_funding_events: '共同製作の出資', joint_production_milestones: '共同製作の制作段階',
   joint_business_holidays: '共同製作の休業日',
   royalty_agreements: 'ロイヤリティ契約', royalty_term_versions: 'ロイヤリティ契約の条件版', royalty_term_channels: 'ロイヤリティ条件版の対象流通',
-  royalty_term_expense_categories: 'ロイヤリティ条件版の控除する経費の費目', royalty_schedule_versions: 'ロイヤリティのサイクルの版', royalty_schedule_phases: 'ロイヤリティのサイクルのフェーズ',
+  royalty_term_expense_categories: 'ロイヤリティ条件版の控除する経費の費目', royalty_term_drafts: 'ロイヤリティ条件版の下書き（2回の読み）', royalty_term_draft_decisions: 'ロイヤリティ条件版の下書きの判定', royalty_schedule_versions: 'ロイヤリティのサイクルの版', royalty_schedule_phases: 'ロイヤリティのサイクルのフェーズ',
   royalty_manual_accruals: 'ロイヤリティの実額の計上', royalty_irregular_entries: 'ロイヤリティのイレギュラーの台帳', royalty_statements: 'ロイヤリティ報告書（確定版）',
   royalty_statement_voids: 'ロイヤリティ報告書の取消', royalty_statement_lines: 'ロイヤリティ報告書の明細', royalty_statement_events: 'ロイヤリティの報告・支払の記録', royalty_statement_calculation_parts: 'ロイヤリティ報告書の計算の内容（分割保存）',
   expense_file_placements: '経費の原本を置いた月', expense_file_placement_voids: '経費の原本を外した記録', expense_month_closures: '経費の月の締め',
@@ -135,6 +149,50 @@ export const TABLE_LABELS = Object.freeze({
   mg_version_products: 'MG条件版の対象商品', mg_version_phases: 'MG条件版の日程', mg_contract_links: 'MG契約の対応', mg_ledger_entries: 'MG台帳の記帳',
   scenes: 'シーン', shooting_days: '撮影日', day_scene_assignments: '撮影日ごとのシーン', prep_tasks: '撮影準備の作業',
   production_revisions: '制作情報の改訂', production_characters: '役', production_locations: 'ロケ地', production_location_plans: 'ロケ地の見取り図',
+  // ロケ地の下の駐車場（移行 0071。番号は仮）
+  production_location_parkings: 'ロケ地の駐車場',
+  // ロケ地の下の地点と写真（移行 20261126T1945）
+  production_location_points: 'ロケ地の地点', production_location_point_photos: '地点の写真',
+  // ロケハン香盤（移行 20261126T1946）
+  production_location_scouts: 'ロケハン', production_location_scout_stops: 'ロケハンの地点',
+  // ロケ地の配置図（移行 20261126T1947）
+  production_location_layouts: 'ロケ地の配置図', production_location_zones: '配置図の区画', production_location_wires: '配置図の配線',
+  production_location_equipment: '区画の備品', production_location_layout_photos: '区画の写真・備品の画像',
+  // 役の格と部屋割り（移行 20261126T1948）
+  production_character_tier_heads: '役の格の版', production_character_tiers: '役の格', production_room_assignments: '部屋割り', production_room_assignment_rows: '部屋割りの行',
+  // 道路使用の依頼（移行 20261126T1949）
+  production_road_use_requests: '道路使用の依頼',
+  road_use_ai_calls: '道路使用の申請書の文章を AI に頼んだ回',
+  road_use_ai_results: '道路使用の申請書の文章を AI に頼んだ結果',
+  production_road_use_marks: '道路使用の依頼のカメラと被写体の印',
+  production_road_use_phrases: '道路使用の申請書の定型文',
+  production_road_use_details: '道路使用の依頼の車両と使うシーン',
+  production_road_use_leads: '道路使用の依頼の現場責任者',
+  permit_applicant_versions: '許可申請の申請者の版',
+  // 報酬の行（移行 20261126T2350_compensation_lines）。本人だけが読む表で、データ一覧・一括出力には出さない
+  compensation_lines: '報酬の行',
+  // AI に報酬の行を入れさせる委任（移行 20261128T0622_compensation_delegations）。額は持たない
+  compensation_delegations: '報酬の行の AI への委任',
+  // 受託制作の契約の版（2026-11-29 から。受託費率は未入力か 0〜100%。移行 20261129T0802）
+  contract_production_versions_v2: '受託制作の契約（版。率が未入力・0〜100%）', contract_production_milestones_v2: '受託制作の契約の支払いの節目（版。率が未入力・0〜100%）',
+  contract_production_version_numbers: '受託制作の契約の版の番号の控え',
+  // 取り分の条件の版と、取引先の法人か個人か（移行 20261129T0803）
+  remainder_terms_versions: '取り分の条件（版）', remainder_terms_parties: '取り分の条件の受け取り手', remainder_terms_fees: '取り分の条件のプロデューサーフィー',
+  remainder_terms_destinations: '取り分の条件の残金の行き先', partner_legal_forms: '取引先の法人か個人か',
+  // 締め（実費の確定の記録。移行 20261130T2211）
+  remainder_closings: '締めの記録', remainder_closing_lines: '締めの記録の行', remainder_close_marks: '締めの止め（案件ごと）',
+  // 渡す（締めの記録の個人の行と経費の行の結び。移行 20261204T0608）
+  remainder_payouts: '渡すの結び',
+  // 置き場（R2）の同期の記録（移行 20261201T1617_business_data_sync_runs）。件数だけ
+  business_data_sync_runs: '置き場の同期の記録',
+  // 企画の骨子（移行 20261127T0001）
+  planning_outline_versions: '企画の骨子（節の版）', planning_outline_lines: '企画の骨子の行',
+  // Google の文書の目印（移行 20261127T0901）
+  source_gdrive_documents: 'Google の文書の目印',
+  // 撮影の切り替えの所要時間（移行 20261127T0930）
+  shooting_transition_rule_versions: '切り替えの決まりの版',
+  production_character_prep_versions: '役の準備の分の版',
+  production_transition_marks: '切り替えの印',
   production_scene_details: 'シーンの詳細', production_appearances: '出演（シーン×役）', production_looks: '衣装・メイク',
   production_scene_looks: 'シーンの衣装・メイク', production_day_slots: '撮影日の時間割', production_calls: '集合・呼び出し',
   workflow_raw_artifacts: '受領した原本', workflow_script_reviews: '台本の確認', workflow_schedule_previews: '香盤の確認',

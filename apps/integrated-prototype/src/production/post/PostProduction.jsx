@@ -4,6 +4,7 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {Notice} from '../../ui/Notice.jsx';
 import './post.css';
+import FinishingCalendar from './FinishingCalendar.jsx';
 
 const VIMEO_ORIGIN = 'https://player.vimeo.com';
 const STATUS_TONE = {delivered: 'ok', in_review: 'warn', making: 'warn', redo: 'bad', pending: ''};
@@ -77,7 +78,7 @@ function PostWork({request, workId, onBack}) {
   }, [load]);
   const post = useCallback((path, body) => request(`${base}${path}`, {method: 'POST', body}), [request, base]);
   if (!data) return <section className="pp">{error ? <Notice error={error} onRetry={load} retryLabel="読み直す" /> : <p aria-busy="true">読込中…</p>}</section>;
-  const tabs = [['home', 'ホーム'], ['phase', '工程'], ['review', '動画とメモ'], ['deliverables', '納品物']];
+  const tabs = [['home', 'ホーム'], ['calendar', '仕上げ予定表'], ['phase', '工程'], ['review', '動画とメモ'], ['deliverables', '納品物']];
   return (
     <section className="pp" data-page="post-work" aria-busy={busy}>
       <div className="pp-head"><button type="button" onClick={onBack}>← 作品の一覧</button><h2>{data.work.title}<small>{data.work.code}</small></h2></div>
@@ -86,6 +87,7 @@ function PostWork({request, workId, onBack}) {
       </div>
       {error && <Notice error={error} onRetry={load} retryLabel="読み直す" />}
       {tab === 'home' && <Home data={data} onPhase={(p) => { if (p === 'delivery') setTab('deliverables'); else { setPhase(p); setTab('phase'); } }} />}
+      {tab === 'calendar' && <FinishingCalendar work={data.work} today={data.today} request={request} />}
       {tab === 'phase' && <Phase data={data} phase={phase} setPhase={setPhase} act={act} post={post} />}
       {tab === 'review' && <Review data={data} act={act} post={post} />}
       {tab === 'deliverables' && <Deliverables data={data} act={act} post={post} />}

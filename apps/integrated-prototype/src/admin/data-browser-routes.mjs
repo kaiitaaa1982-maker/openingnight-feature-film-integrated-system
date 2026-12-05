@@ -8,7 +8,8 @@ import {objects} from '../design-model.mjs';
 // 自組織の行だけ（org_id のある表）。セッション・利用者・組織・内部の排他用の表は出さず、秘密に見える列は伏せる。
 // 案件収支の予実の目標の版・計画の版とその子表・採用の記録（移行 0014）は、額から代表の報酬が割り戻せるので、管理者にも表名ごと出さない
 // （額は src/revenue/revenue-store.mjs の読み取りが owner 本人にだけ返す。FR-REV-YOJITSU-006、行動指標の計画 K2-12）
-export const OWNER_ONLY_TABLES = Object.freeze(['yojitsu_target_versions', 'yojitsu_plan_versions', 'yojitsu_plan_amounts', 'plan_adoptions']);
+// 報酬の行（移行 20261126T2350_compensation_lines。フェーズ1 #17）と、その AI への委任（移行 20261128T0622）も同じ。行は src/accounting/compensation/compensation-store.mjs の読み取りが owner 本人にだけ返す（FR-ACCT-COMP-002）
+export const OWNER_ONLY_TABLES = Object.freeze(['yojitsu_target_versions', 'yojitsu_plan_versions', 'yojitsu_plan_amounts', 'plan_adoptions', 'compensation_lines', 'compensation_delegations']);
 // 案件収支の予実の活動記録とその取消（移行 0015）は、行動履歴を会社の人に見せるかの裁定（D-039 の未決。R4）まで記録した人の本人の行だけに
 // 返すので、管理者にも表名ごと出さない（行は src/revenue/revenue-store.mjs の readActivityRecords が本人にだけ返す。FR-REV-YOJITSU-037）
 export const CREATOR_ONLY_TABLES = Object.freeze(['yojitsu_activity_records', 'yojitsu_activity_cancellations']);

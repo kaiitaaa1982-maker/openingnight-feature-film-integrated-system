@@ -1,0 +1,7 @@
+{
+  "effectiveFrom": "2026-04",
+  "calcMethod": "rate",
+  "baseKind": "gross_sales",
+  "rateBps": 500,
+  "clauseReference": "架空の契約 第5条"
+}

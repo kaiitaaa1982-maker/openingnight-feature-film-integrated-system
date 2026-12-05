@@ -4,14 +4,14 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {buildExpenseSamples} from '../../../../../apps/integrated-prototype/scripts/build-expense-samples.mjs';
-import {openSubArea,openPage,until,runId} from './_sales.mjs';
+import {openPage,until,runId} from './_sales.mjs';
 const json=async(api,path)=>(await api.get('/api'+path)).json();
 export default async({page,shot,step,api})=>{
  const directory=await mkdtemp(join(tmpdir(),'req6-browser-')),run=runId();
  try{
   const [sample]=await buildExpenseSamples(directory),options=await json(api,'/expense-sheet/options'),settings=(await json(api,'/expense-accounting/settings')).settings;
   const project=options.projects.find(p=>p.code==='DEMO-EXP-COMMON'),partner=options.partners.find(p=>p.code==='DEMO-PARTNER-EOM'),tax=settings.taxes.find(t=>t.code==='DEMO-TAX-10'),wh=settings.withholding.find(w=>w.code==='DEMO-WH-NONE');assert.ok(project&&partner&&tax&&wh,'seed-all-demoで依頼6の架空データを投入してください');
-  await openSubArea(page,'計上',{expectPage:'帳票センター'});await page.getByRole('navigation',{name:'売上基幹・計上',exact:true}).getByRole('link',{name:/^経費集計シート/}).click();await page.getByRole('heading',{name:'経費集計シート',level:2,exact:true}).waitFor();
+  await openPage(page,'経費集計シート');await page.getByRole('heading',{name:'経費集計シート',level:2,exact:true}).waitFor();
   const tabs=page.getByRole('group',{name:'経費の業務'}),sets=page.getByRole('group',{name:'列セット'});await page.getByLabel('基準日',{exact:true}).fill('2026-11-30');
   for(const [label,count,last] of [['基本33列',33,'証憑種別'],['標準25列（互換）',25,'出金日'],['旧22列（互換）',22,'費用区分'],['会計の確認',7,'状態'],['出金予定',6,'支払残額']]){await sets.getByRole('button',{name:label,exact:true}).click();const table=page.getByRole('table',{name:'経費集計シート',exact:true});await until(async()=>table.locator('thead th[data-key]').count(),n=>n===count,{label:label+'の列数'});assert.equal((await table.locator('thead th[data-key]').last().innerText()).replace(/[▲▼]/g,'').trim(),last);}
   step('expense-sheet-columns: 33・25・22・7・6列と末尾の見出し');await shot('expense-columns');await sets.getByRole('button',{name:'基本33列',exact:true}).click();

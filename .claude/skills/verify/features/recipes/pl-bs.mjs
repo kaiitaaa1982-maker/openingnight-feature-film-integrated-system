@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {slugOf} from '../../../../../apps/integrated-prototype/src/shell/nav-model.mjs';
 import {decodeXlsx} from '../../../../../apps/integrated-prototype/src/xlsx.mjs';
-import {openSubArea, yen, tile, gridCell, until} from './_sales.mjs';
+import {openPage, folderMenu, yen, tile, gridCell, until} from './_sales.mjs';
 
 const FY = {fy: '2025', period: 'fy'};
 const BS_MONTH = '2026-06';
@@ -30,13 +30,12 @@ export default async ({page, shot, step, api}) => {
   assert.equal(body.ok, true, body.error || 'PL・BS の API が読めません。seed-plbs-demo.mjs を流してください');
 
   // plbs-entry：売上基幹 → 計上 → 左メニューの PL・BS
-  const nav = await openSubArea(page, '計上', {expectPage: '帳票センター'});
-  await nav.getByRole('link', {name: /^PL・BS/}).click();
-  await page.getByRole('heading', {name: 'PL・BS', level: 1, exact: true}).waitFor();
+  await openPage(page, 'PL・BS');
+  await folderMenu(page).getByRole('link', {name: /^PL・BS/}).waitFor();
   assert.equal(new URL(page.url()).searchParams.get('p'), 'pl-bs');
   await page.getByText('管理会計の試算（決算書ではありません）', {exact: true}).first().waitFor();
   assert.deepEqual(await tabs(page).getByRole('tab').allInnerTexts(), ['作品別PL', '作品別の残高', '会社PL', '会社BS', '手入力', '会社の設定']);
-  step('plbs-entry: 売上基幹 → 計上 → 左メニュー「PL・BS」（?p=pl-bs）。見出しの帯に「管理会計の試算（決算書ではありません）」、タブは 作品別PL・作品別の残高・会社PL・会社BS・手入力・会社の設定');
+  step('plbs-entry: 左メニュー F14 PL_BS の「PL・BS」（?p=pl-bs）。見出しの帯に「管理会計の試算（決算書ではありません）」、タブは 作品別PL・作品別の残高・会社PL・会社BS・手入力・会社の設定');
   await shot('plbs-entry');
 
   // plbs-work-pl：2025年度の作品別PL。委員会作品の自社の取得額は委員会の月次収支の DEMO-SELF と同じ

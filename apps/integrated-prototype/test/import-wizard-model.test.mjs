@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  normalizeMonth, monthRange, guessPeriod, autoReportKey, buildDefinition, defaultFields, fieldsFromDefinition, sameDefinition, evaluateRule,
+  normalizeMonth, monthRange, guessPeriod, periodFromFileName, autoReportKey, buildDefinition, defaultFields, fieldsFromDefinition, sameDefinition, evaluateRule,
   evaluateChecks, validateChecks, buildReviewRows, reviewTotals, compareControls, overlapDecisionProblem, errorTarget, friendlyMessage,
   reportLevelErrors, sourceColumnTotals, failedRowsSheet, defaultExclusionReason, integerOrNull, blankField, exclusionTotals,
 } from '../src/import/wizard-model.mjs';
@@ -176,4 +176,42 @@ test('重なる報告の扱い（画面とサーバーで同じ判定）と除�
   assert.equal(overlapDecisionProblem([{id: 4}], {mode: 'supersede'}, 4), null);
   assert.equal(overlapDecisionProblem(overlaps, {mode: 'separate', reason: 'x'.repeat(501)}, null) !== null, true);
   assert.deepEqual(exclusionTotals([{amountExTax: 100, taxAmount: 10, amountIncTax: 110}, {amountExTax: null, taxAmount: null, amountIncTax: null}]), {count: 2, amountExTax: 100, taxAmount: 10, amountIncTax: 110, unknown: 1});
+});
+
+test('FR-REV-INTAKE-095 表に対象月の列が無い報告は、ファイル名の最後の年月を対象期間の候補にし、計上基準が販売月なら販売月にも入れる', () => {
+  assert.deepEqual(periodFromFileName('済1_hol0000001_CRG0000000001_架空_202703.xlsx'), {month: '2027-03', column: null, fileText: '202703', from: '2027-03-01', to: '2027-03-31'});
+  assert.equal(periodFromFileName('架空 TVODレポート 2027-02.xlsx').month, '2027-02');
+  assert.equal(periodFromFileName('支払通知書2027年3月度.xlsx').month, '2027-03');
+  assert.equal(periodFromFileName('報告_202612_訂正_202701.xlsx').month, '2027-01', '年月が2つなら最後のもの');
+  assert.equal(periodFromFileName('報告_202613.xlsx'), null, '13月は読まない');
+  assert.equal(periodFromFileName('作品12345678.xlsx'), null, '長い数字の一部は読まない');
+  const headers = ['作品名', '当月の分配額'];
+  const previous = buildDefinition({...defaultFields({headers, sampleRows: [], productIds: [1]}).fields,
+    amount_ex_tax: {...blankField('source'), source: '当月の分配額'}, recognition_basis_id: {...blankField('literal'), value: '1'},
+    basis_date: {...blankField('literal'), value: '2027-02'}, basis_reason: {...blankField('literal'), value: '販売月で計上'},
+    period_from: {...blankField('literal'), value: '2027-02-01'}, period_to: {...blankField('literal'), value: '2027-02-28'},
+    tax_amount: blankField('zero'), amount_inc_tax: blankField('same_ex')}, {headers, partnerId: 2, autoKey: 'K'});
+  assert.deepEqual(previous.errors, []);
+  const {fields, notes} = defaultFields({headers, sampleRows: [], productIds: [1], previous: {definition: previous.definition, versionNo: 1}, period: periodFromFileName('架空_202703.xlsx')});
+  assert.deepEqual([fields.period_from.value, fields.period_to.value, fields.basis_date.value], ['2027-03-01', '2027-03-31', '2027-03'], '前回の2月を使わず、ファイル名の3月');
+  assert.match(notes.period_from, /ファイル名の「202703」から3月/);
+  assert.match(notes.basis_date, /2027-03/);
+  const none = defaultFields({headers, sampleRows: [], productIds: [1], previous: {definition: previous.definition, versionNo: 1}, period: null});
+  assert.equal(none.fields.basis_date.value, '', '年月が無ければ販売月を埋めない');
+});
+
+test('FR-REV-INTAKE-096 前回の列対応で使わなかった数量・明細名は、見出しの名前（件数など）から埋め直さず、理由を見せる。前回が無ければ見出しから候補を入れる', () => {
+  const headers = ['計上月', '販売種別', '件数', '計上額(税別)'];
+  const sample = [['202703', 'EST', '-1', '-750']];
+  const first = defaultFields({headers, sampleRows: sample, productIds: [1]});
+  assert.deepEqual([first.fields.quantity.mode, first.fields.quantity.source], ['source', '件数'], '前回が無ければ見出しの「件数」を数量の候補にする');
+  const previous = buildDefinition({...first.fields, quantity: blankField(''), description: blankField(''), amount_ex_tax: {...blankField('source'), source: '計上額(税別)'},
+    recognition_basis_id: {...blankField('literal'), value: '1'}, basis_date: {...blankField('literal'), value: '2027-02'}, basis_reason: {...blankField('literal'), value: '販売月'},
+    period_from: {...blankField('literal'), value: '2027-02-01'}, period_to: {...blankField('literal'), value: '2027-02-28'}, tax_amount: blankField('zero'), amount_inc_tax: blankField('same_ex')},
+  {headers, partnerId: 2, autoKey: 'K'});
+  assert.deepEqual(previous.errors, []);
+  const next = defaultFields({headers, sampleRows: sample, productIds: [1], previous: {definition: previous.definition, versionNo: 3}});
+  assert.equal(next.fields.quantity.mode, 'none', '前回使わなかった数量は「使わない」のまま');
+  assert.match(next.notes.quantity, /版3）で使わなかったため/);
+  assert.equal(next.fields.amount_ex_tax.source, '計上額(税別)', '前回使った欄はそのまま');
 });

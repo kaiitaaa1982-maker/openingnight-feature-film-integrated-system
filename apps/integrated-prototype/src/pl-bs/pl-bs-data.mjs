@@ -13,6 +13,10 @@ import {loadRoyaltyAccruals} from '../royalty/royalty-loader.mjs';
 import {advanceRecoupSeries, termFor} from '../royalty/royalty-model.mjs';
 import {fiscalSetting} from '../reporting-annual.mjs';
 import {splitByWeights} from '../reports/pl-bs-model.mjs';
+import {readOrgCompensationForPl} from '../accounting/compensation/compensation-store.mjs';
+import {plMonthlyTotals} from '../accounting/compensation/compensation-model.mjs';
+import {readContractMoneyRecords, readRemainderPayoutExpenseIds} from '../expenses/expenses-store.mjs';
+import {contractCompanyFromRecords} from '../expenses/project-plbs/contract-company-model.mjs';
 
 const monthOf = (date) => String(date || '').slice(0, 7);
 
@@ -65,7 +69,9 @@ export async function loadPlBsInput(db, identity, ctx, {from, to, asOf, workIds,
   const end = asOf && asOf > to ? asOf : to;
   const shared = withSharedReads(db);
   const targetIds = new Set((workIds || []).map(Number));
-  const allWorks = await db.all('SELECT id, project_id, code, title FROM works WHERE org_id=? ORDER BY code, id', [orgId]);
+  // 作品の案件の型（型「受託制作」の案件の作品は、制作費の請求と入金を預り金として売上にしない。計画の手順11b）も同じ文で読む
+  const allWorks = await db.all(`SELECT w.id, w.project_id, w.code, w.title, p.project_type FROM works w LEFT JOIN projects p ON p.org_id=w.org_id AND p.id=w.project_id
+    WHERE w.org_id=? ORDER BY w.code, w.id`, [orgId]);
   const works = allWorks.filter((row) => targetIds.has(row.id));
   const ids = works.map((row) => row.id);
   const [profile, accounts, fiscal, terms, windowRelease] = await Promise.all([
@@ -100,6 +106,9 @@ export async function loadPlBsInput(db, identity, ctx, {from, to, asOf, workIds,
   const expenseRows = (await resolveExpenseAccounts(db,orgId,await db.all(`SELECT * FROM ${expenseSource({history:true})} WHERE org_id=? ORDER BY id`, [orgId])))
     .filter((row) => (row.work_id != null ? targetIds.has(row.work_id) : includeCompany));
   const expenseIds = new Set(expenseRows.map((row) => row.id));
+  // 渡す（個人へ払う残金の取り分）の経費の ID（会社の計画の手順12。作品を付けない受託制作の案件の経費なので、会社全体を見る人だけ）。
+  // 会社 BS の受託制作の預り金を、取り分の支払で減らす（buildPlBs の remainderPayout）
+  const payoutExpenseIds = new Set(includeCompany ? await readRemainderPayoutExpenseIds(db, orgId) : []);
   const cashSide = await loadCashSide(db, orgId);
   const visiblePayments = cashSide.expensePayments.filter((row) => expenseIds.has(row.expenseId));
   const expensePayments = visiblePayments.map((row) => ({id: row.id, expenseId: row.expenseId, paidOn: row.paidOn, amount: row.amount}));
@@ -234,18 +243,42 @@ export async function loadPlBsInput(db, identity, ctx, {from, to, asOf, workIds,
   const manualRows = liveManualRows(await db.all('SELECT id, account_id, month, kind, amount_yen, tax_yen, work_id, status, reverses_id FROM gl_manual_amounts WHERE org_id=? ORDER BY id', [orgId]))
     .filter((row) => (row.work_id != null ? targetIds.has(row.work_id) : includeCompany))
     .map((row) => ({id: row.id, accountId: row.account_id, month: row.month, kind: row.kind, amount: row.amount_yen, tax: row.tax_yen ?? 0, workId: row.work_id, status: row.status}));
+  // 報酬の行（フェーズ1 #17）の月×科目の合計を、給与手当・旅費交通費の手入力の額と同じ形で足す（会社全体を見てよい人だけ。本人の行・根拠は渡さない。FR-ACCT-COMP-005）
+  // 科目が組織に無い月の合計は載せず、科目のコードを compensation.missingAccounts に返して注記にする（0円で埋めない）
+  const compensation = {included: false, missingAccounts: []};
+  if (includeCompany) {
+    // 載せられるのは販管費の手入力の科目だけ（科目を作り替えた組織では載せず、注記で知らせる）
+    const accountId = new Map(accounts.filter((row) => row.source === 'manual' && row.section === 'sga').map((row) => [row.code, row.id]));
+    for (const total of plMonthlyTotals(await readOrgCompensationForPl(db, orgId))) {
+      const id = accountId.get(total.accountCode);
+      if (id == null) { if (!compensation.missingAccounts.includes(total.accountCode)) compensation.missingAccounts.push(total.accountCode); continue; }
+      compensation.included = true;
+      manualRows.push({id: null, accountId: id, month: total.month, kind: 'flow', amount: total.amountYen, tax: 0, workId: null, status: total.unverified ? 'unverified' : 'reviewed'});
+    }
+  }
 
   // MG（参考）: 最新の条件版の保証額を商品評価の比で商品へ、商品配賦で作品へ分け、消化（充当）の累計を引く
   const mg = await loadMgMemo(db, orgId, sharesOf, targetIds);
 
+  // 受託制作の案件の会社の受託の段（会社ルートの plans/2026-11-28-production-money-line.md の手順11）。会社全体を見てよい人だけに、見てよい受託制作の案件の
+  // お金の材料を1回の読み取りの一括で読み、案件の PL と同じ値を写して実績（締めた案件）と見込みに分ける。受託制作の案件が無い組織は null（PL を変えない）
+  let contractProduction = null;
+  if (includeCompany) {
+    const records = await readContractMoneyRecords(db, orgId, ctx.permittedProjectScope(identity, true));
+    if (records.projects.length) contractProduction = contractCompanyFromRecords(records);
+  }
+
   return {
     from, to, asOf, fiscal, profile, accounts,
     works: works.map((row) => ({id: row.id, code: row.code, title: row.title, projectId: row.project_id, committee: terms.has(row.id),
+      // 型「受託制作」の案件の作品（決め方は案件の型だけ。会社の受託の段・会社への利益額と同じ。委員会の契約があっても受託制作として扱うのは buildPlBs）
+      contract: row.project_type === 'contract_production',
       releaseMonth: windowRelease.get(row.id) || firstSale.get(row.id) || null, releaseSource: windowRelease.has(row.id) ? 'window' : firstSale.has(row.id) ? 'first_sale' : null})),
     saleLines, expenses: expenseRows.map((row) => ({id: row.id, workId: row.work_id, projectId: row.project_id, month: row.accounting_month, category: row.category,
       accountId:row.expense_account_id,accountName:row.expense_account_name,section:row.expense_section,systemKey:row.expense_system_key,recognitionTiming:row.expense_recognition_timing,classificationOrigin:row.expense_classification_origin,
-      exTax: row.actual_ex_tax, tax: row.tax_amount, incTax: row.actual_inc_tax})),
-    expenseSettlement, expensePayments, royaltyAccruals, royaltyRecoups, royaltyAdvances, royaltyPayments, committee, investmentPayments, committeeReceipts, receipts, manual: manualRows, mg,
+      exTax: row.actual_ex_tax, tax: row.tax_amount, incTax: row.actual_inc_tax, remainderPayout: payoutExpenseIds.has(Math.abs(row.id))})),
+    expenseSettlement, expensePayments, royaltyAccruals, royaltyRecoups, royaltyAdvances, royaltyPayments, committee, investmentPayments, committeeReceipts, receipts, manual: manualRows, compensation, mg,
+    contractProduction,
     // 入金ベース（basis=cash）の材料。税抜への換算と作品・案件の絞り込みは src/reports/pl-bs-cash-model.mjs
     cashSide: {receiptAllocations: visibleAllocations, invoiceLines: cashSide.invoiceLines.filter((row) => visibleInvoices.has(row.invoiceId)), expensePayments: visiblePayments},
   };

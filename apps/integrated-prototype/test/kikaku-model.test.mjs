@@ -15,9 +15,13 @@ test('FR-PLAN-KIKAKU-054 同じ種類・役・名前の原本を古い順に 版
   assert.deepEqual(documentRevisions([]), []);
 });
 
-test('FR-PLAN-KIKAKU-053 開き方: PDF・画像は表示、pptx・docx・xlsx は PowerPoint・Word・Excel、media_type が無ければ拡張子で決める', () => {
+test('FR-PLAN-KIKAKU-053 FR-CORE-DATA-069 開き方: 受け口が元の形式で返す PDF・画像・文字は表示、pptx・docx・xlsx は PowerPoint・Word・Excel、それ以外（形式が無い・文書やスクリプトとして動く形式）は落とす', () => {
   assert.deepEqual(openTarget({fileName: '企画書.pdf', mediaType: 'application/pdf'}), {view: true, app: null});
-  assert.deepEqual(openTarget({fileName: '図.png', mediaType: null}), {view: true, app: null});
+  assert.deepEqual(openTarget({fileName: '図.png', mediaType: 'image/png'}), {view: true, app: null});
+  assert.deepEqual(openTarget({fileName: 'メモ.txt', mediaType: 'text/plain'}), {view: true, app: null});
+  // 形式の無い原本と、文書・スクリプトとして動く形式は、受け口が attachment で返すので「開く」にしない（拡張子では決めない）
+  for (const [fileName, mediaType] of [['図.png', null], ['図.svg', null], ['図.svg', 'image/svg+xml'], ['資料.html', 'text/html'], ['資料.txt', 'text/html'], ['a.js', 'text/javascript'], ['a.xhtml', 'application/xhtml+xml'], ['a.xml', 'text/xml']])
+    assert.deepEqual(openTarget({fileName, mediaType}), {view: false, app: null}, `${fileName} ${mediaType}`);
   assert.deepEqual(openTarget({fileName: '企画書.pptx', mediaType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'}), {view: false, app: 'PowerPoint'});
   assert.deepEqual(openTarget({fileName: '申請書.docx', mediaType: null}), {view: false, app: 'Word'});
   assert.deepEqual(openTarget({fileName: '試算.xlsx', mediaType: 'application/octet-stream'}), {view: false, app: 'Excel'});

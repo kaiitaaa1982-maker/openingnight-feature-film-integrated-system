@@ -13,7 +13,7 @@ import {flushSync} from 'react-dom';
 import {
   applyEdits, cellProblem, filterChoices, gridKeyAction, inRectangle, invertEdits, moveSelection, nextFilter, parseCell, pasteCells,
   rangeStats, rectangle, sheetCandidates, sheetCellText, sheetColumns, sheetEditText, sheetTotals, sheetView, tsvFor, writeCell,
-  clearCells, fillDown, parseClipboard, columnForRow, historyAfterEpoch, rowHeadSelection, selectionInfo,
+  clearCells, fillDown, parseClipboard, columnForRow, historyAfterEpoch, rowHeadSelection, selectionInfo, cellAt,
 } from './edit-sheet-model.mjs';
 import {int as formatInt, decimal as formatDecimal} from './format.mjs';
 import './edit-sheet.css';
@@ -30,7 +30,9 @@ function Badge({tone, children}) {
   return <span className={`es-tag is-${tone}`}>{children}</span>;
 }
 
-export function EditSheet({label, sheets = [], sheet: sheetProp, onSheet, onChange, onSelect, historyEpoch, className = ''}) {
+// focusCell: {sheet, key, column}。渡すと、その行と列が見えたときに1回だけそのセルを選び、見える所へ送る（焦点は移さない）。
+// 中身が変わるか、いったん null にしてからまた渡せば、もう一度選ぶ。渡さない画面は今までどおり左上から始まる
+export function EditSheet({label, sheets = [], sheet: sheetProp, onSheet, onChange, onSelect, historyEpoch, focusCell = null, className = ''}) {
   const [ownSheet, setOwnSheet] = useState(sheets[0]?.id ?? null);
   const activeId = sheetProp ?? ownSheet;
   const sheet = sheets.find((item) => item.id === activeId) || sheets[0] || {id: null, columns: [], rows: []};
@@ -50,6 +52,7 @@ export function EditSheet({label, sheets = [], sheet: sheetProp, onSheet, onChan
   const editingRef = useRef(null);
   const epochRef = useRef(historyEpoch);
   const lastSelect = useRef('');
+  const placed = useRef('');
   editingRef.current = editing;
   // 同じ操作の中で2回渡すとき（確定してから下へ写す など）、2回目は1回目を当てた後の行から作る
   const latestRows = useRef({});
@@ -390,6 +393,18 @@ export function EditSheet({label, sheets = [], sheet: sheetProp, onSheet, onChan
     epochRef.current = historyEpoch;
     setHistory((list) => historyAfterEpoch(list, previous, historyEpoch));
   }, [historyEpoch]);
+  // 呼び出し側が渡した初めのセルを選ぶ（同じ指定は1回だけ。利用者があとで動かした選択を奪わない）
+  useEffect(() => {
+    if (!focusCell) { placed.current = ''; return; }
+    if (focusCell.sheet !== sheet.id) return;
+    const mark = JSON.stringify([sheet.id, focusCell.key, focusCell.column]);
+    if (placed.current === mark) return;
+    const at = cellAt(view.keys, columns, focusCell);
+    if (!at) return;
+    placed.current = mark;
+    reveal.current = true;
+    setSelection({anchor: at, focus: at});
+  });
   // 選択か見えている行が変わったら呼び出し側へ渡す（同じ中身なら呼ばない）
   useEffect(() => {
     if (typeof onSelect !== 'function') return;

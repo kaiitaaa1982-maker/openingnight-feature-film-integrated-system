@@ -17,6 +17,9 @@ def extract(request):
     name=os.path.basename(str(request.get('name','')));ext=os.path.splitext(name)[1].lower()
     raw=base64.b64decode(request.get('base64',''),validate=True)
     if not raw or len(raw)>MAX_BYTES:raise ValueError('ファイルは5MB以内にしてください')
+    if request.get('purpose') == 'invoice':
+        from invoice_scan import read_invoice
+        return read_invoice(raw, ext)
     result={'name':name,'rawSha256':hashlib.sha256(raw).hexdigest(),'sourceHash':hashlib.sha256(raw).hexdigest(),'byteLength':len(raw),'extractorName':'openingnight-cloud-container','extractorVersion':'cloud-extract-4','status':'extracted'}
     if ext=='.csv':
         try:text=raw.decode('utf-8-sig');encoding='utf-8-sig'
@@ -69,19 +72,26 @@ class Handler(BaseHTTPRequestHandler):
         if self.path!='/ready':self.send_error(404);return
         self.send_response(200);self.end_headers();self.wfile.write(b'ok')
     def do_POST(self):
-        if self.path not in ('/extract','/analytics/build'):self.send_error(404);return
+        if self.path not in ('/extract','/analytics/build','/road-use/documents'):self.send_error(404);return
         try:
             length=int(self.headers.get('content-length','0'))
             limit=7*1024*1024 if self.path=='/extract' else 8*1024*1024
             if length<=0 or length>limit:self.send_error(413);return
             request=json.loads(self.rfile.read(length))
             if self.path=='/extract':output=extract(request)
+            elif self.path=='/road-use/documents':
+                from road_use_documents import render
+                output=render(request)
             else:
                 from cloud_analytics import build
                 output=build(request)
             body=json.dumps(output,ensure_ascii=False,separators=(',',':')).encode('utf-8');status=200
             if len(body)>16*1024*1024:raise ValueError('Response exceeds 16MB')
-        except Exception as error:body=json.dumps({'error':str(error)},ensure_ascii=False).encode('utf-8');status=422
+        except Exception as error:
+            failure={'error':str(error)};code=getattr(error,'code',None)
+            # 請求書の読み取りだけが、ファイルのせいの失敗に固定の種類（invoice_scan.InvoiceReadError.code）を付ける。呼び出し側はこれで再試行の案内を分ける
+            if isinstance(code,str):failure['code']=code
+            body=json.dumps(failure,ensure_ascii=False).encode('utf-8');status=422
         self.send_response(status);self.send_header('content-type','application/json; charset=utf-8');self.send_header('content-length',str(len(body)));self.end_headers();self.wfile.write(body)
     def log_message(self,format,*args):return
 

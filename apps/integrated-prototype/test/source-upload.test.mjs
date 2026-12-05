@@ -66,6 +66,41 @@ test('置き場へ渡す口は get と条件付きの put だけ。条件なし�
   assert.ok(ports0.includes("bucket.put(key, body, {onlyIf: new Headers({'If-None-Match': '*'})"));
 });
 
+test('FR-CORE-DATA-087 原本があるフォルダの下に、名前の決まりに沿う新しいフォルダを3段まで作って足せる。4段・使えない字・前後の空白・原本の無い所の下・別の組織は 400 で何も置かない', async (t) => {
+  const db = await openTestDb({t});
+  const seed = enc('架空の先に置いてある書類');
+  await registerSourceDocument(db, {orgId: 1, userId: 1, kind: 'other', fileName: '架空の既存.pdf', receivedOn: '2026-11-01',
+    external: {location: `${FOLDER}/架空の既存.pdf`, byteLength: seed.length, sha256: await sha256Hex(seed)}});
+  const bucket = fakeBucket();
+  const app = createApp({db, mode: 'local', ...businessDataPorts(bucket)});
+  const admin = await login(app, 'admin@openingnight.invalid');
+  let serial = 0;
+  const post = async (cookie, folder) => {
+    const body = enc(`架空の中身${++serial}`);
+    return app.request(`/api/source-documents/upload?folder=${encodeURIComponent(folder)}&name=${encodeURIComponent(`架空${serial}.pdf`)}`, {method: 'POST', body, duplex: 'half',
+      headers: {cookie, 'content-type': 'application/octet-stream', 'content-length': String(body.length), 'x-content-sha256': await sha256Hex(body)}});
+  };
+  const REFUSED = '原本があるフォルダの下に、名前の決まりに沿う新しいフォルダを3段まで作れます。置く先を選び直してください';
+  // 原本があるフォルダの直下・その上の階（current/ORG）の下・3段ちょうど
+  for (const folder of [`${FOLDER}/架空の新しい段`, 'current/ORG/F12_経費管理', `${FOLDER}/一/二/三`]) {
+    const response = await post(admin, folder);
+    assert.equal(response.status, 201, `${folder}: ${await response.clone().text()}`);
+    assert.equal((await response.json()).key, `${folder}/架空${serial}.pdf`);
+  }
+  // 作ったフォルダは原本があるフォルダになり、続けてその下にも足せる
+  assert.equal((await post(admin, `${FOLDER}/一/二/三/四/五/六`)).status, 201);
+  const puts = bucket.puts.length, rows = Number((await db.get('SELECT COUNT(*) AS n FROM source_documents')).n);
+  for (const folder of [`${FOLDER}/a/b/c/d`, `${FOLDER}/a:b`, `${FOLDER}/.隠し`, `${FOLDER}/末尾の点.`, `${FOLDER}/ 前の空白`, `${FOLDER}/後の空白 `,
+    'current/原本の無い所/新しい', 'current/新しい']) {
+    const response = await post(admin, folder);
+    assert.deepEqual([folder, response.status, (await response.json()).error], [folder, 400, REFUSED]);
+  }
+  const outsider = await login(app, 'outsider@other.invalid');
+  assert.equal((await post(outsider, `${FOLDER}/外の組織`)).status, 400, '別の組織からは、この組織の原本があるフォルダを足がかりにできない');
+  assert.equal(bucket.puts.length, puts, '断ったときは置き場を呼ばない');
+  assert.equal(Number((await db.get('SELECT COUNT(*) AS n FROM source_documents')).n), rows);
+});
+
 test('FR-CORE-DATA-065 足すだけ: 置けたら原本の行ができて開ける。同じ名前・同じ中身の2回目は 409 で何も書かない。権限と置く先を守る', async (t) => {
   const db = await openTestDb({t});
   const seed = enc('架空の先に置いてある書類');
@@ -111,8 +146,7 @@ test('FR-CORE-DATA-065 足すだけ: 置けたら原本の行ができて開け�
   // 中身がハッシュと違えば置かない
   assert.equal((await post(admin, {name: '架空の化け.pdf', body: enc('途中で化けた'), sha256: 'b'.repeat(64)})).status, 400);
   assert.equal(bucket.objects.has(`${FOLDER}/架空の化け.pdf`), false);
-  // 新しいフォルダは作らない。下に原本があるフォルダには置ける。JSON や大きすぎる本文は受けない
-  assert.equal((await post(admin, {folder: 'current/ORG/架空の新しいフォルダ', name: 'a.pdf', body: enc('新しい')})).status, 400);
+  // 下に原本があるフォルダには置ける（新しいフォルダの決まりは FR-CORE-DATA-087 の試験）。JSON や大きすぎる本文は受けない
   assert.equal((await post(admin, {folder: 'current/ORG/F03_プリプロダクション', name: '架空の上の階.pdf', body: enc('上の階')})).status, 201);
   assert.equal((await post(admin, {name: 'a.pdf', body: enc('{}'), type: 'application/json'})).status, 415);
   const raw = (headers) => app.request(`/api/source-documents/upload?folder=${encodeURIComponent(FOLDER)}&name=x.pdf`, {method: 'POST', body: enc('x'), duplex: 'half',

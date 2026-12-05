@@ -1,5 +1,6 @@
 // 営業基幹「提案資料」。タブは「月別」（PVOD基準・TVOD基準・TVOD先行基準・EST先行基準・EST基準）と「SVOD」（提案先×提案期間）。
 // どちらも画面の表で中身を確かめてから、同じ条件の Excel・CSV を出す。条件（タブ・基準・月・状態・提案先・期間）は URL（pp*）に残す。
+// 月別は取引先（とそのサービス1つ）で絞れる（取引先のサービスの流通ID に対応するウィンドウの種別だけを基準にする。ppmp・ppms）。
 // 提案資料は全作品のウィンドウの最新の版からそのつど組み立てる（保存しない）。作品情報は作品・商品マスタで入れる。
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useShell} from '../shell/context.mjs';
@@ -46,6 +47,14 @@ export function monthOptions(months = [], selected) {
   return out;
 }
 
+// 月別の取引先の選択肢と、選んだ取引先のサービスの選択肢
+export function monthlyPartnerOptions(partners = []) {
+  return partners.map((p) => ({value: String(p.id), label: `${p.code}｜${p.name}（サービス ${int(p.services.length)}）`}));
+}
+export function monthlyServiceOptions(partner) {
+  return (partner?.services || []).map((s) => ({value: String(s.listId), label: `${s.service}（${s.distribution_code}・${s.sales_method || '販売方式なし'}）`}));
+}
+
 const statusControl = (value, onChange) => (
   <div className="rw-view" role="group" aria-label="状態の条件">
     {Object.entries(STATUS_MODES).map(([key, label]) => (
@@ -60,17 +69,25 @@ function MonthlyProposals({request}) {
   const read = (key, fallback = '') => shell.getParam(`${P}${key}`, '') || fallback;
   const set = (key, value) => shell.setParam(`${P}${key}`, value || null, {replace: true});
   const statusMode = read('status', 'all');
-  const [summary, reloadSummary] = useLoad(request, `/release-proposals?status=${statusMode}`);
+  const partnerParam = /^\d+$/.test(read('mp')) ? read('mp') : '';
+  const serviceParam = partnerParam && /^\d+$/.test(read('ms')) ? read('ms') : '';
+  const target = `${partnerParam ? `&partnerId=${partnerParam}` : ''}${serviceParam ? `&listId=${serviceParam}` : ''}`;
+  const [summary, reloadSummary] = useLoad(request, `/release-proposals?status=${statusMode}${target}`);
   const basisKey = PROPOSAL_BASES.some((basis) => basis.key === read('basis')) ? read('basis') : PROPOSAL_BASES[0].key;
   const month = isMonth(read('month')) ? read('month') : summary.body?.defaultMonth || '';
-  const [report, reloadReport] = useLoad(request, month ? `/release-proposals/${basisKey}?month=${month}&status=${statusMode}` : null);
+  const [report, reloadReport] = useLoad(request, month ? `/release-proposals/${basisKey}?month=${month}&status=${statusMode}${target}` : null);
+  // 取引先の選択肢は最後に読めた一覧を使う（絞り込みを変えている間も欄を消さない）
+  const lastPartners = useRef([]);
+  if (summary.body?.partners) lastPartners.current = summary.body.partners;
+  const partners = lastPartners.current;
+  const partner = partners.find((p) => String(p.id) === partnerParam) || null;
   const bases = summary.body?.bases || [];
   const basis = bases.find((item) => item.key === basisKey);
   const countIn = (item) => item?.months.find((m) => m.month === month)?.count || 0;
   const body = report.body;
   const columns = useMemo(() => (body?.columns || []).map((column) => ({key: column.key, group: column.group || undefined, label: column.part, type: column.type === 'year' ? 'text' : column.type,
     wrap: column.wrap, total: 'none', ...(['credits', 'synopsis_long', 'intro_long', 'caution'].includes(column.key) ? {width: 320} : {})})), [body]);
-  const query = `month=${month}&status=${statusMode}`;
+  const query = `month=${month}&status=${statusMode}${target}`;
   const href = (format) => `/api/release-proposals/${basisKey}/export.${format}?${query}`;
 
   return (
@@ -109,13 +126,28 @@ function MonthlyProposals({request}) {
           {statusControl(statusMode, (value) => set('status', value))}
         </div>
       )}
+      {partners.length > 0 && (
+        <div className="rw-filters pp-filters" role="group" aria-label="提案先">
+          <FormField type="select" label="提案先（取引先）" className="pp-target-field" value={partnerParam} blankLabel="指定しない（すべての種別）"
+            onChange={(value) => { set('mp', value); set('ms', null); }} options={monthlyPartnerOptions(partners)} />
+          {partner && (
+            <FormField type="select" label="サービス" className="pp-target-field" value={serviceParam} blankLabel="すべてのサービス"
+              onChange={(value) => set('ms', value)} options={monthlyServiceOptions(partner)} />
+          )}
+        </div>
+      )}
+      {summary.body?.partnerFilter && (
+        <p className="rp-muted pp-target">提案先 {summary.body.partnerFilter.text}：流通ID {summary.body.partnerFilter.codes.join('・') || 'なし'} → 基準にする種別 {summary.body.partnerFilter.typeLabels.join('・') || 'なし（この提案先には月別の基準の種別がありません）'}（ほかの種別のウィンドウの列は出しません）</p>
+      )}
       {report.error && <Notice error={report.error} onRetry={reloadReport} />}
       {body && (
         <p className="rp-meta" aria-live="polite">
+          {body.partnerFilter && <span>提案先 {body.partnerFilter.text}</span>}
           <span>{body.basis.label}・{body.monthText}</span>
           <span>{body.statusText}</span>
           <span>件数 {int(body.count)}件</span>
           <span>列 {int(body.columns.length)}列（空の列 {int(body.emptyColumns.length)}列）</span>
+          {body.partnerFilter?.hiddenColumns?.length > 0 && <span title={body.partnerFilter.hiddenColumns.join('、')}>提案先が売らない種別の列 {int(body.partnerFilter.hiddenColumns.length)}列を隠しています</span>}
           <span className={body.undated.length ? 'rp-warn' : ''}>月が決まっていない候補 {int(body.undated.length)}件</span>
         </p>
       )}
@@ -123,7 +155,9 @@ function MonthlyProposals({request}) {
       {body && (
         <DataGrid key={`${basisKey}:${body.columns.length}`} columns={columns} rows={body.rows} rowKey={(row) => `${row.work_code}:${row.basis_type}`} ariaLabel={`${body.basis.label}の提案資料`}
           showTotals={false} maxHeight="60vh" persistKey={`proposals:${basisKey}`}
-          emptyText={`${body.monthText}に解禁する${body.basis.label.replace('基準', '')}のウィンドウはありません。前月・翌月で月を変えてください。`} />
+          emptyText={body.partnerFilter
+            ? `${body.monthText}に解禁する${body.basis.label.replace('基準', '')}のウィンドウのうち、提案先のサービスに当てはまるものはありません。月・基準・提案先を変えてください。`
+            : `${body.monthText}に解禁する${body.basis.label.replace('基準', '')}のウィンドウはありません。前月・翌月で月を変えてください。`} />
       )}
       {body && (body.undated.length > 0 || body.emptyColumns.length > 0) && (
         <div className="pp-notes">

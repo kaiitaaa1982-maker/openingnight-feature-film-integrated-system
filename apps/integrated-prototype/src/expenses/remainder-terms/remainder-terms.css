@@ -1,0 +1,144 @@
+/* 取り分の条件を入れる画面（案件の「お金」の下の「条件」）。見た目の決まり: core の docs/design/integrated-system-visual.md（色7つ・赤は止まっている所だけ・角丸0・影なし）。
+   形は会社ルートの plans/_mocks/2026-11-28-production-money-line/20-terms.html。トークンは外枠（src/styles.css の :root）のもの。
+   並び: スマホ・iPad は 目的 → 欄 → 足す（下に固定）。広い画面は右に 目的と足す を並べて固定 */
+.rmt{display:flex;flex-direction:column;min-width:0;max-width:1180px;color:var(--ink);font-family:var(--jp);font-size:16px;line-height:1.6}
+.rmt *{border-radius:0;box-shadow:none}
+.rmt button,.rmt input,.rmt select{font:inherit;color:inherit}
+.rmt button:focus-visible,.rmt input:focus-visible,.rmt select:focus-visible,.rmt label:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.rmt-head{order:0;display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:16px;min-width:0}
+.rmt-t{font-weight:800;font-size:18px;min-width:0;overflow-wrap:anywhere}
+.rmt-crumb{display:inline-flex;align-items:center;gap:2px;color:var(--faint);font-size:13px;white-space:nowrap}
+.rmt .rmt-link{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:0;background:transparent;color:var(--sub);font-size:13px;text-decoration:underline;font-weight:400;cursor:pointer}
+.rmt .rmt-link:hover{background:transparent;color:var(--ink)}
+.rmt-side{display:contents}
+.rmt-goal{order:1}
+.rmt-main{order:2;display:flex;flex-direction:column;gap:12px;padding-bottom:16px;min-width:0}
+.rmt-act{order:3}
+@media (min-width:1100px){
+  .rmt{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0 32px;align-items:start;padding-bottom:48px}
+  .rmt-head{grid-column:1/-1}
+  .rmt-main{grid-column:1;grid-row:2}
+  .rmt-side{display:flex;flex-direction:column;gap:12px;grid-column:2;grid-row:2;position:sticky;top:86px}
+}
+
+/* 1 目的（いちばん上・いちばん大きく） */
+.rmt-goal{background:var(--paper);border:1px solid var(--ink);padding:16px;margin-bottom:16px;min-width:0}
+@media (min-width:1100px){.rmt-goal{margin-bottom:0}}
+.rmt-k{font-size:14px;color:var(--sub);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rmt-k b{color:var(--ink);font-size:15px}
+.rmt-big{font-family:var(--cond);font-size:56px;line-height:1.1;font-weight:700;margin:4px 0 12px;font-variant-numeric:tabular-nums}
+.rmt-tag{display:inline-block;border:1px solid var(--ink);padding:0 6px;font-size:12px;line-height:1.7;white-space:nowrap;color:var(--ink);font-weight:400}
+.rmt-tag.is-fill{background:var(--ink);color:var(--paper)}
+.rmt-boxes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.rmt-boxes button{width:100%;min-height:48px;border:1px dashed var(--faint);background:var(--paper);cursor:pointer;font-size:13px;line-height:1.2;color:var(--sub);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;font-weight:400}
+.rmt-boxes button:hover{background:var(--soft)}
+.rmt-boxes li.is-on button{border:1px solid var(--ink);background:var(--ink);color:var(--paper)}
+
+/* 2 欄（契約書の並び） */
+.rmt-card{background:var(--paper);border:1px solid var(--rule);padding:12px;min-width:0}
+.rmt-card h2{margin:0 0 8px;font-size:15px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rmt-r{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.rmt-r.is-red{color:var(--red)}
+.rmt-card.is-flash,.rmt-act.is-flash{animation:rmt-flash 1.2s}
+@keyframes rmt-flash{0%,60%{outline:3px solid var(--ink);outline-offset:2px}100%{outline:0}}
+.rmt-under{font-size:14px;color:var(--sub);margin:6px 0 8px;display:flex;flex-wrap:wrap;gap:0 12px;font-variant-numeric:tabular-nums}
+.rmt-under b{color:var(--ink)}
+.rmt-under .is-stop,.rmt-under b.is-stop{color:var(--red)}
+.rmt-under .rmt-keep{margin-left:auto}
+.rmt-burden{list-style:none;margin:8px 0 0;padding:0;font-variant-numeric:tabular-nums}
+.rmt-burden li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--rule)}
+.rmt-r .rmt-tag{margin-left:6px}
+
+.rmt .rmt-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;border:1px solid var(--ink);padding:0 16px;background:var(--paper);color:var(--ink);
+  cursor:pointer;font-size:15px;font-weight:400;white-space:nowrap}
+.rmt .rmt-btn:hover{background:var(--soft);color:var(--ink)}
+.rmt .rmt-btn.is-fill{background:var(--ink);color:var(--paper);font-weight:700}
+.rmt .rmt-btn.is-small{min-height:44px;padding:0 12px;font-size:14px}
+.rmt .rmt-btn.is-quiet{border-color:var(--rule);color:var(--sub)}
+.rmt .rmt-btn[aria-expanded="true"]{background:var(--soft)}
+
+/* 入れる欄（未入力は枠だけ） */
+.rmt select,.rmt input.rmt-in{width:100%;min-width:0;min-height:44px;border:1px solid var(--ink);background:var(--paper);padding:0 8px}
+.rmt input.rmt-in{text-align:right;font-size:17px;font-variant-numeric:tabular-nums}
+.rmt select.is-empty,.rmt input.rmt-in:placeholder-shown{border-style:dashed;border-color:var(--faint)}
+.rmt select[aria-invalid="true"],.rmt input[aria-invalid="true"]{border:2px solid var(--red)}
+.rmt select:disabled,.rmt input:disabled{opacity:1;color:var(--ink);background:var(--soft)}
+.rmt-seg{display:flex}
+.rmt .rmt-seg button{flex:1;min-width:52px;min-height:44px;border:1px dashed var(--faint);background:var(--paper);color:var(--ink);cursor:pointer;padding:0 10px;white-space:nowrap;font-weight:400}
+.rmt .rmt-seg button+button{margin-left:-1px}
+.rmt .rmt-seg.is-set button{border-style:solid;border-color:var(--ink)}
+.rmt .rmt-seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border:1px solid var(--ink)}
+.rmt-pick{display:grid;gap:6px}
+.rmt .rmt-pick button{min-height:48px;border:1px dashed var(--faint);background:var(--paper);color:var(--ink);cursor:pointer;text-align:left;padding:0 12px;display:flex;align-items:center;gap:10px;font-weight:400}
+.rmt .rmt-pick.is-set button{border-style:solid;border-color:var(--rule)}
+.rmt .rmt-pick button::before{content:"";width:16px;height:16px;border:1px solid var(--ink);flex:0 0 16px}
+.rmt .rmt-pick button[aria-pressed="true"]{border:2px solid var(--ink);font-weight:700}
+.rmt .rmt-pick button[aria-pressed="true"]::before{background:var(--ink);outline:3px solid var(--paper);outline-offset:-5px}
+.rmt-pick.is-two{grid-template-columns:1fr 1fr}
+.rmt .rmt-seg button:disabled,.rmt .rmt-pick button:disabled{opacity:1;cursor:default}
+
+/* 原本 */
+.rmt-doc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+
+/* 制作委託費（契約の版から読む） */
+.rmt-rate{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.rmt-v{font-family:var(--cond);font-size:36px;font-weight:700;line-height:1.1;min-width:72px;font-variant-numeric:tabular-nums}
+.rmt-v.is-none{width:88px;height:44px;border:1px dashed var(--faint)}
+.rmt-amt{font-size:15px;font-variant-numeric:tabular-nums}
+.rmt-edit{border-top:1px solid var(--rule);margin-top:10px;padding-top:10px;display:grid;grid-template-columns:minmax(0,140px) auto auto;gap:8px;align-items:end}
+.rmt .rmt-label{display:block;font-size:13px;color:var(--sub);grid-column:1/-1;font-weight:400}
+.rmt-inout{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;margin-top:10px}
+.rmt-inout>span{font-size:14px;color:var(--sub)}
+
+/* 行（受け手・フィー・行き先） */
+.rmt-rows{display:flex;flex-direction:column;gap:8px;margin:0 0 8px}
+.rmt-rows:empty{display:none}
+.rmt-row{display:grid;gap:8px;align-items:center;border:1px solid var(--rule);padding:8px;min-width:0}
+.rmt .rmt-rm{min-height:44px;min-width:44px;border:1px solid var(--rule);background:var(--paper);cursor:pointer;color:var(--sub);font-size:14px;padding:0 10px;font-weight:400}
+.rmt-row.is-party{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"p rm" "r r" "l l"}
+@media (min-width:600px){.rmt-row.is-party{grid-template-columns:minmax(0,1fr) 184px 120px auto;grid-template-areas:"p r l rm"}}
+.rmt-row.is-party .rmt-p{grid-area:p}.rmt-row.is-party .rmt-r{grid-area:r}.rmt-row.is-party .rmt-l{grid-area:l}.rmt-row.is-party .rmt-rm{grid-area:rm}
+.rmt-self{min-height:44px;display:flex;align-items:center;gap:6px}
+.rmt-row.is-fee{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"w rm" "y y"}
+@media (min-width:600px){.rmt-row.is-fee{grid-template-columns:minmax(0,1fr) 200px auto;grid-template-areas:"w y rm"}}
+.rmt-row.is-fee .rmt-w{grid-area:w}.rmt-row.is-fee .rmt-y{grid-area:y}.rmt-row.is-fee .rmt-rm{grid-area:rm}
+.rmt-yen{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.rmt-row.is-dest{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"k w rm" "a a a"}
+.rmt-row.is-dest.is-pool{grid-template-areas:"k w rm" "a a a" "h h h"}
+/* 行き先の行は、欄の列の幅（画面の幅ではなく）で1段にする。広い画面は右に目的の列があり、欄の列はスマホと同じくらい狭いので2段のまま */
+.rmt-main{container-type:inline-size}
+@container (min-width:700px){.rmt-row.is-dest{grid-template-columns:76px minmax(0,1fr) 290px auto;grid-template-areas:"k w a rm"}.rmt-row.is-dest.is-pool{grid-template-areas:"k w a rm" ". h h ."}}
+.rmt-kind{grid-area:k;font-size:13px;border:1px solid var(--ink);padding:2px 8px;text-align:center;white-space:nowrap}
+.rmt-row.is-company .rmt-kind{background:var(--ink);color:var(--paper)}
+.rmt-row.is-pool .rmt-kind{background:repeating-linear-gradient(135deg,var(--paper) 0 6px,var(--soft) 6px 12px)}
+.rmt-who{grid-area:w;min-width:0}.rmt-row.is-dest .rmt-a{grid-area:a}.rmt-row.is-dest .rmt-h{grid-area:h}.rmt-row.is-dest .rmt-rm{grid-area:rm}
+.rmt-a{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(4.2em,auto);gap:6px;align-items:center}
+/* 割合の行の円の額（欄のままの版の取り分の額。計画の手順8） */
+.rmt-conv{color:var(--sub);font-size:14px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* 源泉の札（個人の行き先と外のフィー。FR-EXP-REMAIN-037）。行の下の段に置く */
+.rmt-wh{grid-column:1/-1;display:flex;justify-content:flex-end}
+.rmt-unit{display:flex}
+.rmt .rmt-unit button{min-width:44px;min-height:44px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;margin-left:-1px;padding:0;font-weight:400}
+.rmt .rmt-unit button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.rmt-adds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rmt-adds.is-one{grid-template-columns:1fr}
+.rmt-shares{list-style:none;margin:8px 0 0;padding:0}
+.rmt-shares li{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--rule)}
+
+/* 外れたときだけ出る知らせ */
+.rmt-err{border-left:4px solid var(--red);background:var(--paper);color:var(--red);padding:8px 10px;margin:8px 0;font-size:14px;font-weight:700;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.rmt-err .rmt-btn{color:var(--ink);font-weight:400}
+.rmt-err .rmt-tag{margin-right:6px;border-color:var(--red);color:var(--red);font-weight:700}
+
+/* 足す（スマホ・iPad は下に固定。指の届く所） */
+.rmt-act{position:sticky;bottom:0;z-index:4;background:var(--paper);border-top:2px solid var(--ink);margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+@media (min-width:1100px){.rmt-act{position:static;margin:0;border:1px solid var(--ink);padding:12px}}
+.rmt-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.rmt .rmt-check{display:flex;align-items:center;gap:10px;min-height:48px;border:1px dashed var(--faint);padding:0 12px;cursor:pointer;font-size:15px;color:var(--ink);font-weight:400}
+.rmt .rmt-check input{width:22px;height:22px;min-height:0;margin:0;padding:0;accent-color:var(--ink)}
+.rmt .rmt-check.is-on{border:2px solid var(--ink);font-weight:700}
+.rmt-done{font-size:14px;color:var(--sub);margin:6px 0 0}
+.rmt-lock{margin:0;font-size:14px;color:var(--sub)}
+@media (max-width:480px){.rmt-big{font-size:44px}}

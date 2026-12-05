@@ -2,6 +2,7 @@
 // 要件は docs/requirements/expenses/production-cost.md の FR-EXP-PCOST-001〜005・008・015・019〜023・039。表は移行 0016（production_cost_versions）。
 // DB・時刻・環境変数を読まない（docs/rules/architecture.md）。金額は税抜の整数の円（docs/rules/money.md）で、計算は足し算と比べるだけ
 // （税込の契約を税抜に戻す計算は持たない。戻した額と戻し方を入れてもらう。FR-EXP-PCOST-023。端数の処理は決まっていない）
+import {unknownFieldErrors} from '../../core/request-fields.mjs';
 
 // 金額の上限（1兆円。移行 0016 の CHECK と、work_finance_versions の出資額と同じ）
 export const MAX_PRODUCTION_COST_YEN = 1_000_000_000_000;
@@ -45,6 +46,7 @@ function text(errors, field, value, {max, label, required = false}) {
 function breakdownOf(errors, raw, amountYen) {
   if (raw === null || raw === undefined) return null;
   if (typeof raw !== 'object' || Array.isArray(raw)) { errors.push({field: 'breakdown', message: '内訳は制作費と P&A の2つの額で入れてください'}); return null; }
+  errors.push(...unknownFieldErrors(raw, ['productionYen', 'paYen'], {field: 'breakdown'}));
   const productionYen = raw.productionYen ?? null;
   const paYen = raw.paYen ?? null;
   if (!isYen(productionYen, 0)) errors.push({field: 'breakdown.productionYen', message: '内訳の制作費は0円〜1兆円の整数の円（税抜）で入れてください'});
@@ -97,6 +99,7 @@ export function normalizeInvestmentVersionInput(raw, source) {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   if (!source?.ok) throw new Error('出資の記録の選び方が決まっていません');
   if (src.amountYen !== undefined) errors.push({field: 'amountYen', message: '出資額から作る版の額は出資の記録から読みます（額は入れません）'});
+  errors.push(...unknownFieldErrors(src, ['breakdown', 'note'], {ignore: ['amountYen']}));
   const note = text(errors, 'note', src.note, {max: NOTE_MAX, label: 'メモ'});
   const value = {
     versionNo: 1, sourceKind: 'investment', amountYen: source.amountYen, taxBasis: source.taxBasis,
@@ -109,11 +112,15 @@ export function normalizeInvestmentVersionInput(raw, source) {
   return {ok: errors.length === 0, value, errors};
 }
 
+// 契約書から入れる版の本文で受け付ける欄。ほかの欄は誤りにする
+const CONTRACT_INPUT_FIELDS = Object.freeze(['contractReference', 'signedOn', 'counterpartyPartnerId', 'contractAmountYen', 'contractTaxBasis', 'exTaxAmountYen', 'taxConversion', 'breakdown', 'note']);
+
 // 契約書から手で入れる最初の版の入力（出資の記録が無い作品だけ。FR-EXP-PCOST-039）。契約書の参照・締結日・相手・額が要る。
 // 税込の契約（contractTaxBasis: inc_tax）は、税抜に戻した額（exTaxAmountYen）と戻し方（taxConversion）も要る（FR-EXP-PCOST-023）
 export function normalizeContractVersionInput(raw) {
   const errors = [];
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  errors.push(...unknownFieldErrors(src, CONTRACT_INPUT_FIELDS));
   const contractReference = text(errors, 'contractReference', src.contractReference, {max: 500, label: '契約書の参照', required: true});
   const signedOn = src.signedOn ?? null;
   if (!isCalendarDate(signedOn)) errors.push({field: 'signedOn', message: '契約の締結日を YYYY-MM-DD の日付で入れてください'});

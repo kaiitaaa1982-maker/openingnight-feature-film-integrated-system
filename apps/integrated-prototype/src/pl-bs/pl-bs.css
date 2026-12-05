@@ -17,6 +17,8 @@
 .plbs-basis{font-weight:700}
 .plbs-open{display:inline-flex;gap:6px;white-space:nowrap}
 .plbs-open button{min-height:0;padding:2px 8px}
+/* 会社PLの受託制作の表の「PL・BS」（スマホ・iPad でも指で押せる高さ。計画の手順11） */
+.plbs-detail .plbs-open-btn{min-height:44px;padding:0 12px;white-space:nowrap}
 /* 月次の報告の課題（悪い向きの差だけ赤の細い枠。docs/design/integrated-system-visual.md §2） */
 .plbs-issue{border-left:3px solid var(--line);padding:8px 10px;margin:8px 0;display:grid;gap:6px}
 .plbs-issue.is-worse{border-left-color:#b3261e}

@@ -11,3 +11,4 @@
 .master-totals { background: #f2f6fb; padding: 1rem; border-radius: .4rem; }
 .master-section [role=alert],.master-fields>[role=alert] { color: #9e321c; background: #fff0e9; padding: .7rem; }
 .master-section [role=status] { color: #155b38; }
+.master-links { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0 0 1rem; }

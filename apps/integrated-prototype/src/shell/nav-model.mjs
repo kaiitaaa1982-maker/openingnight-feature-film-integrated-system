@@ -11,6 +11,8 @@ export const NAV_GROUPS = Object.freeze({
   work: [
     {id: 'start', label: 'はじめに', items: [
       {page: '原本の置き場', label: '原本の置き場', slug: 'source-tree', description: '原本と参照先', scope: 'company'},
+      // 置き場（R2）の状況（会社ルートの plans/2026-11-30-business-data-versions.md の Q4 案B）。同期の状態・総量・フォルダと種類の内訳・同期の記録
+      {page: '置き場', label: '置き場', slug: 'storage', description: '置き場の量と同期の状態', scope: 'company'},
       {page: 'フォルダ一覧', label: 'フォルダ一覧', slug: 'folder-home', description: '全フォルダと画面の入口', scope: 'none'},
       {page: 'ホーム', label: 'ホーム', slug: 'home', description: '選んだ作品の概要と、次に確かめること'},
       // 全案件（会社ルートの plans/2026-11-06-real-demo-split.md の手順7）。作品を選ばずに全作品の行を1つの表で見る。左メニューではフォルダ一覧の次に出す（folder-nav.mjs の ENTRY_LINK_PAGES）
@@ -24,6 +26,8 @@ export const NAV_GROUPS = Object.freeze({
       {page: '作品・商品マスタ', label: '作品・商品', slug: 'catalog', description: '作品と商品（SKU）・販売ウィンドウの正本'},
       {page: '取引先', label: '取引先', slug: 'partners', description: '配給先・配信事業者・販売店などの一覧と登録'},
       {page: '企画・作品', label: '案件・作品', slug: 'planning', description: '案件（プロジェクト）と作品の一覧と登録'},
+      // 案件のお金（会社ルートの plans/2026-11-28-production-money-line.md の手順3。F02 の案件・作品の下。受け口は制作担当に 403 を返すので PRODUCTION_HIDDEN_WORK_PAGES に入れる）
+      {page: 'お金', label: 'お金', slug: 'money', description: '案件の予算書・実費・残金', scope: 'none'},
       // 企画（フォルダ原案 F01。移行 0050）。調整役の許可でこの PR が足す
       {page: '企画', label: '企画', slug: 'kikaku', description: '企画ごとに、企画書・3段の試算・原本・企画書の準備（素材と事実）を揃えて、判断までの残りを見る', scope: 'company'},
       // 予算書作成（フォルダ原案 F01-03。移行 0024）。調整役の許可でこの PR が足す。フォルダの部品の共通化の PR で調整役が取り込む
@@ -34,12 +38,16 @@ export const NAV_GROUPS = Object.freeze({
     {id: 'seisaku', label: '制作', items: [
       // プリプロダクション（フォルダ原案 F03）。要対応・子フォルダの帯と、オールスタッフ／美術打ち合わせの資料（root plans/2026-10-22-folder-preprod.md）
       {page: 'プリプロ', label: 'プリプロ', slug: 'preprod', description: '撮影の前に揃えるものと、オールスタッフ・美術打ち合わせの資料'},
+      // ロケハン（会社ルートの plans/2026-11-23-location-scout.md の手順10。モックの案B）。地点・回る順・道路使用を、香盤・日々スケのタブから移した。画面は ProductionWorkspace の section="scout"
+      {page: 'ロケハン', label: 'ロケハン', slug: 'location-scout', description: 'ロケ地の地点・ロケハンの回る順・道路使用の依頼から許可申請まで'},
       // 撮影の許可申請（道路・公園・施設。移行 0060。会社ルートの plans/2026-11-06-real-demo-split.md の手順8）。全案件を1行1件で
       {page: '許可申請', label: '許可申請', slug: 'permits', description: '道路・公園・施設の使用許可の申請を全案件で1行1件に', scope: 'company'},
       // 小道具（持ち道具・消え物）の一覧と打ち合わせ（移行 0061。会社ルートの plans/2026-11-09-props-meeting.md）
       {page: '小道具', label: '小道具', slug: 'props', description: '持ち道具・消え物を撮影日ごとに並べ、打ち合わせで担当と次の行動を決める', scope: 'company'},
-      {page: '制作', label: '香盤・日々スケ', slug: 'production', description: 'シーン・役・衣装・撮影日・ロケ地と香盤'},
+      {page: '制作', label: '香盤・日々スケ', slug: 'production', description: 'シーン・役・衣装・撮影日と香盤'},
       {page: '台本・香盤', label: '台本の取込', slug: 'script', description: '台本の原本からシーンを読み取り、確認して登録'},
+      // ロケ香盤（移行 20261204T1010。会社ルートの plans/2026-12-04-line-producer-outlook.md）。台本の稿ごとのロケ香盤・予算の見通し・企画側への進言
+      {page: 'ロケ香盤', label: 'ロケ香盤', slug: 'line-producer', description: '台本の稿ごとに、S#・場所・昼夜・出演・小道具を1つの表にして、予算の見通しと企画側への進言（A4 印刷）を出す'},
       // ポストプロダクション（フォルダ原案 F05。移行 0025）。調整役の許可でこの PR が足す
       {page: 'ポスプロ', label: 'ポスプロ', slug: 'post', description: '工程ごとのタスクの済・未、動画を止めて残す指示、契約の納品物のチェック'},
       // プロダクションの撮影の記録（フォルダ原案 F04。移行 0051）。調整役の許可で足す
@@ -104,11 +112,13 @@ export const NAV_GROUPS = Object.freeze({
       {page: '経費集計シート', label: '経費集計シート', slug: 'expense-sheet', description: '経費・請求書・取込と保留・出金予定・会計の設定', scope: 'company'},
       {page: '収支', label: '作品の月別収支', slug: 'income', description: '作品ごとの月別の売上・経費・差額'},
       {page: 'PL・BS', label: 'PL・BS', slug: 'pl-bs', description: '作品別と会社のPL・BS（管理会計の試算。決算書ではありません）', scope: 'company'},
+      // 報酬（フェーズ1 #17。要件 docs/requirements/accounting/compensation.md）。本人の報酬の行だけを扱うので scope は付けない
+      {page: '報酬', label: '報酬と利益', slug: 'compensation', description: '本人の給与明細の行と、月の報酬・利益額・利益額−報酬'},
       {page: '分析・Lightdash', label: '分析', slug: 'analytics', description: '登録済みデータの分析（Lightdash）', scope: 'company'},
       // シナリオの比較（段A。計画 A-3）: この帳票・分析グループの末尾の1行（全表示だけ。代表モードの REPRESENTATIVE_PAGES は触らない。会社の入口のカードは段B #21）
       // 予実管理（フォルダ原案 F11。会社ルートの plans/2026-10-22-folder-yojitsu.md の最初の一切れ）。フォルダの部品の共通化の PR で調整役が取り込む
       {page: '予実管理', label: '予実管理', slug: 'yojitsu', description: '年度の12か月で目標・行動・予測・実績の揃いを見て月を締め、全体と案件の4段を見る（入金ベース固定）', scope: 'company'},
-      {page: 'シナリオの比較', label: 'シナリオの比較', slug: 'scenario-compare', description: '標準・楽観・悲観とカスタムを同じ実績で並べ、期待値・目標に届く確率・出資の回収を見る（値は保存しません）', scope: 'company'},
+      {page: 'シナリオの比較', label: 'シナリオの比較', slug: 'scenario-compare', description: '作品ごと（試算と予算書）と会社全体（営業の見込み）のシナリオを並べて比べる（比べた値は保存しません）', scope: 'company'},
     ]},
     {id: 'mg', sub: 'mg', label: 'MG', items: [
       {page: 'MG契約・台帳', label: 'MG契約・台帳', slug: 'mg', description: 'MG（最低保証）契約と消化・超過の台帳', scope: 'company'},
@@ -121,6 +131,8 @@ export const NAV_GROUPS = Object.freeze({
       {page: 'ロイヤリティ集計', label: 'ロイヤリティ集計シート', slug: 'royalty-ledger', description: '権利者×種別×月の発生額と累計・支払・未払・イレギュラー', scope: 'company'},
       {page: 'ロイヤリティ報告書', label: '報告書・支払', slug: 'royalty-statements', description: '権利者ごとの報告書、報告と支払の記録', scope: 'company'},
       {page: 'ロイヤリティ契約', label: '契約・サイクル', slug: 'royalty-agreements', description: '監督料・脚本料・音楽・原作料の契約、料率の版、計上・報告・支払のサイクル', scope: 'company'},
+      // 条件の下書きの承認（会社ルートの plans/2026-11-23-deal-terms-language.md の段 B2。要件 FR-SETL-DEAL-024・025）。AI が2回読んだ条件書の下書きを、人が契約書と見比べて承認・差し戻す
+      {page: 'ロイヤリティ条件の下書き', label: '条件の下書き', slug: 'royalty-term-drafts', description: 'AI が契約書を2回読んだ条件の下書きを、割れた欄を埋めて承認・差し戻す', scope: 'company'},
       {page: 'ロイヤリティフォルダ', label: 'フォルダ', slug: 'royalty-folder', description: '今月送る・支払月・権利者の推移', scope: 'company'},
       {page: '権利・分配', label: '配給委託の精算', slug: 'settlement', description: '配給委託（手数料型・MG型）の権利元への精算と試算'},
     ]},
@@ -287,7 +299,7 @@ export function rememberedPage(storage, sub) {
 // 管理者だけが使う画面
 export const ADMIN_ONLY_PAGES = Object.freeze(['チーム', '取込履歴']);
 // 制作担当に出さない業務基幹の画面（財務・取引の情報を含む）。営業基幹・売上基幹の画面は EIGYO_PAGES・SALES_PAGES から全部隠すので、ここには書かない
-export const PRODUCTION_HIDDEN_WORK_PAGES = Object.freeze(['業務データ編集', '表の見本', '取引先', '調達・権利', '予算書', '製造', '企画', '調達', '原本の置き場', '実費']);
+export const PRODUCTION_HIDDEN_WORK_PAGES = Object.freeze(['業務データ編集', '表の見本', '取引先', '調達・権利', '予算書', '製造', '企画', '調達', '原本の置き場', '置き場', '実費', 'お金']);
 
 // 役割ごとに左メニューから隠し、URL で開いても表示しない画面。権限の判定そのものはサーバーが行う
 export function hiddenPagesForRole(role) {
@@ -298,7 +310,7 @@ export function hiddenPagesForRole(role) {
 
 // ---- 表示モード（フェーズ1 #9・K-3）----
 
-// 代表モードは、左メニューに出す画面を K-18 の11画面と全案件に絞る。画面のコードは消さず、URL（?p=<slug>）からは全画面を開ける。
+// 代表モードは、左メニューに出す画面を K-18 の11画面と全案件・お金・ポスプロに絞る。画面のコードは消さず、URL（?p=<slug>）からは全画面を開ける。
 // 既定は全表示。選んだモードは localStorage に覚える（保存できない環境では覚えず、全表示で始める）
 export const VIEW_MODES = Object.freeze([
   Object.freeze({id: 'all', label: '全表示'}),
@@ -307,9 +319,10 @@ export const VIEW_MODES = Object.freeze([
 export const DEFAULT_VIEW_MODE = 'all';
 export const VIEW_MODE_KEY = 'on-view-mode';
 
-// 代表モードで左メニューに出す12画面（ページID。順は K-18 の11画面に、全案件（2026-11-10 代表）を足した）。新しい画面は、ここに足すまで代表モードに出ない
+// 代表モードで左メニューに出す14画面（ページID。順は K-18 の11画面に、全案件（2026-11-10 代表）と、案件のお金（2026-11-28 代表。
+// F02 の並びのとおり案件・作品の次）、ポスプロ（2026-12-04 代表。お金の次）を足した）。新しい画面は、ここに足すまで代表モードに出ない
 export const REPRESENTATIVE_PAGES = Object.freeze([
-  'ホーム', '全案件', '企画・作品', '作品・商品マスタ', '商品・営業', '売上', '請求・入金', '月別消込', '経費', '収支', 'PL・BS', '帳票センター',
+  'ホーム', '全案件', '企画・作品', 'お金', 'ポスプロ', '作品・商品マスタ', '商品・営業', '売上', '請求・入金', '月別消込', '経費', '収支', 'PL・BS', '帳票センター',
 ]);
 const REPRESENTATIVE_SET = new Set(REPRESENTATIVE_PAGES);
 const VIEW_MODE_IDS = new Set(VIEW_MODES.map((mode) => mode.id));

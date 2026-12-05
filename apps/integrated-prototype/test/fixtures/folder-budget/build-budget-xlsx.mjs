@@ -216,3 +216,52 @@ export function fictionalCodeDetailSheets(options = {}) {
   put('J3', '監督料'); put('K3', '内訳の下書き'); put('L3', 1); put('M3', 500000); put('N3', 500000, {formula: 'L3*M3'});
   return [{name: 'Budget', cells}];
 }
+
+// 3つ目の書式（架空。手順5 の「コードを変えずに定義だけで読める」の見本）。見出しは英語の Acct・Line item・Notes・Units・Rate・Total (net)、
+// 区分の小計は合計の列の範囲の SUM（Code・Detail・Description と同じ読み方）、総合計の行は「BUDGET TOTAL」。初期値の2つの定義の見出しの語は無い。
+// 区分の小計の名前: Talent subtotal（B）・Camera dept（F）・Aerial unit（語を足さないと区分が決まらない）・Post finishing（J）・Company fee（制作管理費）。
+// 額: 俳優 1,100,000・機材 180,000・空撮 120,000・仕上げ 250,000・制作管理費 200,000、総合計 1,850,000（税抜）。
+// options.fractional: 機材の明細の額を円未満の端数のある 180,000.5 にする（小計・総合計も .5）
+export function fictionalThirdFormatSheets({fractional = false} = {}) {
+  const cells = [];
+  const put = (ref, value, extra = {}) => cells.push({ref, value, ...extra});
+  const row = (r, {acct, item, notes, units, rate}) => {
+    put(`A${r}`, acct); put(`B${r}`, item);
+    if (notes != null) put(`C${r}`, notes);
+    put(`D${r}`, units); put(`E${r}`, rate);
+    put(`F${r}`, units * rate, {formula: `D${r}*E${r}`});
+  };
+  const subtotal = (r, label, from, to, value) => { put(`B${r}`, label); put(`F${r}`, value, {formula: from === to ? `SUM(F${from})` : `SUM(F${from}:F${to})`}); };
+  put('A1', 'Fictional feature "Harbor Lights" budget');
+  ['Acct', 'Line item', 'Notes', 'Units', 'Rate', 'Total (net)'].forEach((name, i) => put(`${'ABCDEF'[i]}3`, name));
+  put('A4', 'ABOVE THE LINE');
+  row(5, {acct: 400, item: 'Lead talent', notes: 'Fictional Actor A', units: 1, rate: 800000});
+  row(6, {acct: 401, item: 'Supporting talent', units: 2, rate: 150000});
+  subtotal(7, 'Talent subtotal', 5, 6, 1100000);
+  row(8, fractional ? {acct: 500, item: 'Camera package', units: 1, rate: 180000.5} : {acct: 500, item: 'Camera package', units: 3, rate: 60000});
+  subtotal(9, 'Camera dept', 8, 8, fractional ? 180000.5 : 180000);
+  row(10, {acct: 510, item: 'Drone aerial', units: 1, rate: 120000});
+  subtotal(11, 'Aerial unit', 10, 10, 120000);
+  row(12, {acct: 600, item: 'Color grading', units: 1, rate: 250000});
+  subtotal(13, 'Post finishing', 12, 12, 250000);
+  row(14, {acct: 900, item: 'Company fee', units: 1, rate: 200000});
+  subtotal(15, 'Company fee', 14, 14, 200000);
+  put('A16', 'BUDGET TOTAL'); put('F16', fractional ? 1850000.5 : 1850000, {formula: 'SUM(F7,F9,F11,F13,F15)'});
+  return [{name: 'Budget', cells}];
+}
+
+// 3つ目の書式の読み取りの定義（架空。語は書式の見出しと小計の名前から人が選んだもの）。aerial の語は版2 で足す
+export function thirdFormatDefinition({withAerial = false} = {}) {
+  return {
+    kind: 'budget', name: '英文 Acct・Line item',
+    read: {layout: 'code_detail', subtotal: 'sum_range_of_amount_column', category: 'words_then_line_majority'},
+    header: {roles: {code: ['acct'], name: ['line item'], description: ['notes'], qty: ['units'], unitPrice: ['rate'], amount: ['total (net)']}},
+    grandTotal: {contains: ['budget total']},
+    categories: [
+      {to: 'managementFee', words: ['company fee']},
+      {to: 'B', words: ['talent']},
+      {to: 'F', words: withAerial ? ['camera', 'aerial'] : ['camera']},
+      {to: 'J', words: ['post', 'grading']},
+    ],
+  };
+}

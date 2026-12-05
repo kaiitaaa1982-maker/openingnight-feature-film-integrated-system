@@ -15,7 +15,13 @@
 //   入金した節目は節目の月が締めた月までの節目（要確認12。receiptBasis が milestone_month）で、段階が契約済みの案件だけを数える。見送り（declined）と
 //   契約前の段階の案件の節目は実績に数えず、理由つきで notCounted に出す（要確認12 の「見送りの案件の扱い」は除外にした）。契約済みで契約の版の無い
 //   案件は受託費が分からないので売上に入れず、案件別の売上・粗利を null にして注記に件数を出す（0円の売上にしない）。経費は利益額の記録の
-//   確定の経費（制作の実費は除外のまま。粗利に入れない）。利益額の売上（入金×受託費率）とは数え方が違うので、突き合わせの差の理由に出す
+//   確定の経費（制作の実費は除外のまま。粗利に入れない）。利益額の売上（入金×受託費率）とは数え方が違うので、突き合わせの差の理由に出す。
+//   締めた案件（会社ルートの plans/2026-11-28-production-money-line.md の手順11。D-064 決定3・代表の承認 2026-12-01。FR-ACCT-PROFIT-019）は、制作委託費を
+//   数える所を1か所にする: 計上の基準では、締めの記録のある案件の受託費の純額（節目）を数えず、利益額の3費目 contract_closed_*（制作委託費・残金の会社の取り分・
+//   自社のフィー。締めた月が窓に入る分）を売上に足す。締める前の案件は受託費の純額（節目）のまま。入金の基準では、受託費の純額（節目）で制作委託費を数え、
+//   締めた案件の会社の取り分と自社のフィーは未確定の行（contract_closed_cash）に出す。計上の基準では利益額も締めた案件を締めの額で数え（売上明細×率は
+//   除外の行）、突き合わせの差は締める前の案件の節目と売上明細の数え方の違いだけ。締めの記録のある案件は hasClosingRecord（読めない締め・欠けた締めを含む）。
+//   締める前の分（見込み）は detail.contractProduction に分け、粗利に入れない
 // - 源泉3〜5 は読み取りが入るまで（段B #5〜#7）未接続（額は null。0円で埋めない）。利益額にはその稼ぎ方の案件の額が入っているので、突き合わせに出す
 // - 未確定（U-5・U-4 の残りなど）と除外の費目は粗利に入れず、源泉ごとに別の行に出す（利益額と同じ状態）
 // - 突き合わせ: 源泉ごとに、源泉の粗利と利益額（同じ窓・同じ基準の buildCompanyProfit の案件別の和）と差、差の理由。合計の差は行の差の和
@@ -24,9 +30,10 @@ import {basisFields} from '../../reports/pl-bs-cash-model.mjs';
 import {AMOUNT_KINDS, PROFIT_ITEMS, STATUS_LABELS, TAX_LABEL, buildCompanyProfit, byCodePoint, profitItemRows, profitRecordsFromSources} from './profit-model.mjs';
 import {CONTRACT_WORK_PROFIT_SOURCE, contractWorkSource} from './contract-work-source-model.mjs';
 import {ownInvestmentSource} from './own-investment-source-model.mjs';
+import {hasClosingRecord} from '../../expenses/project-plbs/contract-company-model.mjs';
 
 export const SOURCE_PROFIT_VERSION = 'source-profit.2026-10-11';
-export const SOURCE_PROFIT_FORMULA = '源泉の粗利＝売上 − 出資額 − 経費（会社への利益額 K-16 の稼ぎ方ごとの内訳。源泉1の売上は受託費の純額）';
+export const SOURCE_PROFIT_FORMULA = '源泉の粗利＝売上 − 出資額 − 経費（会社への利益額 K-16 の稼ぎ方ごとの内訳。源泉1の売上は受託費の純額。締めた案件は計上の基準で会社に残る額）';
 
 // 源泉の並び（稼ぎ方の参照表の profit_source と同じ番号）と、読み取りが入るまでの未接続の理由
 export const PROFIT_SOURCES = Object.freeze([
@@ -52,7 +59,7 @@ export const RECEIPT_BASIS_LABEL = '節目の月で数える（入金は未確�
 
 // 突き合わせの差の理由
 export const RECONCILE_REASONS = Object.freeze({
-  milestone_basis: '源泉1の売上は節目の月で数えた受託費の純額（J-14 (a)。入金は未確認）で、会社への利益額の売上は入金×受託費率（入金の行ごとに truncate）。差は売上の数え方の違い',
+  milestone_basis: '入金の基準の源泉1の売上は、節目の月で数えた受託費の純額（J-14 (a)。入金は未確認）で、会社への利益額の売上は入金×受託費率（入金の行ごとに truncate）。差は節目と入金の数え方の違い。計上の基準はどちらも締めの記録の額だけを数える（締める前は見込み）',
   unconnected: '源泉が未接続で粗利を出していない。会社への利益額には、この稼ぎ方の案件の額が入っている',
   unknown: '源泉の額が未確定（null）。会社への利益額には、この稼ぎ方の案件の額が入っている',
   no_earning_type: '稼ぎ方の無い案件。源泉に振り分けられず、会社への利益額にだけ入る',
@@ -64,12 +71,16 @@ export const SOURCE_PROFIT_RULES = Object.freeze([
   '実績の窓は 期間の始まり〜（期間の終わりと締めた月の早い方）。締めた月より後の記録は予測の側で、実績に入れない',
   '出資額（自社出資の稟議の払込・製作委員会への自社の払込）と買付の MG・買い切りの買付額は、計上・入金とも払った月に引く（J-11b (a)）。出資額は会社への利益額の払込の行からだけ数え、1回だけ引く',
   '源泉2 自社出資の粗利＝回収（入金×売上率。計上の基準は計上の売上×売上率）−出資額−ほかの確定の経費。締めた月より後の払込と承認したがまだ払っていない額は予測の側に出す',
-  '源泉1 制作受託の売上と粗利の売上の側は受託費×入金した節目の割合の純額（J-14 (a)）。入金した節目は締めた月までの節目で、段階が契約済みの案件だけを数える。契約済みで契約の版の無い案件は受託費が分からないので売上に入れない（0円にしない）。制作の実費は粗利に入れない',
+  '源泉1 制作受託の売上と粗利の売上の側は、計上の基準では締めた案件の締めの記録の会社に残る額（制作委託費＋残金の会社の取り分＋自社のフィー。締めた月に。D-064 決定3・代表の承認 2026-12-01）だけで、締める前の案件の節目の受託費の純額は実績に数えず見込みに出す（代表の承認 2026-12-03。会社への利益額と同じ）。入金の基準は受託費×入金した節目の割合の純額（J-14 (a)）で、締めた案件の会社の取り分と自社のフィーは未確定に出す。入金した節目は締めた月までの節目で、段階が契約済みの案件だけを数える（締めの記録は段階によらず数える）。契約済みで契約の版の無い案件は受託費が分からないので売上に入れない（0円にしない）。制作の実費は粗利に入れない。締める前の分は見込みとして粗利に入れない',
   '源泉3〜5 は読み取りが入るまで未接続（null）。0円で埋めない。5つの源泉の合計は全部が接続したときだけ出し、それまでは接続した源泉の和（connectedTotal）を別に出す',
   '未確定（U-5・U-4 の残り）と除外の費目は粗利に入れず、源泉ごとに別の行に出す',
   '会社への利益額（同じ窓・同じ基準）と源泉ごとに突き合わせ、差には理由を付ける',
 ]);
 
+// 源泉1の売上に足す、受託制作の締めた案件の費目（確定）と、源泉1の未確定の行に出す入金の基準の費目（会社への利益額の費目。profit-model の PROFIT_ITEMS）
+export const CONTRACT_CLOSED_ITEMS = Object.freeze(['contract_closed_commission', 'contract_closed_company_part', 'contract_closed_self_fee']);
+const CONTRACT_CLOSED = new Set(CONTRACT_CLOSED_ITEMS);
+const CONTRACT_ITEMS = new Set([...CONTRACT_CLOSED_ITEMS, 'contract_closed_cash']);
 const FOUR = new Set(FOUR_ITEMS);
 const INVESTMENT = new Set(INVESTMENT_ITEMS);
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -205,11 +216,17 @@ export function buildSourceProfit(input, {basis, from = null, to = null, closedM
   }) : [];
   // 契約済みで契約の版の無い案件（受託費が分からない。売上を0円にしない）
   const unregisteredContracted = (cw?.unregistered ?? []).filter((r) => stageOf.get(r.projectId) === CONTRACTED_STAGE);
-  const knownCounted = counted.filter((r) => r.feeReceivedPeriodYen !== null);
+  // 計上の基準では、受託制作の案件の制作委託費を締めた月に締めの記録で数え、節目の受託費の純額を実績に数えない。締めの記録のある案件（額を読めたか
+  // 読めないかによらない）は二重に数えないため、締める前の案件は会社への利益額と同じく見込みにだけ出すため（代表 2026-12-03。FR-ACCT-PROFIT-028）。
+  // 入金の基準は節目の純額のまま
+  const closedIds = new Set(basis === 'accrual' ? (records.contractProduction?.projects ?? []).filter(hasClosingRecord).map((p) => Number(p.projectId)) : []);
+  const openCounted = basis === 'accrual' ? [] : counted;
+  const prospectiveMilestones = basis === 'accrual' ? counted.filter((r) => !closedIds.has(r.projectId) && r.feeReceivedPeriodYen !== null) : [];
+  const knownCounted = openCounted.filter((r) => r.feeReceivedPeriodYen !== null);
   const feeInWindow = (r) => r.milestones.filter((m) => m.received && (window.from === null || m.month >= window.from) && (window.to === null || m.month <= window.to));
 
   // ---------- 月の軸（接続した源泉の記録のある月） ----------
-  const source1Known = cw !== null && !(counted.length && !knownCounted.length);
+  const source1Known = cw !== null && !(openCounted.length && !knownCounted.length);
   const connectedSources = new Set([2, ...(source1Known ? [1] : [])]);
   const axis = [...new Set([
     ...items.filter((r) => connectedSources.has(sourceOf(r.projectId))).map((r) => r.month),
@@ -238,14 +255,23 @@ export function buildSourceProfit(input, {basis, from = null, to = null, closedM
     }
     if (def.source === 1) {
       const costRows = mine.filter((r) => r.side !== 'sales');
-      const groups = {unsettled: itemGroups(costRows, 'unsettled'), excluded: itemGroups(costRows, 'excluded')};
+      const closedRows = mine.filter((r) => CONTRACT_CLOSED.has(r.item) && r.status === 'settled');
+      const groupRows = mine.filter((r) => r.side !== 'sales' || CONTRACT_ITEMS.has(r.item));
+      const groups = {unsettled: itemGroups(groupRows, 'unsettled'), excluded: itemGroups(groupRows, 'excluded')};
+      // 計上の基準で実績に数えない、締める前の受託制作の案件の窓の中で入金した節目の純額（見込み）
+      const prospectiveFees = prospectiveMilestones.map((r) => ({projectId: r.projectId, code: r.code, feeYen: sumOf(feeInWindow(r).map((m) => m.feeYen), '見込みの節目')}))
+        .filter((r) => r.feeYen !== 0);
       const detail = {receiptBasis: cw?.receiptBasis ?? null, receiptBasisLabel: RECEIPT_BASIS_LABEL, definitionVersion: cw?.definitionVersion ?? null,
-        counted: counted.map((r) => ({projectId: r.projectId, code: r.code, title: r.title, versionNo: r.versionNo, feeYen: r.feeYen, complete: r.complete,
+        counted: counted.map((r) => ({projectId: r.projectId, code: r.code, title: r.title, versionNo: r.versionNo, feeYen: r.feeYen, complete: r.complete, reason: r.reason,
           receivedShareBps: r.receivedShareBps, feeReceivedTotalYen: r.feeReceivedTotalYen, feeReceivedPeriodYen: r.feeReceivedPeriodYen})),
         notCounted,
         scheduled: counted.flatMap((r) => r.milestones.filter((m) => !m.received).map((m) => ({projectId: r.projectId, code: r.code, seq: m.seq, month: m.month, feeYen: m.feeYen}))),
         unregistered: cw?.unregistered ?? [], unregisteredContractedCount: unregisteredContracted.length,
-        excludedProjects: cw?.excluded ?? [], unknownCount: counted.filter((r) => !r.complete).length};
+        excludedProjects: cw?.excluded ?? [], unknownCount: openCounted.filter((r) => !r.complete).length,
+        rateUnenteredCount: openCounted.filter((r) => r.complete && r.rateUnentered).length,
+        // 受託制作の締めた案件（実績。窓の中）と締める前の分（見込み。粗利に入れない）。会社への利益額と同じ要約（FR-ACCT-PROFIT-017〜019）
+        contractProduction: p1?.contractProduction ?? null,
+        prospectiveMilestones: basis === 'accrual' ? {projectCount: prospectiveFees.length, feeYen: sumOf(prospectiveFees.map((r) => r.feeYen)), projects: prospectiveFees} : null};
       if (!versioned) {
         return {...base, status: 'unconnected', statusLabel: SOURCE_STATUS_LABELS.unconnected, reason: '受託制作の契約の版がある案件が無い（行動指標の計画 段B #3。0円で埋めない）',
           ...nullAmounts(), monthly: null, projects: null, ...groups, notes: [], detail};
@@ -259,18 +285,28 @@ export function buildSourceProfit(input, {basis, from = null, to = null, closedM
           monthly: null, projects: null, ...groups, notes: [], detail};
       }
       const fees = knownCounted.flatMap((r) => feeInWindow(r).map((m) => ({projectId: r.projectId, month: m.month, amount: m.feeYen})));
-      const t = withProfit({...settledTotals(costRows, '源泉1'), salesYen: sumOf(fees.map((f) => f.amount), '受託費の純額')});
+      const closedYen = sumOf(closedRows.map((r) => r.amount), '締めた案件の会社の取り分と自社のフィー');
+      const t = withProfit({...settledTotals(costRows, '源泉1'), salesYen: sumOf([sumOf(fees.map((f) => f.amount), '受託費の純額'), closedYen], '源泉1の売上')});
       const feeByProject = new Map();
-      for (const f of fees) feeByProject.set(f.projectId, sumOf([feeByProject.get(f.projectId) ?? 0, f.amount]));
-      const countedIds = new Set(counted.map((r) => r.projectId));
-      const unknownIds = new Set([...counted.filter((r) => !r.complete), ...unregisteredContracted].map((r) => r.projectId));
-      const ids = new Set([...mine.filter((r) => r.side !== 'sales').map((r) => r.projectId), ...counted.map((r) => r.projectId), ...unknownIds]);
+      for (const f of [...fees, ...closedRows]) feeByProject.set(f.projectId, sumOf([feeByProject.get(f.projectId) ?? 0, f.amount]));
+      const countedIds = new Set([...counted.map((r) => r.projectId), ...closedRows.map((r) => r.projectId)]);
+      const unknownIds = new Set([...openCounted.filter((r) => !r.complete || r.rateUnentered), ...unregisteredContracted].map((r) => r.projectId));
+      const ids = new Set([...mine.filter((r) => r.side !== 'sales').map((r) => r.projectId), ...counted.map((r) => r.projectId), ...closedRows.map((r) => r.projectId), ...unknownIds]);
       const notes = [`売上は${RECEIPT_BASIS_LABEL}`];
+      if (closedRows.length) notes.push('売上には、締めた案件の制作委託費・残金の会社の取り分・自社のフィー（会社に残る額）を、締めた月に含みます（D-064 決定3）');
+      const closedCounted = counted.filter((r) => closedIds.has(r.projectId)).length;
+      if (closedCounted) notes.push(`締めた案件 ${closedCounted}件の制作委託費は、節目の受託費の純額でなく締めの記録で数えています（二重に数えない）`);
+      if (prospectiveFees.length) {
+        notes.push(`締める前の受託制作の案件 ${prospectiveFees.length}件の節目の受託費の純額（${sumOf(prospectiveFees.map((r) => r.feeYen)).toLocaleString('ja-JP')}円。窓の中で入金した節目）は、計上の基準では実績に数えず、見込みに出しています（制作委託費は締めた月に締めの記録で数える）`);
+      }
+      const actualBlocked = detail.contractProduction?.actualBlocked?.projectCount ?? 0;
+      if (actualBlocked) notes.push(`受託制作の案件 ${actualBlocked}件は、締めの記録に読めない額か欠けた記録があります。読めない締めは売上に入れていません（0円で埋めていません）`);
       if (detail.unknownCount) notes.push(`契約の版の節目がそろわない案件 ${detail.unknownCount}件は、受託費の額が未確定で売上に入れていません`);
+      if (detail.rateUnenteredCount) notes.push(`受託費率（制作委託費率）が未入力の案件 ${detail.rateUnenteredCount}件は、受託費が分からないので売上に入れていません`);
       if (unregisteredContracted.length) notes.push(`契約済みで契約の版が無い案件 ${unregisteredContracted.length}件は、受託費が分からないので売上に入れていません`);
       if (notCounted.length) notes.push(`契約済みでない案件 ${notCounted.length}件（見送り ${notCounted.filter((r) => r.reason === 'declined').length}件）の節目は、実績に数えていません`);
       return {...base, status: 'connected', statusLabel: SOURCE_STATUS_LABELS.connected, reason: null, ...t,
-        monthly: monthly(axis, [...entriesOf(costRows), ...fees.map((f) => ({month: f.month, amount: f.amount, kind: 'salesYen'}))]),
+        monthly: monthly(axis, [...entriesOf(costRows), ...fees.map((f) => ({month: f.month, amount: f.amount, kind: 'salesYen'})), ...entriesOf(closedRows)]),
         projects: projectRows(ids, mine, info, {feeOf: (id) => (unknownIds.has(id) ? null : countedIds.has(id) ? feeByProject.get(id) ?? 0 : 0)}),
         ...groups, notes, detail};
     }

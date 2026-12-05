@@ -20,6 +20,7 @@ import {CloudDatabaseConfigError, CloudDatabaseUnavailableError, openCloudDataba
 import {HEALTH_DB_PATH, respondDatabaseHealth} from '../src/data-platform/cloud-health.mjs';
 import {cloudConfig, databaseEngine} from '../src/cloud-security.mjs';
 import {createApp} from '../src/app.mjs';
+import {aiWriteRefusalMessage} from '../src/auth/ai-allowlist-model.mjs';
 
 // ---------- 差し替え（このプロセスの中だけ） ----------
 const CONTAINERS_STUB = 'data:text/javascript,' + encodeURIComponent("export class Container{} export function getContainer(){throw new Error('試験では処理環境を使わない')}");
@@ -302,6 +303,35 @@ test('Worker: 表にあるサービストークンは決めたメンバーとし
   assert.equal(strangerMap.status, 403, '読み替えた先がメンバーでなければ通さない');
 });
 
+test('FR-PLAN-BUDGET-048 Worker: メールのある JWT は人のログイン、サービストークンは service_token と見分け、読み替えた先が管理者でも読み取りの定義の版を承認できない', async () => {
+  const {accessAuthKind} = await import('../src/cloud-security.mjs');
+  assert.equal(accessAuthKind({email: 'admin@openingnight.invalid', common_name: 'synthetic.access'}), 'person');
+  assert.equal(accessAuthKind({common_name: 'synthetic.access'}), 'service_token');
+  assert.equal(accessAuthKind({email: '', common_name: 'synthetic.access'}), 'service_token', '空のメールは人にしない');
+  assert.equal(accessAuthKind({email: '  '}), 'service_token');
+  // 空のメールの JWT は、表にあるトークンの名前でも利用者を引かずに断る（accessAuthKind と食い違わない）
+  const blank = await worker.fetch(request('/api/planning/budget-read-definitions', {token: await jwt({email: '', common_name: 'synthetic.access', type: 'app'})}),
+    pgEnv({ACCESS_SERVICE_TOKENS: JSON.stringify({'synthetic.access': 'admin@openingnight.invalid'})}), context().ctx);
+  assert.equal(blank.status, 403);
+  const env = pgEnv({ACCESS_SERVICE_TOKENS: JSON.stringify({'synthetic.access': 'admin@openingnight.invalid'})});
+  const decide = async (token) => {
+    const response = await worker.fetch(new Request(`${ORIGIN}/api/planning/budget-read-definitions/999999/versions/1/decisions`, {method: 'POST',
+      headers: {'Cf-Access-Jwt-Assertion': token, Origin: ORIGIN, 'Sec-Fetch-Site': 'same-origin', 'content-type': 'application/json'},
+      body: JSON.stringify({action: 'approve', reason: '架空', previewRunNo: 1})}), env, context().ctx);
+    return {status: response.status, body: await response.json()};
+  };
+  const ai = await decide(await serviceToken());
+  assert.equal(ai.status, 403);
+  assert.match(ai.body.error, /AI のトークンでは/);
+  // 同じ管理者が人のログインで送れば、権限では断らず、定義が無いので 404
+  const person = await decide(await userToken());
+  assert.equal(person.status, 404, JSON.stringify(person.body));
+  // 一覧は読める（サービストークンは判定できない印つき）
+  const list = await worker.fetch(request('/api/planning/budget-read-definitions', {token: await serviceToken()}), env, context().ctx);
+  assert.equal(list.status, 200);
+  assert.equal((await list.json()).canDecide, false);
+});
+
 test('FR-CORE-DATA-066 呼び出しの経路の印は、メールの無い JWT（サービストークン）が service_token、メールのある JWT が access', async () => {
   const {accessVia} = await import('../src/cloud-security.mjs');
   assert.equal(accessVia({common_name: 'synthetic.access'}), 'service_token');
@@ -309,7 +339,7 @@ test('FR-CORE-DATA-066 呼び出しの経路の印は、メールの無い JWT�
   assert.equal(accessVia({email: 'admin@openingnight.invalid'}), 'access');
 });
 
-test('FR-CORE-DATA-066 FR-EXP-PCOST-047 Worker: サービストークンで読み替えた identity は印を持ち、実費の行は人の行が 400・確認が 403。同じメンバーのメールの JWT は印が access で人の行を足せる', async () => {
+test('FR-CORE-DATA-066 FR-CORE-DATA-067 FR-EXP-PCOST-047 Worker: サービストークンで読み替えた identity は印を持ち、実費の行は人の行が 400・確認が許可の一覧の外で 403。同じメンバーのメールの JWT は印が access で人の行を足せて確かめられる', async () => {
   const env = pgEnv({ACCESS_SERVICE_TOKENS: JSON.stringify({'synthetic.access': 'admin@openingnight.invalid'})});
   const post = async (token, path, payload) => worker.fetch(new Request(ORIGIN + path, {method: 'POST',
     headers: {'Cf-Access-Jwt-Assertion': token, Origin: ORIGIN, 'Sec-Fetch-Site': 'same-origin', 'content-type': 'application/json'}, body: JSON.stringify(payload)}), env, context().ctx);
@@ -324,12 +354,27 @@ test('FR-CORE-DATA-066 FR-EXP-PCOST-047 Worker: サービストークンで読�
   const {lineIds} = await asAi.json();
   const checks = await post(await serviceToken(), `${url}/checks`, {lineIds});
   assert.equal(checks.status, 403);
-  assert.equal((await checks.json()).error, '確認は、人が画面から行います');
+  assert.equal((await checks.json()).error, aiWriteRefusalMessage('POST', `${url}/checks`));
   const person = await post(await userToken(), url, {lines: [line('human')]});
   assert.equal(person.status, 201);
   const personChecks = await post(await userToken(), `${url}/checks`, {lineIds});
   assert.equal(personChecks.status, 200);
   assert.equal((await personChecks.json()).checked, 1);
+});
+
+test('FR-CORE-DATA-067 Worker: サービストークンは許可の一覧の外の書き込み（チームの招待・アプリの外で受ける処理環境の再起動）を 403 で断り、読み取りは通す。同じメンバーのメールの JWT は招待が通る', async () => {
+  const env = pgEnv({ACCESS_SERVICE_TOKENS: JSON.stringify({'synthetic.access': 'admin@openingnight.invalid'})});
+  const send = async (token, path, method, payload) => worker.fetch(new Request(ORIGIN + path, {method,
+    headers: {'Cf-Access-Jwt-Assertion': token, Origin: ORIGIN, 'Sec-Fetch-Site': 'same-origin', ...(payload ? {'content-type': 'application/json'} : {})},
+    body: payload ? JSON.stringify(payload) : undefined}), env, context().ctx);
+  const invitation = {email: 'fict-worker-invite@openingnight.invalid', projectId: 1, role: 'editor', expiresAt: new Date(Date.now() + 7 * 24 * 3600_000).toISOString()};
+  const invite = await send(await serviceToken(), '/api/team/invitations', 'POST', invitation);
+  assert.deepEqual([invite.status, (await invite.json()).error], [403, aiWriteRefusalMessage('POST', '/api/team/invitations')]);
+  const restart = await send(await serviceToken(), '/api/workbench/runtime/restart', 'POST', {});
+  assert.deepEqual([restart.status, (await restart.json()).error], [403, aiWriteRefusalMessage('POST', '/api/workbench/runtime/restart')]);
+  assert.equal((await send(await serviceToken(), '/api/session', 'GET')).status, 200);
+  const person = await send(await userToken(), '/api/team/invitations', 'POST', invitation);
+  assert.equal(person.status, 201, await person.text());
 });
 
 // ---------- Worker の入口（src/cloud-worker.mjs の fetch） ----------
@@ -345,6 +390,7 @@ test('FR-CORE-DATA-031 Worker: postgres で HYPERDRIVE が無い・未知の DAT
     assert.equal(response.status, 503);
     assert.equal(await response.text(), '統合試作の配備は無効です。');
     assertSecured(response);
+    assert.match(response.headers.get('content-security-policy'), /(^|; )form-action 'self'(;|$)/, '動いたスクリプトがフォームの送信で外へ持ち出せない');
     assert.equal(waits.length, 0);
   }
   assert.equal(created.length, before);

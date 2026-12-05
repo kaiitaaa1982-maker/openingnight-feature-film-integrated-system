@@ -128,10 +128,15 @@ const NOT_MONEY = new Map([
   ['src/production/post/post-model.mjs', {roundBare: 1}], // ポスプロの TC（秒を時:分:秒に）
   ['src/production-plans.mjs', {roundScaled: 2}],        // 見取り図の座標と線幅（0〜1 の値を小数4桁に）
   ['src/ProductionLocationPlan.jsx', {roundScaled: 1}],  // 見取り図の座標（同上）
+  ['src/production/location-layouts/layout-model.mjs', {roundBare: 1}], // 配置図の座標（指の位置を 0〜10000 の整数に）
+  ['src/production/road-use/road-use-model.mjs', {roundBare: 1, floatLiteral: 2, roundScaled: 2}], // 道路使用の線の長さの目安（地図の距離 m を整数に切り上げ）・地図の絵の座標（緯度・経度を Google のポリラインの 10万倍の整数に。0 割りを避ける小さな幅）
+  ['src/production/road-use/road-use-application-model.mjs', {roundScaled: 1}], // 略図の PDF に描く地図の画素の座標を小数1桁にそろえる（金額でない）
   ['src/reporting.mjs', {floatLiteral: 1}],              // 時刻（日本時間へ9時間ずらす）
   ['src/reports/scroll-follow.mjs', {parseFloat: 1}],    // CSS の scroll-margin-top
   ['src/revenue/scenario/scenario-model.mjs', {roundScaled: 1}], // 確率（0〜1 の Float64。金額ではない）を出すときに bp へ half_up（計画の「確率」。分布の金額は money-scenario.mjs の BigInt）
   ['src/shell/unsaved.mjs', {roundBare: 1}],             // 未保存の件数
+  ['src/source-documents/xlsx-view-model.mjs', {roundBare: 1}], // 見る画面の Excel: 原本に保存された数を、原本の数の書式の桁で見せる（Excel と同じ四捨五入。保存も計算もしない）
+  ['src/source-documents/pptx-view-model.mjs', {floatLiteral: 5, roundScaled: 2}], // 見る画面の PowerPoint: スライドの図形の座標・線の太さ・文字の大きさの倍率（金額ではない。保存も計算もしない）
   ['src/work/production-print.mjs', {roundBare: 1}],     // 台本の頁（1/8頁単位）
 ]);
 

@@ -318,6 +318,8 @@ export function ReleaseWindowGrid({request: requestProp, families = null, title 
             ))}
           </div>
           <a className="bc-link-button rw-link-button" href={exportHref} download>Excelで出力（条件に合う全行）</a>
+          <a className="bc-link-button rw-link-button" href={`/api/release-windows/banpan.xlsx${query ? `?${query}` : ''}`} download>番販作品一覧（88列）</a>
+          <a className="bc-link-button rw-link-button" href="/api/products/moji.xlsx" download>文字資料</a>
         </div>
       </header>
       <div className="rw-filters" role="search" aria-label="ウィンドウの絞り込み">

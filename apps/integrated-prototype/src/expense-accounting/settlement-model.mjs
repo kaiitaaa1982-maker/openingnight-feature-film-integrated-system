@@ -44,7 +44,9 @@ export function settlementProjection(data,asOf='9999-12-31',{validate=false}={})
   events.push({kind:p.reverses_id?'payment_reversal':p.method==='card'?'card_transfer':p.method==='offset'?'offset':'payment',on:p.paid_on,p,e,root:e.original_expense_id??e.id,month:origin.paid_on.slice(0,7),order:1});
  }
  for(const t of EVENT_TABLES)for(const r of records[t]??[]){events.push({kind:t,on:r.occurred_on,r,sign:1,order:2});if(r.voided_on)events.push({kind:t+'_void',on:r.voided_on,r,sign:-1,order:3});}
- events.sort((a,b)=>a.on.localeCompare(b.on)||a.order-b.order||(a.p?.id??a.e?.id??a.r.id)-(b.p?.id??b.e?.id??b.r.id));
+ // 支払の id は乱数なので、同じ日の取消が元の支払より先に並ぶことがある。同じ日では取消を支払の後に読む。
+ const reversal=x=>x.p?.reverses_id!=null?1:0;
+ events.sort((a,b)=>a.on.localeCompare(b.on)||a.order-b.order||reversal(a)-reversal(b)||(a.p?.id??a.e?.id??a.r.id)-(b.p?.id??b.e?.id??b.r.id));
  const months=new Map(),cards=new Map(),creditRefunded=new Map(),creditAmounts=new Map();let cash=0,offset=0;
  const add=(map,k,n)=>map.set(k,addYen(map.get(k)??0,n));
  const post=(event,kind,lines)=>{lines=lines.filter(l=>l.amount_yen!==0);if(!lines.length)return;const debit=sum(lines.filter(l=>l.side==='debit').map(l=>l.amount_yen)),credit=sum(lines.filter(l=>l.side==='credit').map(l=>l.amount_yen));if(debit!==credit)throw Error('仕訳の貸借が一致しません');journal.push({kind,on:event.on,expense_id:event.e?.id??null,payment_id:event.p?.id??null,record_id:event.r?.id??null,source_table:event.p?'expense_payments':event.r?event.kind.replace(/_void$/,''):'expenses',tax_category_version_id:event.e?.tax_category_version_id??null,lines});};

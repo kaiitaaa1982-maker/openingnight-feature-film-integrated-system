@@ -16,6 +16,7 @@ import {deriveLeftover, upcomingDays} from './leftover-model.mjs';
 import {sceneStates} from './scene-states-model.mjs';
 import {serviceTokenResultError} from './ai-results-model.mjs';
 import {dbErrorKind, isUniqueViolation} from '../../data-platform/db-errors.mjs';
+import {servedMediaType} from '../../source-documents/source-media-model.mjs';
 
 const FORBIDDEN = 'この作品の撮影の記録への権限がありません';
 const NOT_WRITER = '撮影の記録を書けるのは、管理者と、この案件に制作の権限を持つ人です';
@@ -223,6 +224,7 @@ export function registerShootRecordRoutes(app, {db, bad, body, permittedProjects
     const original = await readRecordOriginal(db, identity.org_id, recordId);
     if (!original) return bad(c, '原本がありません', 404);
     c.header('Cache-Control', 'private, no-store');
-    return c.json({ok: true, recordId, fileName: original.fileName, mimeType: original.mimeType, base64: toBase64(original.bytes)});
+    // 共通の原本は同じ中身を1行にまとめるので、別の受け口で登録した形式が返りうる。許した形式だけを返す（source-media-model.mjs。FR-CORE-DATA-069）
+    return c.json({ok: true, recordId, fileName: original.fileName, mimeType: servedMediaType(original.mimeType), base64: toBase64(original.bytes)});
   });
 }

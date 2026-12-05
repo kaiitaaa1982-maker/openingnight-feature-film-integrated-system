@@ -89,3 +89,22 @@
 .kk-lab { font-size: 10px; font-weight: bold; border: 1px solid var(--ink); padding: 0 4px; }
 .kk-lab.probable { border-color: var(--rule); color: var(--sub); }
 .kk-lab.unknown { border-color: var(--red); color: var(--red); }
+/* 骨子（KikakuOutline.jsx）: 6節を 3×2 の枠。幅 800px 以下は縦1列。AI の下書きは弱い札、「次」の残りは赤の細い枠（止まっている印） */
+.kk-ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--ink); border-left: 1px solid var(--ink); margin-bottom: 12px; }
+.kk-ol-cell { border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 10px 12px; min-height: 150px; min-width: 0; background: var(--paper); }
+.kk-ol-cell h3 { display: flex; gap: 8px; align-items: center; margin: 0 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--rule); font-size: 14px; color: var(--ink); }
+.kk-ol-cell h3 > span:first-child { margin-right: auto; }
+.kk-ol-edit { background: var(--paper); color: var(--ink); border: 1px solid var(--ink); min-height: 32px; padding: 2px 10px; font-size: 13px; }
+.kk-ol-left { border: 1px solid var(--red); color: var(--red); padding: 0 6px; font-size: 12px; white-space: nowrap; }
+.kk-ol-cell ul { margin: 0; padding-left: 18px; }
+.kk-ol-cell li { margin: 3px 0; overflow-wrap: anywhere; }
+.kk-ol-todo { list-style: none; padding-left: 0 !important; }
+.kk-ol .kk-ol-todo label { display: flex; flex-direction: row; gap: 8px; align-items: flex-start; cursor: pointer; min-height: 32px; margin: 0; font-size: inherit; font-weight: normal; color: var(--ink); }
+.kk-ol .kk-ol-todo input { width: 18px; min-width: 18px; height: 18px; min-height: 0; margin: 3px 0 0; padding: 0; accent-color: var(--ink); flex: none; }
+.kk-ol-cell li.done .kk-ol-text { color: var(--faint); text-decoration: line-through; }
+.kk-ol-ai { display: inline-block; margin-left: 6px; padding: 0 4px; border: 1px solid var(--rule); color: var(--faint); font-size: 11px; line-height: 18px; white-space: nowrap; }
+.kk-ol-row { display: flex; gap: 4px; align-items: center; margin: 4px 0; }
+.kk-ol-row input { flex: 1; min-width: 0; border: 1px solid var(--ink); border-radius: 0; padding: 4px 6px; }
+.kk-ol-editor button { min-height: 32px; }
+.kk-ol-editor button:not(.kk-primary) { background: var(--paper); color: var(--ink); border: 1px solid var(--ink); }
+@media (max-width: 800px) { .kk-ol { grid-template-columns: 1fr; } .kk-ol-cell { min-height: 0; } }

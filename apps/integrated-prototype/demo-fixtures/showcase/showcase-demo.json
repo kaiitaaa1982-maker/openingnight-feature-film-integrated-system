@@ -1,0 +1,4736 @@
+{
+ "note": "進捗報告会のデモ用の架空作品。形（全60話・約120シーン・撮影5日・場所ごとの振り分け・小道具・エキストラ）だけを実務の縦型ショートドラマにそろえ、題名・人物・俳優・場所・住所・台詞・金額はすべて架空。generate_showcase.py が作る（手で直さない）",
+ "series": {
+  "projectCode": "DEMO-PS",
+  "projectTitle": "架空ショートドラマ2026（架空）",
+  "workCode": "DEMO-S60",
+  "workTitle": "星降る丘でもう一度（架空）",
+  "seriesTitle": "星降る丘でもう一度（架空）",
+  "writer": "早瀬 灯（架空・脚本）",
+  "director": "真壁 遼（架空・監督）",
+  "unit": "本隊",
+  "episodes": 60
+ },
+ "scripts": [
+  {
+   "file": "hoshifuru-zen60-kettei.pdf",
+   "kind": "決定稿",
+   "days": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "file": "hoshifuru-zen60-kaitei.pdf",
+   "kind": "決定稿（改訂）",
+   "days": [
+    3,
+    4
+   ]
+  }
+ ],
+ "characters": [
+  {
+   "key": "haruka",
+   "name": "佐倉遥",
+   "short": "遥",
+   "actor": "水城 沙耶（架空）",
+   "tier": "main",
+   "note": "母。6年前に娘を見失った"
+  },
+  {
+   "key": "makoto",
+   "name": "佐倉誠",
+   "short": "誠",
+   "actor": "岸本 航（架空）",
+   "tier": "main",
+   "note": "父"
+  },
+  {
+   "key": "hikari",
+   "name": "佐倉ひかり",
+   "short": "ひ",
+   "actor": "小野 結菜（架空）",
+   "tier": "main",
+   "note": "娘。6年前の流星群の夜に消えた"
+  },
+  {
+   "key": "yota",
+   "name": "森川陽太",
+   "short": "陽",
+   "actor": "高槻 蓮（架空）",
+   "tier": "main",
+   "note": "近所の青年"
+  },
+  {
+   "key": "narumi",
+   "name": "鳴海警部補",
+   "short": "鳴",
+   "actor": "大河内 誠司（架空）",
+   "tier": "main",
+   "note": "捜査一課"
+  },
+  {
+   "key": "shibata",
+   "name": "柴田巡査長",
+   "short": "柴",
+   "actor": "三宅 拓也（架空）",
+   "tier": "main",
+   "note": "捜査一課"
+  },
+  {
+   "key": "tantou",
+   "name": "担当者",
+   "short": "担",
+   "actor": "野口 健（架空）",
+   "tier": "support",
+   "note": "レンタカー会社"
+  },
+  {
+   "key": "kaitai",
+   "name": "解体業者",
+   "short": "解",
+   "actor": "谷 剛（架空）",
+   "tier": "support"
+  },
+  {
+   "key": "kaiin_a",
+   "name": "野鳥の会の会員A",
+   "short": "会A",
+   "actor": "相沢 実（架空）",
+   "tier": "support"
+  },
+  {
+   "key": "kaiin_b",
+   "name": "野鳥の会の会員B",
+   "short": "会B",
+   "actor": null,
+   "tier": "support",
+   "note": "俳優は未定"
+  },
+  {
+   "key": "yota_boy",
+   "name": "陽太（少年）",
+   "short": "少",
+   "actor": "石田 湊（架空）",
+   "tier": "support",
+   "note": "回想"
+  },
+  {
+   "key": "ex_police",
+   "name": "捜査員たち",
+   "short": "捜査員",
+   "actor": "エキストラ6名",
+   "extra": true
+  },
+  {
+   "key": "ex_camp",
+   "name": "キャンプ客",
+   "short": "キャンプ客",
+   "actor": "エキストラ8名",
+   "extra": true
+  },
+  {
+   "key": "ex_neighbor",
+   "name": "近所の人",
+   "short": "近所の人",
+   "actor": "エキストラ3名",
+   "extra": true
+  }
+ ],
+ "locations": [
+  {
+   "key": "L01",
+   "name": "架空中央署（セット）",
+   "address": "架空県架空市港町1-1 架空スタジオ2階",
+   "green_room": "3階 会議室",
+   "note": "捜査一課の部屋を飾り込む"
+  },
+  {
+   "key": "L02",
+   "name": "架空レンタカー 本社",
+   "address": "架空県架空市港町2-5",
+   "green_room": "6階",
+   "note": "機材は4階へ搬入"
+  },
+  {
+   "key": "L03",
+   "name": "架空リサイクル ヤード",
+   "address": "架空県架空市港町9-9"
+  },
+  {
+   "key": "L10",
+   "name": "架空中央署 前の通り",
+   "address": "架空県架空市港町1丁目"
+  },
+  {
+   "key": "L04",
+   "name": "架空の森公園 キャンプ場",
+   "address": "架空県架空市森野5-5",
+   "note": "使用は9時から16時"
+  },
+  {
+   "key": "L05",
+   "name": "見晴らしの丘緑地",
+   "address": "架空県架空市見晴町1-1",
+   "note": "早朝の撮影は立ち会いが要る"
+  },
+  {
+   "key": "L06",
+   "name": "佐倉家（居間・台所）",
+   "address": "架空県架空市桜台3-3 ハウススタジオ",
+   "green_room": "2階 和室"
+  },
+  {
+   "key": "L07",
+   "name": "佐倉家（子ども部屋・玄関）",
+   "address": "架空県架空市桜台3-3 ハウススタジオ",
+   "green_room": "2階 和室"
+  },
+  {
+   "key": "L08",
+   "name": "佐倉家の近所の道",
+   "address": "架空県架空市桜台3丁目",
+   "note": "道路使用の許可が要る"
+  },
+  {
+   "key": "L09",
+   "name": "架空山林 観察小屋",
+   "address": "架空県架空郡日向町山口1-1",
+   "note": "支度場所は町の公民館"
+  },
+  {
+   "key": "L11",
+   "name": "陽太の部屋（古民家）",
+   "address": "架空県架空郡日向町川辺2-2"
+  }
+ ],
+ "scenes": [
+  {
+   "loc": "L05",
+   "episode": 1,
+   "head": "約束の丘（早朝）",
+   "dn": "D",
+   "cast": [
+    "hikari",
+    "yota_boy"
+   ],
+   "extras": [],
+   "props": [
+    "願いの紙",
+    "星座早見盤"
+   ],
+   "action": "幼いひかりと陽太",
+   "lines": [
+    [
+     "ひ",
+     "流れ星、また見ようね"
+    ],
+    [
+     "少",
+     "六年後も、ここで"
+    ]
+   ],
+   "min": 31,
+   "no": 1,
+   "heading": "見晴らしの丘・約束の丘（早朝）"
+  },
+  {
+   "loc": "L06",
+   "episode": 1,
+   "head": "居間（朝）",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "makoto"
+   ],
+   "extras": [],
+   "props": [
+    "朝食（2人分）",
+    "新聞"
+   ],
+   "action": "会話のない朝食",
+   "lines": [
+    [
+     "誠",
+     "今日も遅くなる"
+    ],
+    [
+     "遥",
+     "そう"
+    ]
+   ],
+   "min": 31,
+   "no": 2,
+   "heading": "佐倉家・居間（朝）"
+  },
+  {
+   "loc": "L07",
+   "episode": 2,
+   "head": "子ども部屋",
+   "dn": "D",
+   "cast": [
+    "haruka"
+   ],
+   "extras": [],
+   "props": [
+    "ぬいぐるみ",
+    "学習机の飾り"
+   ],
+   "action": "六年前のままの部屋",
+   "lines": [],
+   "min": 18,
+   "no": 3,
+   "heading": "佐倉家・子ども部屋"
+  },
+  {
+   "loc": "L06",
+   "episode": 3,
+   "head": "居間",
+   "dn": "D",
+   "cast": [
+    "haruka"
+   ],
+   "extras": [],
+   "props": [
+    "チラシ（情報求む）",
+    "コピー用紙"
+   ],
+   "action": "チラシを刷る遥",
+   "lines": [],
+   "min": 18,
+   "no": 4,
+   "heading": "佐倉家・居間"
+  },
+  {
+   "loc": "L08",
+   "episode": 3,
+   "head": "近所の道（夜）",
+   "dn": "N",
+   "cast": [
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "懐中電灯"
+   ],
+   "action": "回想。ひとり歩くひかり",
+   "lines": [],
+   "min": 18,
+   "no": 5,
+   "heading": "近所の道（夜）"
+  },
+  {
+   "loc": "L01",
+   "episode": 5,
+   "head": "捜査一課（朝）",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [
+    "ex_police"
+   ],
+   "props": [
+    "捜査資料（6年前）"
+   ],
+   "action": "古い段ボールを開ける柴田",
+   "lines": [
+    [
+     "柴",
+     "これが六年前の資料です"
+    ],
+    [
+     "鳴",
+     "全部、最初から読む"
+    ]
+   ],
+   "min": 31,
+   "no": 6,
+   "heading": "架空中央署・捜査一課（朝）"
+  },
+  {
+   "loc": "L07",
+   "episode": 5,
+   "head": "子ども部屋",
+   "dn": "D",
+   "cast": [
+    "haruka"
+   ],
+   "extras": [],
+   "props": [
+    "日記帳"
+   ],
+   "action": "日記を開く遥",
+   "lines": [
+    [
+     "遥",
+     "流れ星にお願いすること"
+    ]
+   ],
+   "min": 23,
+   "no": 7,
+   "heading": "佐倉家・子ども部屋"
+  },
+  {
+   "loc": "L05",
+   "episode": 6,
+   "head": "約束の丘（早朝）",
+   "dn": "D",
+   "cast": [
+    "hikari",
+    "yota_boy"
+   ],
+   "extras": [],
+   "props": [
+    "便箋（4人分）"
+   ],
+   "action": "願いの紙を缶に入れる",
+   "lines": [
+    [
+     "ひ",
+     "大人になったら開けよう"
+    ]
+   ],
+   "min": 26,
+   "no": 8,
+   "heading": "見晴らしの丘・約束の丘（早朝）"
+  },
+  {
+   "loc": "L06",
+   "episode": 6,
+   "head": "台所",
+   "dn": "D",
+   "cast": [
+    "haruka"
+   ],
+   "extras": [],
+   "props": [
+    "弁当箱（子ども用）"
+   ],
+   "action": "ひかりの弁当箱を洗う遥",
+   "lines": [],
+   "min": 18,
+   "no": 9,
+   "heading": "佐倉家・台所"
+  },
+  {
+   "loc": "L10",
+   "episode": 8,
+   "head": "前（朝）",
+   "dn": "D",
+   "cast": [],
+   "extras": [],
+   "props": [
+    "警察車両"
+   ],
+   "action": "警察車両が停まっている",
+   "lines": [],
+   "min": 10,
+   "no": 10,
+   "heading": "架空中央署・前（朝）"
+  },
+  {
+   "loc": "L01",
+   "episode": 8,
+   "head": "捜査一課",
+   "dn": "D",
+   "cast": [
+    "narumi"
+   ],
+   "extras": [
+    "ex_police"
+   ],
+   "props": [
+    "白地図"
+   ],
+   "action": "壁に白地図を貼る鳴海",
+   "lines": [
+    [
+     "鳴",
+     "流星群の夜、あの子はどこから見ていた"
+    ]
+   ],
+   "min": 23,
+   "no": 11,
+   "heading": "架空中央署・捜査一課"
+  },
+  {
+   "loc": "L06",
+   "episode": 8,
+   "head": "居間（夜）",
+   "dn": "N",
+   "cast": [
+    "haruka",
+    "makoto"
+   ],
+   "extras": [],
+   "props": [
+    "写真立て"
+   ],
+   "action": "写真立てを伏せる誠",
+   "lines": [
+    [
+     "遥",
+     "どうして伏せるの"
+    ],
+    [
+     "誠",
+     "見ていられないんだ"
+    ]
+   ],
+   "min": 31,
+   "no": 12,
+   "heading": "佐倉家・居間（夜）"
+  },
+  {
+   "loc": "L07",
+   "episode": 9,
+   "head": "子ども部屋（夜）",
+   "dn": "N",
+   "cast": [
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "懐中電灯",
+    "リュック（子ども用）"
+   ],
+   "action": "回想。こっそり支度するひかり",
+   "lines": [],
+   "min": 18,
+   "no": 13,
+   "heading": "佐倉家・子ども部屋（夜）"
+  },
+  {
+   "loc": "L06",
+   "episode": 10,
+   "head": "居間",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "narumi"
+   ],
+   "extras": [],
+   "props": [
+    "名刺",
+    "お茶"
+   ],
+   "action": "鳴海が訪ねてくる",
+   "lines": [
+    [
+     "鳴",
+     "六年前の件で、もう一度"
+    ]
+   ],
+   "min": 26,
+   "no": 14,
+   "heading": "佐倉家・居間"
+  },
+  {
+   "loc": "L01",
+   "episode": 11,
+   "head": "捜査一課",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [],
+   "props": [
+    "チラシ（情報求む）"
+   ],
+   "action": "色あせたチラシ",
+   "lines": [
+    [
+     "柴",
+     "母親が毎年配っているそうです"
+    ]
+   ],
+   "min": 26,
+   "no": 15,
+   "heading": "架空中央署・捜査一課"
+  },
+  {
+   "loc": "L05",
+   "episode": 12,
+   "head": "約束の丘",
+   "dn": "D",
+   "cast": [
+    "haruka"
+   ],
+   "extras": [],
+   "props": [
+    "チラシ（情報求む）"
+   ],
+   "action": "ひとり丘に立つ遥",
+   "lines": [
+    [
+     "遥",
+     "ひかり、今年も来たよ"
+    ]
+   ],
+   "min": 23,
+   "no": 16,
+   "heading": "見晴らしの丘・約束の丘"
+  },
+  {
+   "loc": "L07",
+   "episode": 12,
+   "head": "子ども部屋（夜）",
+   "dn": "N",
+   "cast": [
+    "hikari",
+    "haruka"
+   ],
+   "extras": [],
+   "props": [
+    "パジャマ"
+   ],
+   "action": "回想。おやすみ",
+   "lines": [
+    [
+     "ひ",
+     "おやすみなさい"
+    ]
+   ],
+   "min": 26,
+   "no": 17,
+   "heading": "佐倉家・子ども部屋（夜）"
+  },
+  {
+   "loc": "L01",
+   "episode": 13,
+   "head": "捜査一課（夜）",
+   "dn": "N",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [],
+   "props": [
+    "手帳"
+   ],
+   "action": "手帳に線を引く柴田",
+   "lines": [
+    [
+     "柴",
+     "目撃は三か所だけです"
+    ],
+    [
+     "鳴",
+     "三か所とも丘の近くだ"
+    ]
+   ],
+   "min": 31,
+   "no": 18,
+   "heading": "架空中央署・捜査一課（夜）"
+  },
+  {
+   "loc": "L06",
+   "episode": 13,
+   "head": "居間",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "narumi",
+    "shibata"
+   ],
+   "extras": [],
+   "props": [
+    "写真（ひかり）",
+    "お茶"
+   ],
+   "action": "当時の話を聞く",
+   "lines": [
+    [
+     "遥",
+     "あの夜、流れ星を見に行くって"
+    ]
+   ],
+   "min": 29,
+   "no": 19,
+   "heading": "佐倉家・居間"
+  },
+  {
+   "loc": "L04",
+   "episode": 14,
+   "head": "キャンプ場",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata",
+    "kaiin_a"
+   ],
+   "extras": [
+    "ex_camp"
+   ],
+   "props": [
+    "双眼鏡"
+   ],
+   "action": "野鳥の会に聞き込み",
+   "lines": [
+    [
+     "会A",
+     "あの夜は、観察小屋に泊まり込みで"
+    ]
+   ],
+   "min": 29,
+   "no": 20,
+   "heading": "架空の森公園・キャンプ場"
+  },
+  {
+   "loc": "L06",
+   "episode": 15,
+   "head": "台所（夜）",
+   "dn": "N",
+   "cast": [
+    "makoto"
+   ],
+   "extras": [],
+   "props": [
+    "缶ビール"
+   ],
+   "action": "ひとり飲む誠",
+   "lines": [],
+   "min": 18,
+   "no": 21,
+   "heading": "佐倉家・台所（夜）"
+  },
+  {
+   "loc": "L07",
+   "episode": 15,
+   "head": "玄関（夜）",
+   "dn": "N",
+   "cast": [
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "スニーカー（子ども用）"
+   ],
+   "action": "回想。そっと家を出る",
+   "lines": [],
+   "min": 18,
+   "no": 22,
+   "heading": "佐倉家・玄関（夜）"
+  },
+  {
+   "loc": "L01",
+   "episode": 16,
+   "head": "捜査一課",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [
+    "ex_police"
+   ],
+   "props": [
+    "捜査報告書"
+   ],
+   "action": "課長に報告する鳴海",
+   "lines": [
+    [
+     "鳴",
+     "もう一度だけ、時間をください"
+    ]
+   ],
+   "min": 26,
+   "no": 23,
+   "heading": "架空中央署・捜査一課"
+  },
+  {
+   "loc": "L04",
+   "episode": 16,
+   "head": "キャンプ場",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "kaiin_a",
+    "kaiin_b"
+   ],
+   "extras": [
+    "ex_camp"
+   ],
+   "props": [
+    "活動記録"
+   ],
+   "action": "活動記録を見せる会員",
+   "lines": [
+    [
+     "会B",
+     "小屋の届けは、森川さんの名前で"
+    ]
+   ],
+   "min": 29,
+   "no": 24,
+   "heading": "架空の森公園・キャンプ場"
+  },
+  {
+   "loc": "L05",
+   "episode": 17,
+   "head": "約束の丘",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "makoto"
+   ],
+   "extras": [],
+   "props": [],
+   "action": "夫婦の口論",
+   "lines": [
+    [
+     "誠",
+     "もう、やめないか"
+    ],
+    [
+     "遥",
+     "やめられるわけない"
+    ]
+   ],
+   "min": 31,
+   "no": 25,
+   "heading": "見晴らしの丘・約束の丘"
+  },
+  {
+   "loc": "L06",
+   "episode": 17,
+   "head": "居間（夜）",
+   "dn": "N",
+   "cast": [
+    "haruka",
+    "makoto"
+   ],
+   "extras": [],
+   "props": [
+    "ニュース映像（テレビ）"
+   ],
+   "action": "ニュースに息をのむ",
+   "lines": [
+    [
+     "誠",
+     "遥、これ"
+    ]
+   ],
+   "min": 26,
+   "no": 26,
+   "heading": "佐倉家・居間（夜）"
+  },
+  {
+   "loc": "L08",
+   "episode": 17,
+   "head": "近所の道",
+   "dn": "D",
+   "cast": [
+    "haruka"
+   ],
+   "extras": [
+    "ex_neighbor"
+   ],
+   "props": [
+    "チラシ（情報求む）"
+   ],
+   "action": "チラシを配る遥",
+   "lines": [
+    [
+     "遥",
+     "お願いします"
+    ]
+   ],
+   "min": 23,
+   "no": 27,
+   "heading": "近所の道"
+  },
+  {
+   "loc": "L02",
+   "episode": 18,
+   "head": "外観（昼）",
+   "dn": "D",
+   "cast": [],
+   "extras": [],
+   "props": [],
+   "action": "社屋の看板",
+   "lines": [],
+   "min": 10,
+   "no": 28,
+   "heading": "架空レンタカー・外観（昼）"
+  },
+  {
+   "loc": "L02",
+   "episode": 18,
+   "head": "受付",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata",
+    "tantou"
+   ],
+   "extras": [],
+   "props": [
+    "警察手帳"
+   ],
+   "action": "鳴海が手帳を見せる",
+   "lines": [
+    [
+     "鳴",
+     "六年前の貸出の記録を見せてください"
+    ],
+    [
+     "担",
+     "少々お待ちください"
+    ]
+   ],
+   "min": 34,
+   "no": 29,
+   "heading": "架空レンタカー・受付"
+  },
+  {
+   "loc": "L04",
+   "episode": 18,
+   "head": "キャンプ場（昼）",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "makoto"
+   ],
+   "extras": [
+    "ex_camp"
+   ],
+   "props": [
+    "弁当"
+   ],
+   "action": "家族連れを眺める遥",
+   "lines": [
+    [
+     "誠",
+     "六年前も、ここで弁当を食べた"
+    ]
+   ],
+   "min": 26,
+   "no": 30,
+   "heading": "架空の森公園・キャンプ場（昼）"
+  },
+  {
+   "loc": "L07",
+   "episode": 18,
+   "head": "玄関",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "narumi",
+    "shibata"
+   ],
+   "extras": [],
+   "props": [
+    "名刺"
+   ],
+   "action": "鳴海たちを迎える",
+   "lines": [
+    [
+     "遥",
+     "どうぞ"
+    ]
+   ],
+   "min": 29,
+   "no": 31,
+   "heading": "佐倉家・玄関"
+  },
+  {
+   "loc": "L02",
+   "episode": 19,
+   "head": "応接室",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata",
+    "tantou"
+   ],
+   "extras": [],
+   "props": [
+    "貸渡台帳（6年前）",
+    "記録票"
+   ],
+   "action": "担当者が古い台帳を運んでくる",
+   "lines": [
+    [
+     "担",
+     "この年の分は紙しか残っていなくて"
+    ],
+    [
+     "柴",
+     "十一月の分を全部お願いします"
+    ]
+   ],
+   "min": 34,
+   "no": 32,
+   "heading": "架空レンタカー・応接室"
+  },
+  {
+   "loc": "L01",
+   "episode": 19,
+   "head": "捜査一課",
+   "dn": "D",
+   "cast": [
+    "shibata"
+   ],
+   "extras": [],
+   "props": [
+    "PC画面（走行データ）"
+   ],
+   "action": "SDカードの映像を確かめる柴田",
+   "lines": [
+    [
+     "柴",
+     "この日付、流星群の夜です"
+    ]
+   ],
+   "min": 23,
+   "no": 33,
+   "heading": "架空中央署・捜査一課"
+  },
+  {
+   "loc": "L02",
+   "episode": 20,
+   "head": "応接室",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [],
+   "props": [
+    "貸渡台帳（6年前）",
+    "付箋"
+   ],
+   "action": "必死に台帳をめくる柴田",
+   "lines": [
+    [
+     "柴",
+     "あった、白いワゴン"
+    ],
+    [
+     "鳴",
+     "返却は翌朝か"
+    ]
+   ],
+   "min": 31,
+   "no": 34,
+   "heading": "架空レンタカー・応接室"
+  },
+  {
+   "loc": "L02",
+   "episode": 20,
+   "head": "応接室（夕）",
+   "dn": "DN",
+   "cast": [
+    "narumi",
+    "shibata",
+    "tantou"
+   ],
+   "extras": [],
+   "props": [
+    "免許証の写し"
+   ],
+   "action": "担当者の言葉に二人が顔を見合わせる",
+   "lines": [
+    [
+     "担",
+     "その車、返ってきたときに泥だらけでした"
+    ],
+    [
+     "鳴",
+     "どこの泥か、覚えていますか"
+    ]
+   ],
+   "min": 34,
+   "no": 35,
+   "heading": "架空レンタカー・応接室（夕）"
+  },
+  {
+   "loc": "L02",
+   "episode": 20,
+   "head": "整備場",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata",
+    "kaitai"
+   ],
+   "extras": [],
+   "props": [
+    "SDカード（大量）"
+   ],
+   "action": "解体業者に聞き込み",
+   "lines": [
+    [
+     "解",
+     "ドラレコのカードなら箱に放り込んである"
+    ],
+    [
+     "柴",
+     "全部借ります"
+    ]
+   ],
+   "min": 34,
+   "no": 36,
+   "heading": "架空レンタカー・整備場"
+  },
+  {
+   "loc": "L06",
+   "episode": 20,
+   "head": "居間",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "絵（森と赤い屋根の小屋）"
+   ],
+   "action": "回想。絵を見せるひかり",
+   "lines": [
+    [
+     "ひ",
+     "お母さん、これ山の小屋"
+    ]
+   ],
+   "min": 26,
+   "no": 37,
+   "heading": "佐倉家・居間"
+  },
+  {
+   "loc": "L02",
+   "episode": 21,
+   "head": "外",
+   "dn": "DN",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [],
+   "props": [],
+   "action": "やっと見つけた手がかり",
+   "lines": [
+    [
+     "柴",
+     "やっとつながりました"
+    ],
+    [
+     "鳴",
+     "まだだ。車の先を追う"
+    ]
+   ],
+   "min": 31,
+   "no": 38,
+   "heading": "架空レンタカー・外"
+  },
+  {
+   "loc": "L04",
+   "episode": 21,
+   "head": "キャンプ場",
+   "dn": "D",
+   "cast": [
+    "hikari",
+    "haruka",
+    "makoto"
+   ],
+   "extras": [
+    "ex_camp"
+   ],
+   "props": [
+    "焚き火台",
+    "火起こし器"
+   ],
+   "action": "回想。家族のキャンプ",
+   "lines": [
+    [
+     "ひ",
+     "お父さん、火が消えちゃう"
+    ]
+   ],
+   "min": 29,
+   "no": 39,
+   "heading": "架空の森公園・キャンプ場"
+  },
+  {
+   "loc": "L01",
+   "episode": 22,
+   "head": "捜査一課（夜）",
+   "dn": "N",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [],
+   "props": [
+    "PC画面（走行データ）",
+    "白地図"
+   ],
+   "action": "走行の跡を地図に写す",
+   "lines": [
+    [
+     "鳴",
+     "山へ向かってる"
+    ],
+    [
+     "柴",
+     "日向町の方です"
+    ]
+   ],
+   "min": 31,
+   "no": 40,
+   "heading": "架空中央署・捜査一課（夜）"
+  },
+  {
+   "loc": "L05",
+   "episode": 22,
+   "head": "約束の丘",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [],
+   "props": [
+    "白地図"
+   ],
+   "action": "丘から山を見渡す鳴海",
+   "lines": [
+    [
+     "鳴",
+     "ここから山まで、子どもの足では無理だ"
+    ]
+   ],
+   "min": 26,
+   "no": 41,
+   "heading": "見晴らしの丘・約束の丘"
+  },
+  {
+   "loc": "L06",
+   "episode": 22,
+   "head": "居間",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "makoto",
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "誕生日ケーキ",
+    "ろうそく"
+   ],
+   "action": "回想。誕生日",
+   "lines": [
+    [
+     "ひ",
+     "願いごと、言っちゃだめなんだよ"
+    ]
+   ],
+   "min": 29,
+   "no": 42,
+   "heading": "佐倉家・居間"
+  },
+  {
+   "loc": "L07",
+   "episode": 22,
+   "head": "玄関（夕）",
+   "dn": "DN",
+   "cast": [
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "缶（願いの紙入り）"
+   ],
+   "action": "チャイムを押せない陽太",
+   "lines": [],
+   "min": 18,
+   "no": 43,
+   "heading": "佐倉家・玄関（夕）"
+  },
+  {
+   "loc": "L03",
+   "episode": 23,
+   "head": "解体ヤード",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata",
+    "kaitai"
+   ],
+   "extras": [],
+   "props": [
+    "廃車のナンバープレート"
+   ],
+   "action": "積み上げられた廃車の山",
+   "lines": [
+    [
+     "解",
+     "六年前の車なら、もう潰してますよ"
+    ],
+    [
+     "鳴",
+     "記録だけでも残っていませんか"
+    ]
+   ],
+   "min": 34,
+   "no": 44,
+   "heading": "架空リサイクル・解体ヤード"
+  },
+  {
+   "loc": "L04",
+   "episode": 23,
+   "head": "キャンプ場（夕）",
+   "dn": "DN",
+   "cast": [
+    "hikari",
+    "yota_boy"
+   ],
+   "extras": [
+    "ex_camp"
+   ],
+   "props": [
+    "懐中電灯"
+   ],
+   "action": "回想。二人で抜け出す",
+   "lines": [
+    [
+     "少",
+     "こっち、星がよく見える"
+    ]
+   ],
+   "min": 26,
+   "no": 45,
+   "heading": "架空の森公園・キャンプ場（夕）"
+  },
+  {
+   "loc": "L01",
+   "episode": 24,
+   "head": "捜査一課",
+   "dn": "D",
+   "cast": [
+    "narumi"
+   ],
+   "extras": [],
+   "props": [
+    "電話"
+   ],
+   "action": "佐倉家に電話する鳴海",
+   "lines": [
+    [
+     "鳴",
+     "奥さん、少しお話を"
+    ]
+   ],
+   "min": 23,
+   "no": 46,
+   "heading": "架空中央署・捜査一課"
+  },
+  {
+   "loc": "L06",
+   "episode": 24,
+   "head": "台所",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "ホットケーキ"
+   ],
+   "action": "回想。一緒に料理",
+   "lines": [
+    [
+     "ひ",
+     "ひっくり返すの、わたし"
+    ]
+   ],
+   "min": 26,
+   "no": 47,
+   "heading": "佐倉家・台所"
+  },
+  {
+   "loc": "L04",
+   "episode": 25,
+   "head": "公園・池のほとり",
+   "dn": "D",
+   "cast": [
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "双眼鏡"
+   ],
+   "action": "鳥を見る陽太",
+   "lines": [],
+   "min": 18,
+   "no": 48,
+   "heading": "架空の森公園・公園・池のほとり"
+  },
+  {
+   "loc": "L07",
+   "episode": 25,
+   "head": "子ども部屋",
+   "dn": "D",
+   "cast": [
+    "makoto"
+   ],
+   "extras": [],
+   "props": [
+    "絵（森と赤い屋根の小屋）"
+   ],
+   "action": "絵の裏の書き込み",
+   "lines": [
+    [
+     "誠",
+     "日向町……"
+    ]
+   ],
+   "min": 23,
+   "no": 49,
+   "heading": "佐倉家・子ども部屋"
+  },
+  {
+   "loc": "L11",
+   "episode": 25,
+   "head": "陽太の部屋",
+   "dn": "D",
+   "cast": [
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "雑誌（野鳥）",
+    "PC"
+   ],
+   "action": "野鳥の記事を書く陽太",
+   "lines": [],
+   "min": 18,
+   "no": 50,
+   "heading": "森川家・陽太の部屋"
+  },
+  {
+   "loc": "L01",
+   "episode": 27,
+   "head": "捜査一課",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [
+    "ex_police"
+   ],
+   "props": [
+    "捜査資料（6年前）"
+   ],
+   "action": "当時の担当の名前を見つける",
+   "lines": [
+    [
+     "柴",
+     "当時の担当、鳴海さんだったんですか"
+    ],
+    [
+     "鳴",
+     "……ああ"
+    ]
+   ],
+   "min": 31,
+   "no": 51,
+   "heading": "架空中央署・捜査一課"
+  },
+  {
+   "loc": "L04",
+   "episode": 27,
+   "head": "公園・池のほとり",
+   "dn": "D",
+   "cast": [
+    "yota",
+    "kaiin_a"
+   ],
+   "extras": [],
+   "props": [
+    "雑誌（野鳥）"
+   ],
+   "action": "会員に声をかけられる",
+   "lines": [
+    [
+     "会A",
+     "森川くん、久しぶり"
+    ]
+   ],
+   "min": 26,
+   "no": 52,
+   "heading": "架空の森公園・公園・池のほとり"
+  },
+  {
+   "loc": "L06",
+   "episode": 27,
+   "head": "居間（夕）",
+   "dn": "DN",
+   "cast": [
+    "haruka",
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "缶（願いの紙入り）"
+   ],
+   "action": "陽太が訪ねてくる",
+   "lines": [
+    [
+     "陽",
+     "これを、返しに来ました"
+    ]
+   ],
+   "min": 26,
+   "no": 53,
+   "heading": "佐倉家・居間（夕）"
+  },
+  {
+   "loc": "L05",
+   "episode": 28,
+   "head": "小高い丘の木の傍",
+   "dn": "D",
+   "cast": [
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "缶（願いの紙入り）"
+   ],
+   "action": "木の根元を掘る陽太",
+   "lines": [
+    [
+     "陽",
+     "まだ、あった"
+    ]
+   ],
+   "min": 23,
+   "no": 54,
+   "heading": "見晴らしの丘・小高い丘の木の傍"
+  },
+  {
+   "loc": "L07",
+   "episode": 28,
+   "head": "子ども部屋（夜）",
+   "dn": "N",
+   "cast": [
+    "haruka",
+    "makoto"
+   ],
+   "extras": [],
+   "props": [
+    "絵（森と赤い屋根の小屋）"
+   ],
+   "action": "絵を見比べる",
+   "lines": [
+    [
+     "遥",
+     "同じ小屋だ"
+    ]
+   ],
+   "min": 26,
+   "no": 55,
+   "heading": "佐倉家・子ども部屋（夜）"
+  },
+  {
+   "loc": "L06",
+   "episode": 29,
+   "head": "居間（夕）",
+   "dn": "DN",
+   "cast": [
+    "haruka",
+    "yota",
+    "makoto"
+   ],
+   "extras": [],
+   "props": [
+    "願いの紙"
+   ],
+   "action": "誠が帰ってくる",
+   "lines": [
+    [
+     "誠",
+     "君は"
+    ]
+   ],
+   "min": 29,
+   "no": 56,
+   "heading": "佐倉家・居間（夕）"
+  },
+  {
+   "loc": "L01",
+   "episode": 30,
+   "head": "捜査一課（夜）",
+   "dn": "N",
+   "cast": [
+    "narumi"
+   ],
+   "extras": [],
+   "props": [
+    "写真（ひかり）"
+   ],
+   "action": "ひとり写真を見つめる鳴海",
+   "lines": [
+    [
+     "鳴",
+     "今度は見つける"
+    ]
+   ],
+   "min": 23,
+   "no": 57,
+   "heading": "架空中央署・捜査一課（夜）"
+  },
+  {
+   "loc": "L04",
+   "episode": 30,
+   "head": "公園・売店",
+   "dn": "D",
+   "cast": [
+    "shibata"
+   ],
+   "extras": [
+    "ex_camp"
+   ],
+   "props": [
+    "缶コーヒー"
+   ],
+   "action": "柴田が売店で聞き込み",
+   "lines": [
+    [
+     "柴",
+     "この青年、見かけませんか"
+    ]
+   ],
+   "min": 23,
+   "no": 58,
+   "heading": "架空の森公園・公園・売店"
+  },
+  {
+   "loc": "L08",
+   "episode": 30,
+   "head": "近所の道（夕）",
+   "dn": "DN",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [],
+   "props": [
+    "白い車（劇用車）"
+   ],
+   "action": "車を止める二人",
+   "lines": [
+    [
+     "柴",
+     "ここが最後の目撃場所です"
+    ]
+   ],
+   "min": 26,
+   "no": 59,
+   "heading": "近所の道（夕）"
+  },
+  {
+   "loc": "L11",
+   "episode": 30,
+   "head": "陽太の部屋（夜）",
+   "dn": "N",
+   "cast": [
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "写真（ひかり）"
+   ],
+   "action": "写真を見る陽太",
+   "lines": [],
+   "min": 18,
+   "no": 60,
+   "heading": "森川家・陽太の部屋（夜）"
+  },
+  {
+   "loc": "L06",
+   "episode": 31,
+   "head": "居間（夜）",
+   "dn": "N",
+   "cast": [
+    "haruka",
+    "makoto"
+   ],
+   "extras": [],
+   "props": [
+    "願いの紙"
+   ],
+   "action": "願いの紙を並べる二人",
+   "lines": [
+    [
+     "遥",
+     "四人分ある"
+    ]
+   ],
+   "min": 26,
+   "no": 61,
+   "heading": "佐倉家・居間（夜）"
+  },
+  {
+   "loc": "L04",
+   "episode": 32,
+   "head": "公園・駐車場",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [],
+   "props": [
+    "白い車（劇用車）"
+   ],
+   "action": "白いワゴンを見つける",
+   "lines": [
+    [
+     "鳴",
+     "同じ型だ"
+    ]
+   ],
+   "min": 26,
+   "no": 62,
+   "heading": "架空の森公園・公園・駐車場"
+  },
+  {
+   "loc": "L07",
+   "episode": 32,
+   "head": "子ども部屋",
+   "dn": "D",
+   "cast": [
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "ぬいぐるみ"
+   ],
+   "action": "六年ぶりの部屋",
+   "lines": [
+    [
+     "ひ",
+     "小さいね、この部屋"
+    ]
+   ],
+   "min": 23,
+   "no": 63,
+   "heading": "佐倉家・子ども部屋"
+  },
+  {
+   "loc": "L01",
+   "episode": 33,
+   "head": "捜査一課",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [],
+   "props": [
+    "野鳥の会の名簿"
+   ],
+   "action": "名簿に陽太の名前",
+   "lines": [
+    [
+     "柴",
+     "森川陽太。近所の子です"
+    ]
+   ],
+   "min": 26,
+   "no": 64,
+   "heading": "架空中央署・捜査一課"
+  },
+  {
+   "loc": "L05",
+   "episode": 33,
+   "head": "小高い丘の木の傍",
+   "dn": "D",
+   "cast": [
+    "yota",
+    "haruka"
+   ],
+   "extras": [],
+   "props": [
+    "缶（願いの紙入り）"
+   ],
+   "action": "遥に気づく陽太",
+   "lines": [
+    [
+     "遥",
+     "陽太くん、だよね"
+    ]
+   ],
+   "min": 26,
+   "no": 65,
+   "heading": "見晴らしの丘・小高い丘の木の傍"
+  },
+  {
+   "loc": "L06",
+   "episode": 33,
+   "head": "台所（朝）",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "makoto"
+   ],
+   "extras": [],
+   "props": [
+    "朝食（2人分）"
+   ],
+   "action": "久しぶりに向かい合う",
+   "lines": [
+    [
+     "誠",
+     "いただきます"
+    ]
+   ],
+   "min": 26,
+   "no": 66,
+   "heading": "佐倉家・台所（朝）"
+  },
+  {
+   "loc": "L04",
+   "episode": 34,
+   "head": "キャンプ場（夕）",
+   "dn": "DN",
+   "cast": [
+    "haruka"
+   ],
+   "extras": [
+    "ex_camp"
+   ],
+   "props": [
+    "チラシ（情報求む）"
+   ],
+   "action": "チラシを配る遥",
+   "lines": [
+    [
+     "遥",
+     "見かけた方はいませんか"
+    ]
+   ],
+   "min": 23,
+   "no": 67,
+   "heading": "架空の森公園・キャンプ場（夕）"
+  },
+  {
+   "loc": "L01",
+   "episode": 35,
+   "head": "捜査一課",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [
+    "ex_police"
+   ],
+   "props": [
+    "捜索願"
+   ],
+   "action": "捜索の段取り",
+   "lines": [
+    [
+     "鳴",
+     "明日、山に入る"
+    ]
+   ],
+   "min": 26,
+   "no": 68,
+   "heading": "架空中央署・捜査一課"
+  },
+  {
+   "loc": "L07",
+   "episode": 35,
+   "head": "玄関",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "スニーカー"
+   ],
+   "action": "並んだ靴",
+   "lines": [],
+   "min": 21,
+   "no": 69,
+   "heading": "佐倉家・玄関"
+  },
+  {
+   "loc": "L11",
+   "episode": 35,
+   "head": "陽太の部屋",
+   "dn": "D",
+   "cast": [
+    "yota_boy"
+   ],
+   "extras": [],
+   "props": [
+    "絵（白い車）"
+   ],
+   "action": "回想。白い車を描く少年",
+   "lines": [],
+   "min": 18,
+   "no": 70,
+   "heading": "森川家・陽太の部屋"
+  },
+  {
+   "loc": "L06",
+   "episode": 36,
+   "head": "居間",
+   "dn": "D",
+   "cast": [
+    "haruka"
+   ],
+   "extras": [],
+   "props": [
+    "電話"
+   ],
+   "action": "鳴海からの電話",
+   "lines": [
+    [
+     "遥",
+     "山に、ですか"
+    ]
+   ],
+   "min": 23,
+   "no": 71,
+   "heading": "佐倉家・居間"
+  },
+  {
+   "loc": "L01",
+   "episode": 38,
+   "head": "捜査一課（朝）",
+   "dn": "D",
+   "cast": [
+    "shibata"
+   ],
+   "extras": [
+    "ex_police"
+   ],
+   "props": [
+    "無線機"
+   ],
+   "action": "無線の準備",
+   "lines": [],
+   "min": 18,
+   "no": 72,
+   "heading": "架空中央署・捜査一課（朝）"
+  },
+  {
+   "loc": "L06",
+   "episode": 38,
+   "head": "居間",
+   "dn": "D",
+   "cast": [
+    "makoto"
+   ],
+   "extras": [],
+   "props": [
+    "地図（山）"
+   ],
+   "action": "地図を広げる誠",
+   "lines": [],
+   "min": 18,
+   "no": 73,
+   "heading": "佐倉家・居間"
+  },
+  {
+   "loc": "L07",
+   "episode": 38,
+   "head": "玄関（夕）",
+   "dn": "DN",
+   "cast": [
+    "haruka",
+    "makoto",
+    "hikari"
+   ],
+   "extras": [
+    "ex_neighbor"
+   ],
+   "props": [],
+   "action": "近所の人が集まる",
+   "lines": [],
+   "min": 24,
+   "no": 74,
+   "heading": "佐倉家・玄関（夕）"
+  },
+  {
+   "loc": "L05",
+   "episode": 39,
+   "head": "約束の丘（夕）",
+   "dn": "DN",
+   "cast": [
+    "haruka",
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "願いの紙"
+   ],
+   "action": "願いの紙を読む遥",
+   "lines": [
+    [
+     "遥",
+     "これ、あの子の字"
+    ]
+   ],
+   "min": 26,
+   "no": 75,
+   "heading": "見晴らしの丘・約束の丘（夕）"
+  },
+  {
+   "loc": "L10",
+   "episode": 40,
+   "head": "外観（翌日・昼）",
+   "dn": "D",
+   "cast": [],
+   "extras": [
+    "ex_police"
+   ],
+   "props": [],
+   "action": "出入りする捜査員たち",
+   "lines": [],
+   "min": 10,
+   "no": 76,
+   "heading": "架空中央署・外観（翌日・昼）"
+  },
+  {
+   "loc": "L06",
+   "episode": 40,
+   "head": "居間（夜）",
+   "dn": "N",
+   "cast": [
+    "haruka",
+    "makoto"
+   ],
+   "extras": [],
+   "props": [
+    "懐中電灯",
+    "リュック"
+   ],
+   "action": "山へ行く支度",
+   "lines": [
+    [
+     "誠",
+     "僕も行く"
+    ]
+   ],
+   "min": 26,
+   "no": 77,
+   "heading": "佐倉家・居間（夜）"
+  },
+  {
+   "loc": "L09",
+   "episode": 40,
+   "head": "山道",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [
+    "ex_police"
+   ],
+   "props": [
+    "無線機",
+    "地図（山）"
+   ],
+   "action": "捜索する二人",
+   "lines": [
+    [
+     "鳴",
+     "小屋はこの先だ"
+    ]
+   ],
+   "min": 26,
+   "no": 78,
+   "heading": "山道"
+  },
+  {
+   "loc": "L11",
+   "episode": 40,
+   "head": "陽太の部屋",
+   "dn": "D",
+   "cast": [
+    "yota",
+    "narumi"
+   ],
+   "extras": [],
+   "props": [
+    "名刺"
+   ],
+   "action": "鳴海が訪ねてくる",
+   "lines": [
+    [
+     "鳴",
+     "少し話を聞かせてくれ"
+    ]
+   ],
+   "min": 26,
+   "no": 79,
+   "heading": "森川家・陽太の部屋"
+  },
+  {
+   "loc": "L01",
+   "episode": 41,
+   "head": "捜査一課",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [],
+   "props": [
+    "ネット記事（印刷）"
+   ],
+   "action": "記事の見出しに目を落とす",
+   "lines": [
+    [
+     "柴",
+     "先を越されました"
+    ]
+   ],
+   "min": 26,
+   "no": 80,
+   "heading": "架空中央署・捜査一課"
+  },
+  {
+   "loc": "L09",
+   "episode": 41,
+   "head": "山道",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "makoto"
+   ],
+   "extras": [],
+   "props": [
+    "リュック",
+    "懐中電灯"
+   ],
+   "action": "山を登る夫婦",
+   "lines": [
+    [
+     "誠",
+     "大丈夫か"
+    ],
+    [
+     "遥",
+     "平気"
+    ]
+   ],
+   "min": 31,
+   "no": 81,
+   "heading": "山道"
+  },
+  {
+   "loc": "L07",
+   "episode": 42,
+   "head": "子ども部屋（夜）",
+   "dn": "N",
+   "cast": [
+    "hikari",
+    "haruka"
+   ],
+   "extras": [],
+   "props": [
+    "便箋（4人分）"
+   ],
+   "action": "新しい願いを書く",
+   "lines": [
+    [
+     "ひ",
+     "今度は、言ってもいい？"
+    ]
+   ],
+   "min": 26,
+   "no": 82,
+   "heading": "佐倉家・子ども部屋（夜）"
+  },
+  {
+   "loc": "L09",
+   "episode": 42,
+   "head": "山道（夕）",
+   "dn": "DN",
+   "cast": [
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "リュック"
+   ],
+   "action": "先を急ぐ陽太",
+   "lines": [],
+   "min": 18,
+   "no": 83,
+   "heading": "山道（夕）"
+  },
+  {
+   "loc": "L06",
+   "episode": 43,
+   "head": "台所",
+   "dn": "D",
+   "cast": [
+    "haruka"
+   ],
+   "extras": [],
+   "props": [
+    "弁当箱（子ども用）"
+   ],
+   "action": "弁当を詰める遥",
+   "lines": [],
+   "min": 18,
+   "no": 84,
+   "heading": "佐倉家・台所"
+  },
+  {
+   "loc": "L08",
+   "episode": 43,
+   "head": "近所の道",
+   "dn": "D",
+   "cast": [
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "自転車"
+   ],
+   "action": "自転車を押す陽太",
+   "lines": [],
+   "min": 18,
+   "no": 85,
+   "heading": "近所の道"
+  },
+  {
+   "loc": "L01",
+   "episode": 44,
+   "head": "捜査一課（夜）",
+   "dn": "N",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [],
+   "props": [
+    "缶コーヒー"
+   ],
+   "action": "缶コーヒーを分ける二人",
+   "lines": [
+    [
+     "柴",
+     "六年、長かったですね"
+    ],
+    [
+     "鳴",
+     "家族はもっと長い"
+    ]
+   ],
+   "min": 31,
+   "no": 86,
+   "heading": "架空中央署・捜査一課（夜）"
+  },
+  {
+   "loc": "L05",
+   "episode": 44,
+   "head": "約束の丘（夕）",
+   "dn": "DN",
+   "cast": [
+    "makoto"
+   ],
+   "extras": [],
+   "props": [],
+   "action": "遠くから見ている誠",
+   "lines": [],
+   "min": 18,
+   "no": 87,
+   "heading": "見晴らしの丘・約束の丘（夕）"
+  },
+  {
+   "loc": "L09",
+   "episode": 44,
+   "head": "観察小屋・外",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [],
+   "props": [
+    "観察小屋の設置届"
+   ],
+   "action": "小屋を見つける",
+   "lines": [
+    [
+     "柴",
+     "人の気配があります"
+    ]
+   ],
+   "min": 26,
+   "no": 88,
+   "heading": "観察小屋・外"
+  },
+  {
+   "loc": "L06",
+   "episode": 45,
+   "head": "居間",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "narumi"
+   ],
+   "extras": [],
+   "props": [
+    "捜査報告書"
+   ],
+   "action": "鳴海の報告",
+   "lines": [
+    [
+     "鳴",
+     "小屋に、人が暮らした跡がありました"
+    ]
+   ],
+   "min": 26,
+   "no": 89,
+   "heading": "佐倉家・居間"
+  },
+  {
+   "loc": "L07",
+   "episode": 45,
+   "head": "子ども部屋（夜）",
+   "dn": "N",
+   "cast": [
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "星座早見盤"
+   ],
+   "action": "窓から空を見るひかり",
+   "lines": [],
+   "min": 18,
+   "no": 90,
+   "heading": "佐倉家・子ども部屋（夜）"
+  },
+  {
+   "loc": "L09",
+   "episode": 45,
+   "head": "観察小屋・中",
+   "dn": "D",
+   "cast": [
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "双眼鏡",
+    "野鳥の図鑑"
+   ],
+   "action": "鳥を描くひかり",
+   "lines": [],
+   "min": 18,
+   "no": 91,
+   "heading": "観察小屋・中"
+  },
+  {
+   "loc": "L11",
+   "episode": 45,
+   "head": "陽太の部屋（夜）",
+   "dn": "N",
+   "cast": [
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "リュック",
+    "食料"
+   ],
+   "action": "食料を詰める陽太",
+   "lines": [],
+   "min": 18,
+   "no": 92,
+   "heading": "森川家・陽太の部屋（夜）"
+  },
+  {
+   "loc": "L01",
+   "episode": 46,
+   "head": "取調室",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "写真（ひかり）"
+   ],
+   "action": "陽太と向き合う鳴海",
+   "lines": [
+    [
+     "陽",
+     "僕は、約束を守っただけです"
+    ],
+    [
+     "鳴",
+     "どんな約束だ"
+    ]
+   ],
+   "min": 31,
+   "no": 93,
+   "heading": "架空中央署・取調室"
+  },
+  {
+   "loc": "L09",
+   "episode": 46,
+   "head": "観察小屋・中",
+   "dn": "D",
+   "cast": [
+    "hikari",
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "食料",
+    "毛布"
+   ],
+   "action": "陽太が食料を運ぶ",
+   "lines": [
+    [
+     "陽",
+     "今週の分"
+    ]
+   ],
+   "min": 26,
+   "no": 94,
+   "heading": "観察小屋・中"
+  },
+  {
+   "loc": "L06",
+   "episode": 47,
+   "head": "居間（夜）",
+   "dn": "N",
+   "cast": [
+    "haruka",
+    "makoto",
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "毛布"
+   ],
+   "action": "帰ってきたひかり",
+   "lines": [
+    [
+     "ひ",
+     "ただいま"
+    ],
+    [
+     "遥",
+     "おかえり"
+    ]
+   ],
+   "min": 34,
+   "no": 95,
+   "heading": "佐倉家・居間（夜）"
+  },
+  {
+   "loc": "L07",
+   "episode": 48,
+   "head": "玄関（朝）",
+   "dn": "D",
+   "cast": [
+    "makoto"
+   ],
+   "extras": [],
+   "props": [
+    "鞄"
+   ],
+   "action": "出かける誠",
+   "lines": [
+    [
+     "誠",
+     "行ってきます"
+    ]
+   ],
+   "min": 23,
+   "no": 96,
+   "heading": "佐倉家・玄関（朝）"
+  },
+  {
+   "loc": "L09",
+   "episode": 48,
+   "head": "観察小屋・中（夜）",
+   "dn": "N",
+   "cast": [
+    "hikari",
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "星座早見盤"
+   ],
+   "action": "星の話",
+   "lines": [
+    [
+     "ひ",
+     "六年たったね"
+    ]
+   ],
+   "min": 26,
+   "no": 97,
+   "heading": "観察小屋・中（夜）"
+  },
+  {
+   "loc": "L01",
+   "episode": 49,
+   "head": "取調室",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "願いの紙"
+   ],
+   "action": "願いの紙を机に置く",
+   "lines": [
+    [
+     "陽",
+     "それ、ひかりが書いたやつです"
+    ]
+   ],
+   "min": 26,
+   "no": 98,
+   "heading": "架空中央署・取調室"
+  },
+  {
+   "loc": "L05",
+   "episode": 49,
+   "head": "時間経過",
+   "dn": "D",
+   "cast": [],
+   "extras": [],
+   "props": [],
+   "action": "丘の上を雲が流れる",
+   "lines": [],
+   "min": 10,
+   "no": 99,
+   "heading": "時間経過"
+  },
+  {
+   "loc": "L09",
+   "episode": 49,
+   "head": "観察小屋・外（夜）",
+   "dn": "N",
+   "cast": [
+    "hikari",
+    "yota_boy"
+   ],
+   "extras": [],
+   "props": [
+    "懐中電灯"
+   ],
+   "action": "回想。迷い込んだ夜",
+   "lines": [
+    [
+     "少",
+     "もう帰れない"
+    ]
+   ],
+   "min": 26,
+   "no": 100,
+   "heading": "観察小屋・外（夜）"
+  },
+  {
+   "loc": "L06",
+   "episode": 50,
+   "head": "台所（夜）",
+   "dn": "N",
+   "cast": [
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "ホットケーキ"
+   ],
+   "action": "ホットケーキを焼くひかり",
+   "lines": [],
+   "min": 18,
+   "no": 101,
+   "heading": "佐倉家・台所（夜）"
+  },
+  {
+   "loc": "L09",
+   "episode": 50,
+   "head": "観察小屋・中",
+   "dn": "D",
+   "cast": [
+    "hikari",
+    "narumi"
+   ],
+   "extras": [],
+   "props": [],
+   "action": "鳴海と向き合うひかり",
+   "lines": [
+    [
+     "鳴",
+     "迎えに来た"
+    ]
+   ],
+   "min": 26,
+   "no": 102,
+   "heading": "観察小屋・中"
+  },
+  {
+   "loc": "L11",
+   "episode": 50,
+   "head": "陽太の部屋（朝）",
+   "dn": "D",
+   "cast": [
+    "yota",
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "朝食（2人分）"
+   ],
+   "action": "二人の朝",
+   "lines": [
+    [
+     "ひ",
+     "おはよう"
+    ]
+   ],
+   "min": 26,
+   "no": 103,
+   "heading": "森川家・陽太の部屋（朝）"
+  },
+  {
+   "loc": "L07",
+   "episode": 51,
+   "head": "子ども部屋",
+   "dn": "D",
+   "cast": [
+    "haruka"
+   ],
+   "extras": [],
+   "props": [
+    "チラシ（情報求む）"
+   ],
+   "action": "チラシの束をしまう",
+   "lines": [],
+   "min": 18,
+   "no": 104,
+   "heading": "佐倉家・子ども部屋"
+  },
+  {
+   "loc": "L09",
+   "episode": 51,
+   "head": "観察小屋・外",
+   "dn": "D",
+   "cast": [
+    "hikari",
+    "haruka",
+    "makoto"
+   ],
+   "extras": [],
+   "props": [],
+   "action": "再会",
+   "lines": [
+    [
+     "遥",
+     "ひかり"
+    ]
+   ],
+   "min": 29,
+   "no": 105,
+   "heading": "観察小屋・外"
+  },
+  {
+   "loc": "L01",
+   "episode": 52,
+   "head": "廊下",
+   "dn": "DN",
+   "cast": [
+    "narumi",
+    "shibata",
+    "haruka"
+   ],
+   "extras": [],
+   "props": [],
+   "action": "駆けつけた遥",
+   "lines": [
+    [
+     "遥",
+     "あの子は"
+    ],
+    [
+     "鳴",
+     "生きています"
+    ]
+   ],
+   "min": 34,
+   "no": 106,
+   "heading": "架空中央署・廊下"
+  },
+  {
+   "loc": "L06",
+   "episode": 52,
+   "head": "居間（朝）",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "makoto",
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "朝食（3人分）"
+   ],
+   "action": "三人の朝食",
+   "lines": [
+    [
+     "誠",
+     "いただきます"
+    ]
+   ],
+   "min": 29,
+   "no": 107,
+   "heading": "佐倉家・居間（朝）"
+  },
+  {
+   "loc": "L09",
+   "episode": 52,
+   "head": "観察小屋・外",
+   "dn": "D",
+   "cast": [
+    "kaiin_a",
+    "kaiin_b"
+   ],
+   "extras": [],
+   "props": [
+    "双眼鏡"
+   ],
+   "action": "会員たちが小屋を片付ける",
+   "lines": [],
+   "min": 21,
+   "no": 108,
+   "heading": "観察小屋・外"
+  },
+  {
+   "loc": "L06",
+   "episode": 54,
+   "head": "居間",
+   "dn": "D",
+   "cast": [
+    "hikari",
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "願いの紙"
+   ],
+   "action": "陽太と再会するひかり",
+   "lines": [
+    [
+     "ひ",
+     "約束、守ってくれたんだね"
+    ]
+   ],
+   "min": 26,
+   "no": 109,
+   "heading": "佐倉家・居間"
+  },
+  {
+   "loc": "L09",
+   "episode": 54,
+   "head": "山腹（昼）",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [
+    "ex_police"
+   ],
+   "props": [
+    "無線機"
+   ],
+   "action": "無線で報告",
+   "lines": [
+    [
+     "鳴",
+     "保護しました"
+    ]
+   ],
+   "min": 26,
+   "no": 110,
+   "heading": "山腹（昼）"
+  },
+  {
+   "loc": "L05",
+   "episode": 55,
+   "head": "時間経過",
+   "dn": "DN",
+   "cast": [],
+   "extras": [],
+   "props": [],
+   "action": "夕日が沈む",
+   "lines": [],
+   "min": 10,
+   "no": 111,
+   "heading": "時間経過"
+  },
+  {
+   "loc": "L07",
+   "episode": 55,
+   "head": "玄関",
+   "dn": "D",
+   "cast": [
+    "hikari",
+    "yota"
+   ],
+   "extras": [],
+   "props": [],
+   "action": "迎えに来た陽太",
+   "lines": [
+    [
+     "陽",
+     "行こうか"
+    ]
+   ],
+   "min": 26,
+   "no": 112,
+   "heading": "佐倉家・玄関"
+  },
+  {
+   "loc": "L09",
+   "episode": 55,
+   "head": "車内",
+   "dn": "D",
+   "cast": [
+    "narumi",
+    "shibata"
+   ],
+   "extras": [],
+   "props": [
+    "写真（ひかり）"
+   ],
+   "action": "帰りの車内",
+   "lines": [
+    [
+     "柴",
+     "よかったですね"
+    ]
+   ],
+   "min": 26,
+   "no": 113,
+   "heading": "車内"
+  },
+  {
+   "loc": "L06",
+   "episode": 57,
+   "head": "居間",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "写真立て"
+   ],
+   "action": "写真立てを起こす",
+   "lines": [],
+   "min": 21,
+   "no": 114,
+   "heading": "佐倉家・居間"
+  },
+  {
+   "loc": "L08",
+   "episode": 57,
+   "head": "近所の道（夕）",
+   "dn": "DN",
+   "cast": [
+    "haruka",
+    "makoto",
+    "hikari"
+   ],
+   "extras": [
+    "ex_neighbor"
+   ],
+   "props": [],
+   "action": "三人で歩く",
+   "lines": [],
+   "min": 24,
+   "no": 115,
+   "heading": "近所の道（夕）"
+  },
+  {
+   "loc": "L07",
+   "episode": 58,
+   "head": "子ども部屋",
+   "dn": "D",
+   "cast": [
+    "haruka",
+    "hikari"
+   ],
+   "extras": [],
+   "props": [
+    "アルバム"
+   ],
+   "action": "アルバムをめくる",
+   "lines": [
+    [
+     "遥",
+     "この六年の分、空いてるね"
+    ]
+   ],
+   "min": 26,
+   "no": 116,
+   "heading": "佐倉家・子ども部屋"
+  },
+  {
+   "loc": "L06",
+   "episode": 59,
+   "head": "居間（夕）",
+   "dn": "DN",
+   "cast": [
+    "haruka",
+    "makoto",
+    "hikari",
+    "yota"
+   ],
+   "extras": [],
+   "props": [
+    "星座早見盤"
+   ],
+   "action": "今夜の流星群",
+   "lines": [
+    [
+     "陽",
+     "今夜、極大です"
+    ]
+   ],
+   "min": 32,
+   "no": 117,
+   "heading": "佐倉家・居間（夕）"
+  },
+  {
+   "loc": "L05",
+   "episode": 60,
+   "head": "約束の丘（夕）",
+   "dn": "DN",
+   "cast": [
+    "haruka",
+    "makoto",
+    "hikari"
+   ],
+   "extras": [],
+   "props": [],
+   "action": "三人で丘に立つ",
+   "lines": [
+    [
+     "ひ",
+     "ただいま"
+    ]
+   ],
+   "min": 29,
+   "no": 118,
+   "heading": "見晴らしの丘・約束の丘（夕）"
+  }
+ ],
+ "props": [
+  {
+   "key": "hoshi-001-1",
+   "sceneLabel": "#1",
+   "shootOn": "2026-12-14",
+   "place": "見晴らしの丘緑地",
+   "name": "願いの紙",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "1話のS#1"
+  },
+  {
+   "key": "hoshi-001-2",
+   "sceneLabel": "#1",
+   "shootOn": "2026-12-14",
+   "place": "見晴らしの丘緑地",
+   "name": "星座早見盤",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "1話のS#1"
+  },
+  {
+   "key": "hoshi-002-1",
+   "sceneLabel": "#2",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "朝食（2人分）",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "1話のS#2"
+  },
+  {
+   "key": "hoshi-002-2",
+   "sceneLabel": "#2",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "新聞",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "1話のS#2"
+  },
+  {
+   "key": "hoshi-003-1",
+   "sceneLabel": "#3",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "ぬいぐるみ",
+   "quantity": "1",
+   "kind": "dressing",
+   "department": "art",
+   "ownerLabel": "装飾（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "2話のS#3"
+  },
+  {
+   "key": "hoshi-003-2",
+   "sceneLabel": "#3",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "学習机の飾り",
+   "quantity": "1",
+   "kind": "dressing",
+   "department": "art",
+   "ownerLabel": "装飾（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "2話のS#3"
+  },
+  {
+   "key": "hoshi-004-1",
+   "sceneLabel": "#4",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "チラシ（情報求む）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "3話のS#4"
+  },
+  {
+   "key": "hoshi-004-2",
+   "sceneLabel": "#4",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "コピー用紙",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "3話のS#4"
+  },
+  {
+   "key": "hoshi-005-1",
+   "sceneLabel": "#5",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家の近所の道",
+   "name": "懐中電灯",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "arranging",
+   "source": "script",
+   "scriptNote": "3話のS#5"
+  },
+  {
+   "key": "hoshi-006-1",
+   "sceneLabel": "#6",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "捜査資料（6年前）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "5話のS#6"
+  },
+  {
+   "key": "hoshi-007-1",
+   "sceneLabel": "#7",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "日記帳",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "5話のS#7"
+  },
+  {
+   "key": "hoshi-008-1",
+   "sceneLabel": "#8",
+   "shootOn": "2026-12-14",
+   "place": "見晴らしの丘緑地",
+   "name": "便箋（4人分）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "6話のS#8"
+  },
+  {
+   "key": "hoshi-009-1",
+   "sceneLabel": "#9",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "弁当箱（子ども用）",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "6話のS#9"
+  },
+  {
+   "key": "hoshi-010-1",
+   "sceneLabel": "#10",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署 前の通り",
+   "name": "警察車両",
+   "quantity": "1",
+   "kind": "vehicle",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "adjust",
+   "source": "script",
+   "scriptNote": "8話のS#10"
+  },
+  {
+   "key": "hoshi-011-1",
+   "sceneLabel": "#11",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "白地図",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "8話のS#11"
+  },
+  {
+   "key": "hoshi-012-1",
+   "sceneLabel": "#12",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "写真立て",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "8話のS#12"
+  },
+  {
+   "key": "hoshi-013-1",
+   "sceneLabel": "#13",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "懐中電灯",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "9話のS#13"
+  },
+  {
+   "key": "hoshi-013-2",
+   "sceneLabel": "#13",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "リュック（子ども用）",
+   "quantity": "1",
+   "kind": "costume",
+   "department": "costume",
+   "ownerLabel": "衣装（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "9話のS#13"
+  },
+  {
+   "key": "hoshi-014-1",
+   "sceneLabel": "#14",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "名刺",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "10話のS#14"
+  },
+  {
+   "key": "hoshi-014-2",
+   "sceneLabel": "#14",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "お茶",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "10話のS#14"
+  },
+  {
+   "key": "hoshi-015-1",
+   "sceneLabel": "#15",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "チラシ（情報求む）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "arranging",
+   "source": "script",
+   "scriptNote": "11話のS#15"
+  },
+  {
+   "key": "hoshi-016-1",
+   "sceneLabel": "#16",
+   "shootOn": "2026-12-14",
+   "place": "見晴らしの丘緑地",
+   "name": "チラシ（情報求む）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "12話のS#16"
+  },
+  {
+   "key": "hoshi-017-1",
+   "sceneLabel": "#17",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "パジャマ",
+   "quantity": "1",
+   "kind": "costume",
+   "department": "costume",
+   "ownerLabel": "衣装（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "12話のS#17"
+  },
+  {
+   "key": "hoshi-018-1",
+   "sceneLabel": "#18",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "手帳",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "13話のS#18"
+  },
+  {
+   "key": "hoshi-019-1",
+   "sceneLabel": "#19",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "写真（ひかり）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "13話のS#19"
+  },
+  {
+   "key": "hoshi-019-2",
+   "sceneLabel": "#19",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "お茶",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "13話のS#19"
+  },
+  {
+   "key": "hoshi-020-1",
+   "sceneLabel": "#20",
+   "shootOn": "2026-12-14",
+   "place": "架空の森公園 キャンプ場",
+   "name": "双眼鏡",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "adjust",
+   "source": "script",
+   "scriptNote": "14話のS#20"
+  },
+  {
+   "key": "hoshi-021-1",
+   "sceneLabel": "#21",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "缶ビール",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "15話のS#21"
+  },
+  {
+   "key": "hoshi-022-1",
+   "sceneLabel": "#22",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "スニーカー（子ども用）",
+   "quantity": "1",
+   "kind": "costume",
+   "department": "costume",
+   "ownerLabel": "衣装（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "15話のS#22"
+  },
+  {
+   "key": "hoshi-023-1",
+   "sceneLabel": "#23",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "捜査報告書",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "16話のS#23"
+  },
+  {
+   "key": "hoshi-024-1",
+   "sceneLabel": "#24",
+   "shootOn": "2026-12-14",
+   "place": "架空の森公園 キャンプ場",
+   "name": "活動記録",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "16話のS#24"
+  },
+  {
+   "key": "hoshi-026-1",
+   "sceneLabel": "#26",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "ニュース映像（テレビ）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "17話のS#26"
+  },
+  {
+   "key": "hoshi-027-1",
+   "sceneLabel": "#27",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家の近所の道",
+   "name": "チラシ（情報求む）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "17話のS#27"
+  },
+  {
+   "key": "hoshi-029-1",
+   "sceneLabel": "#29",
+   "shootOn": "2026-12-12",
+   "place": "架空レンタカー 本社",
+   "name": "警察手帳",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "18話のS#29"
+  },
+  {
+   "key": "hoshi-030-1",
+   "sceneLabel": "#30",
+   "shootOn": "2026-12-14",
+   "place": "架空の森公園 キャンプ場",
+   "name": "弁当",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "adjust",
+   "source": "script",
+   "scriptNote": "18話のS#30"
+  },
+  {
+   "key": "hoshi-031-1",
+   "sceneLabel": "#31",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "名刺",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "18話のS#31"
+  },
+  {
+   "key": "hoshi-032-1",
+   "sceneLabel": "#32",
+   "shootOn": "2026-12-12",
+   "place": "架空レンタカー 本社",
+   "name": "貸渡台帳（6年前）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "19話のS#32"
+  },
+  {
+   "key": "hoshi-032-2",
+   "sceneLabel": "#32",
+   "shootOn": "2026-12-12",
+   "place": "架空レンタカー 本社",
+   "name": "記録票",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "19話のS#32"
+  },
+  {
+   "key": "hoshi-033-1",
+   "sceneLabel": "#33",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "PC画面（走行データ）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "19話のS#33"
+  },
+  {
+   "key": "hoshi-034-1",
+   "sceneLabel": "#34",
+   "shootOn": "2026-12-12",
+   "place": "架空レンタカー 本社",
+   "name": "貸渡台帳（6年前）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "20話のS#34"
+  },
+  {
+   "key": "hoshi-034-2",
+   "sceneLabel": "#34",
+   "shootOn": "2026-12-12",
+   "place": "架空レンタカー 本社",
+   "name": "付箋",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "20話のS#34"
+  },
+  {
+   "key": "hoshi-035-1",
+   "sceneLabel": "#35",
+   "shootOn": "2026-12-12",
+   "place": "架空レンタカー 本社",
+   "name": "免許証の写し",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "arranging",
+   "source": "script",
+   "scriptNote": "20話のS#35"
+  },
+  {
+   "key": "hoshi-036-1",
+   "sceneLabel": "#36",
+   "shootOn": "2026-12-12",
+   "place": "架空レンタカー 本社",
+   "name": "SDカード（大量）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "20話のS#36"
+  },
+  {
+   "key": "hoshi-037-1",
+   "sceneLabel": "#37",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "絵（森と赤い屋根の小屋）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "20話のS#37"
+  },
+  {
+   "key": "hoshi-039-1",
+   "sceneLabel": "#39",
+   "shootOn": "2026-12-14",
+   "place": "架空の森公園 キャンプ場",
+   "name": "焚き火台",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "21話のS#39"
+  },
+  {
+   "key": "hoshi-039-2",
+   "sceneLabel": "#39",
+   "shootOn": "2026-12-14",
+   "place": "架空の森公園 キャンプ場",
+   "name": "火起こし器",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "21話のS#39"
+  },
+  {
+   "key": "hoshi-040-1",
+   "sceneLabel": "#40",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "PC画面（走行データ）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "adjust",
+   "source": "script",
+   "scriptNote": "22話のS#40"
+  },
+  {
+   "key": "hoshi-040-2",
+   "sceneLabel": "#40",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "白地図",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "adjust",
+   "source": "script",
+   "scriptNote": "22話のS#40"
+  },
+  {
+   "key": "hoshi-041-1",
+   "sceneLabel": "#41",
+   "shootOn": "2026-12-14",
+   "place": "見晴らしの丘緑地",
+   "name": "白地図",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "22話のS#41"
+  },
+  {
+   "key": "hoshi-042-1",
+   "sceneLabel": "#42",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "誕生日ケーキ",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "22話のS#42"
+  },
+  {
+   "key": "hoshi-042-2",
+   "sceneLabel": "#42",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "ろうそく",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "22話のS#42"
+  },
+  {
+   "key": "hoshi-043-1",
+   "sceneLabel": "#43",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "缶（願いの紙入り）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "22話のS#43"
+  },
+  {
+   "key": "hoshi-044-1",
+   "sceneLabel": "#44",
+   "shootOn": "2026-12-12",
+   "place": "架空リサイクル ヤード",
+   "name": "廃車のナンバープレート",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "23話のS#44"
+  },
+  {
+   "key": "hoshi-045-1",
+   "sceneLabel": "#45",
+   "shootOn": "2026-12-14",
+   "place": "架空の森公園 キャンプ場",
+   "name": "懐中電灯",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "arranging",
+   "source": "script",
+   "scriptNote": "23話のS#45"
+  },
+  {
+   "key": "hoshi-046-1",
+   "sceneLabel": "#46",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "電話",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "24話のS#46"
+  },
+  {
+   "key": "hoshi-047-1",
+   "sceneLabel": "#47",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "ホットケーキ",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "24話のS#47"
+  },
+  {
+   "key": "hoshi-048-1",
+   "sceneLabel": "#48",
+   "shootOn": "2026-12-14",
+   "place": "架空の森公園 キャンプ場",
+   "name": "双眼鏡",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "25話のS#48"
+  },
+  {
+   "key": "hoshi-049-1",
+   "sceneLabel": "#49",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "絵（森と赤い屋根の小屋）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "25話のS#49"
+  },
+  {
+   "key": "hoshi-050-1",
+   "sceneLabel": "#50",
+   "shootOn": "2026-12-19",
+   "place": "陽太の部屋（古民家）",
+   "name": "雑誌（野鳥）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "adjust",
+   "source": "script",
+   "scriptNote": "25話のS#50"
+  },
+  {
+   "key": "hoshi-050-2",
+   "sceneLabel": "#50",
+   "shootOn": "2026-12-19",
+   "place": "陽太の部屋（古民家）",
+   "name": "PC",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "adjust",
+   "source": "script",
+   "scriptNote": "25話のS#50"
+  },
+  {
+   "key": "hoshi-051-1",
+   "sceneLabel": "#51",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "捜査資料（6年前）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "27話のS#51"
+  },
+  {
+   "key": "hoshi-052-1",
+   "sceneLabel": "#52",
+   "shootOn": "2026-12-14",
+   "place": "架空の森公園 キャンプ場",
+   "name": "雑誌（野鳥）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "27話のS#52"
+  },
+  {
+   "key": "hoshi-053-1",
+   "sceneLabel": "#53",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "缶（願いの紙入り）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "27話のS#53"
+  },
+  {
+   "key": "hoshi-054-1",
+   "sceneLabel": "#54",
+   "shootOn": "2026-12-14",
+   "place": "見晴らしの丘緑地",
+   "name": "缶（願いの紙入り）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "28話のS#54"
+  },
+  {
+   "key": "hoshi-055-1",
+   "sceneLabel": "#55",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "絵（森と赤い屋根の小屋）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "arranging",
+   "source": "script",
+   "scriptNote": "28話のS#55"
+  },
+  {
+   "key": "hoshi-056-1",
+   "sceneLabel": "#56",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "願いの紙",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "29話のS#56"
+  },
+  {
+   "key": "hoshi-057-1",
+   "sceneLabel": "#57",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "写真（ひかり）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "30話のS#57"
+  },
+  {
+   "key": "hoshi-058-1",
+   "sceneLabel": "#58",
+   "shootOn": "2026-12-14",
+   "place": "架空の森公園 キャンプ場",
+   "name": "缶コーヒー",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "30話のS#58"
+  },
+  {
+   "key": "hoshi-059-1",
+   "sceneLabel": "#59",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家の近所の道",
+   "name": "白い車（劇用車）",
+   "quantity": "1",
+   "kind": "vehicle",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "30話のS#59"
+  },
+  {
+   "key": "hoshi-060-1",
+   "sceneLabel": "#60",
+   "shootOn": "2026-12-19",
+   "place": "陽太の部屋（古民家）",
+   "name": "写真（ひかり）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "adjust",
+   "source": "script",
+   "scriptNote": "30話のS#60"
+  },
+  {
+   "key": "hoshi-061-1",
+   "sceneLabel": "#61",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "願いの紙",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "31話のS#61"
+  },
+  {
+   "key": "hoshi-062-1",
+   "sceneLabel": "#62",
+   "shootOn": "2026-12-14",
+   "place": "架空の森公園 キャンプ場",
+   "name": "白い車（劇用車）",
+   "quantity": "1",
+   "kind": "vehicle",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "32話のS#62"
+  },
+  {
+   "key": "hoshi-063-1",
+   "sceneLabel": "#63",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "ぬいぐるみ",
+   "quantity": "1",
+   "kind": "dressing",
+   "department": "art",
+   "ownerLabel": "装飾（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "32話のS#63"
+  },
+  {
+   "key": "hoshi-064-1",
+   "sceneLabel": "#64",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "野鳥の会の名簿",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "33話のS#64"
+  },
+  {
+   "key": "hoshi-065-1",
+   "sceneLabel": "#65",
+   "shootOn": "2026-12-14",
+   "place": "見晴らしの丘緑地",
+   "name": "缶（願いの紙入り）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "arranging",
+   "source": "script",
+   "scriptNote": "33話のS#65"
+  },
+  {
+   "key": "hoshi-066-1",
+   "sceneLabel": "#66",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "朝食（2人分）",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "33話のS#66"
+  },
+  {
+   "key": "hoshi-067-1",
+   "sceneLabel": "#67",
+   "shootOn": "2026-12-14",
+   "place": "架空の森公園 キャンプ場",
+   "name": "チラシ（情報求む）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "34話のS#67"
+  },
+  {
+   "key": "hoshi-068-1",
+   "sceneLabel": "#68",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "捜索願",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "35話のS#68"
+  },
+  {
+   "key": "hoshi-069-1",
+   "sceneLabel": "#69",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "スニーカー",
+   "quantity": "1",
+   "kind": "costume",
+   "department": "costume",
+   "ownerLabel": "衣装（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "35話のS#69"
+  },
+  {
+   "key": "hoshi-070-1",
+   "sceneLabel": "#70",
+   "shootOn": "2026-12-19",
+   "place": "陽太の部屋（古民家）",
+   "name": "絵（白い車）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "adjust",
+   "source": "script",
+   "scriptNote": "35話のS#70"
+  },
+  {
+   "key": "hoshi-071-1",
+   "sceneLabel": "#71",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "電話",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "36話のS#71"
+  },
+  {
+   "key": "hoshi-072-1",
+   "sceneLabel": "#72",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "無線機",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "38話のS#72"
+  },
+  {
+   "key": "hoshi-073-1",
+   "sceneLabel": "#73",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "地図（山）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "38話のS#73"
+  },
+  {
+   "key": "hoshi-075-1",
+   "sceneLabel": "#75",
+   "shootOn": "2026-12-14",
+   "place": "見晴らしの丘緑地",
+   "name": "願いの紙",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "arranging",
+   "source": "script",
+   "scriptNote": "39話のS#75"
+  },
+  {
+   "key": "hoshi-077-1",
+   "sceneLabel": "#77",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "懐中電灯",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "40話のS#77"
+  },
+  {
+   "key": "hoshi-077-2",
+   "sceneLabel": "#77",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "リュック",
+   "quantity": "1",
+   "kind": "costume",
+   "department": "costume",
+   "ownerLabel": "衣装（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "40話のS#77"
+  },
+  {
+   "key": "hoshi-078-1",
+   "sceneLabel": "#78",
+   "shootOn": "2026-12-19",
+   "place": "架空山林 観察小屋",
+   "name": "無線機",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "40話のS#78"
+  },
+  {
+   "key": "hoshi-078-2",
+   "sceneLabel": "#78",
+   "shootOn": "2026-12-19",
+   "place": "架空山林 観察小屋",
+   "name": "地図（山）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "40話のS#78"
+  },
+  {
+   "key": "hoshi-079-1",
+   "sceneLabel": "#79",
+   "shootOn": "2026-12-19",
+   "place": "陽太の部屋（古民家）",
+   "name": "名刺",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "40話のS#79"
+  },
+  {
+   "key": "hoshi-080-1",
+   "sceneLabel": "#80",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "ネット記事（印刷）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "adjust",
+   "source": "script",
+   "scriptNote": "41話のS#80"
+  },
+  {
+   "key": "hoshi-081-1",
+   "sceneLabel": "#81",
+   "shootOn": "2026-12-19",
+   "place": "架空山林 観察小屋",
+   "name": "リュック",
+   "quantity": "1",
+   "kind": "costume",
+   "department": "costume",
+   "ownerLabel": "衣装（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "41話のS#81"
+  },
+  {
+   "key": "hoshi-081-2",
+   "sceneLabel": "#81",
+   "shootOn": "2026-12-19",
+   "place": "架空山林 観察小屋",
+   "name": "懐中電灯",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "41話のS#81"
+  },
+  {
+   "key": "hoshi-082-1",
+   "sceneLabel": "#82",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "便箋（4人分）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "42話のS#82"
+  },
+  {
+   "key": "hoshi-083-1",
+   "sceneLabel": "#83",
+   "shootOn": "2026-12-19",
+   "place": "架空山林 観察小屋",
+   "name": "リュック",
+   "quantity": "1",
+   "kind": "costume",
+   "department": "costume",
+   "ownerLabel": "衣装（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "42話のS#83"
+  },
+  {
+   "key": "hoshi-084-1",
+   "sceneLabel": "#84",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "弁当箱（子ども用）",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "43話のS#84"
+  },
+  {
+   "key": "hoshi-085-1",
+   "sceneLabel": "#85",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家の近所の道",
+   "name": "自転車",
+   "quantity": "1",
+   "kind": "vehicle",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "arranging",
+   "source": "script",
+   "scriptNote": "43話のS#85"
+  },
+  {
+   "key": "hoshi-086-1",
+   "sceneLabel": "#86",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "缶コーヒー",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "44話のS#86"
+  },
+  {
+   "key": "hoshi-088-1",
+   "sceneLabel": "#88",
+   "shootOn": "2026-12-19",
+   "place": "架空山林 観察小屋",
+   "name": "観察小屋の設置届",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "44話のS#88"
+  },
+  {
+   "key": "hoshi-089-1",
+   "sceneLabel": "#89",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "捜査報告書",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "45話のS#89"
+  },
+  {
+   "key": "hoshi-090-1",
+   "sceneLabel": "#90",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "星座早見盤",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "adjust",
+   "source": "script",
+   "scriptNote": "45話のS#90"
+  },
+  {
+   "key": "hoshi-091-1",
+   "sceneLabel": "#91",
+   "shootOn": "2026-12-19",
+   "place": "架空山林 観察小屋",
+   "name": "双眼鏡",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "45話のS#91"
+  },
+  {
+   "key": "hoshi-091-2",
+   "sceneLabel": "#91",
+   "shootOn": "2026-12-19",
+   "place": "架空山林 観察小屋",
+   "name": "野鳥の図鑑",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "45話のS#91"
+  },
+  {
+   "key": "hoshi-092-1",
+   "sceneLabel": "#92",
+   "shootOn": "2026-12-19",
+   "place": "陽太の部屋（古民家）",
+   "name": "リュック",
+   "quantity": "1",
+   "kind": "costume",
+   "department": "costume",
+   "ownerLabel": "衣装（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "45話のS#92"
+  },
+  {
+   "key": "hoshi-092-2",
+   "sceneLabel": "#92",
+   "shootOn": "2026-12-19",
+   "place": "陽太の部屋（古民家）",
+   "name": "食料",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "45話のS#92"
+  },
+  {
+   "key": "hoshi-093-1",
+   "sceneLabel": "#93",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "写真（ひかり）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "46話のS#93"
+  },
+  {
+   "key": "hoshi-094-1",
+   "sceneLabel": "#94",
+   "shootOn": "2026-12-19",
+   "place": "架空山林 観察小屋",
+   "name": "食料",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "46話のS#94"
+  },
+  {
+   "key": "hoshi-094-2",
+   "sceneLabel": "#94",
+   "shootOn": "2026-12-19",
+   "place": "架空山林 観察小屋",
+   "name": "毛布",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "46話のS#94"
+  },
+  {
+   "key": "hoshi-095-1",
+   "sceneLabel": "#95",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "毛布",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "arranging",
+   "source": "script",
+   "scriptNote": "47話のS#95"
+  },
+  {
+   "key": "hoshi-096-1",
+   "sceneLabel": "#96",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "鞄",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "48話のS#96"
+  },
+  {
+   "key": "hoshi-097-1",
+   "sceneLabel": "#97",
+   "shootOn": "2026-12-19",
+   "place": "架空山林 観察小屋",
+   "name": "星座早見盤",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "48話のS#97"
+  },
+  {
+   "key": "hoshi-098-1",
+   "sceneLabel": "#98",
+   "shootOn": "2026-12-12",
+   "place": "架空中央署（セット）",
+   "name": "願いの紙",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "49話のS#98"
+  },
+  {
+   "key": "hoshi-100-1",
+   "sceneLabel": "#100",
+   "shootOn": "2026-12-19",
+   "place": "架空山林 観察小屋",
+   "name": "懐中電灯",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "adjust",
+   "source": "script",
+   "scriptNote": "49話のS#100"
+  },
+  {
+   "key": "hoshi-101-1",
+   "sceneLabel": "#101",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "ホットケーキ",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "50話のS#101"
+  },
+  {
+   "key": "hoshi-103-1",
+   "sceneLabel": "#103",
+   "shootOn": "2026-12-19",
+   "place": "陽太の部屋（古民家）",
+   "name": "朝食（2人分）",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "50話のS#103"
+  },
+  {
+   "key": "hoshi-104-1",
+   "sceneLabel": "#104",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "チラシ（情報求む）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "51話のS#104"
+  },
+  {
+   "key": "hoshi-107-1",
+   "sceneLabel": "#107",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "朝食（3人分）",
+   "quantity": "1",
+   "kind": "consumable",
+   "department": "production",
+   "ownerLabel": "制作部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "52話のS#107"
+  },
+  {
+   "key": "hoshi-108-1",
+   "sceneLabel": "#108",
+   "shootOn": "2026-12-19",
+   "place": "架空山林 観察小屋",
+   "name": "双眼鏡",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "52話のS#108"
+  },
+  {
+   "key": "hoshi-109-1",
+   "sceneLabel": "#109",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "願いの紙",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "54話のS#109"
+  },
+  {
+   "key": "hoshi-110-1",
+   "sceneLabel": "#110",
+   "shootOn": "2026-12-19",
+   "place": "架空山林 観察小屋",
+   "name": "無線機",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "adjust",
+   "source": "script",
+   "scriptNote": "54話のS#110"
+  },
+  {
+   "key": "hoshi-113-1",
+   "sceneLabel": "#113",
+   "shootOn": "2026-12-19",
+   "place": "架空山林 観察小屋",
+   "name": "写真（ひかり）",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "55話のS#113"
+  },
+  {
+   "key": "hoshi-114-1",
+   "sceneLabel": "#114",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "写真立て",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "direction",
+   "ownerLabel": "演出部（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "57話のS#114"
+  },
+  {
+   "key": "hoshi-116-1",
+   "sceneLabel": "#116",
+   "shootOn": "2026-12-16",
+   "place": "佐倉家（子ども部屋・玄関）",
+   "name": "アルバム",
+   "quantity": "1",
+   "kind": "dressing",
+   "department": "art",
+   "ownerLabel": "装飾（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "58話のS#116"
+  },
+  {
+   "key": "hoshi-117-1",
+   "sceneLabel": "#117",
+   "shootOn": "2026-12-15",
+   "place": "佐倉家（居間・台所）",
+   "name": "星座早見盤",
+   "quantity": "1",
+   "kind": "hand",
+   "department": "art",
+   "ownerLabel": "小道具（架空）",
+   "state": "ready",
+   "source": "script",
+   "scriptNote": "59話のS#117"
+  }
+ ],
+ "schedule": {
+  "asOf": "2026-12-01",
+  "days": [
+   {
+    "date": "2026-12-12",
+    "call": "06:30",
+    "wrap": "21:00",
+    "budget": 780,
+    "locations": [
+     "L10",
+     "L02",
+     "L03",
+     "L01"
+    ]
+   },
+   {
+    "date": "2026-12-14",
+    "call": "05:30",
+    "wrap": "18:00",
+    "budget": 720,
+    "locations": [
+     "L05",
+     "L04"
+    ]
+   },
+   {
+    "date": "2026-12-15",
+    "call": "07:00",
+    "wrap": "21:00",
+    "budget": 780,
+    "locations": [
+     "L06"
+    ]
+   },
+   {
+    "date": "2026-12-16",
+    "call": "07:00",
+    "wrap": "21:30",
+    "budget": 780,
+    "locations": [
+     "L07",
+     "L08"
+    ]
+   },
+   {
+    "date": "2026-12-19",
+    "call": "06:00",
+    "wrap": "20:00",
+    "budget": 720,
+    "locations": [
+     "L09",
+     "L11"
+    ]
+   }
+  ]
+ }
+}

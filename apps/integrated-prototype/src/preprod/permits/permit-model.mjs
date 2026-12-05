@@ -3,6 +3,7 @@
 // - 申請の最終日: 使う日の前の窓口の開く日に受け取れるように、そこから逆算する
 // - 窓口の開く日: 土日と、引数で渡す休みの日（'YYYY-MM-DD' の並び）を除く。祝日の表はまだ無いので、渡さなければ土日だけを除く
 // 「今日」は引数で受け取る。DB・時刻・環境変数を読まない。
+import {revisionBlocker} from '../../source-documents/source-revision-model.mjs';
 
 export const PERMIT_KINDS = Object.freeze({road: '道路', park: '公園', facility: '施設'});
 export const PERMIT_STATES = Object.freeze({draft: '準備', submitted: '提出', permitted: '許可', returned: '差戻', withdrawn: '取下', done: '済み'});
@@ -110,3 +111,67 @@ export function filterRows(rows, {workId = null, kind = null, officeId = null, s
   return rows.filter((r) => (workId == null || r.workId === workId) && (kind == null || r.kind === kind)
     && (officeId == null || r.officeId === officeId) && (state == null || r.state === state));
 }
+
+// 詳細の「原本」の表の行（GET /api/permits/:id の documents）を、見る画面の並び（結び付けた順）にする。札は書類の種類。
+// 作品の保管庫に置いた原本（受け口の印 in_vault か、placedIds）は、保管庫の受け口から読む（作品への権限で読める。制作担当と1作品だけのデモも開ける）。
+// 保管庫に無い原本は、原本の置き場の受け口のまま（管理者・編集者だけ。ほかの役には 403 の理由が出る）
+export function permitViewerItems(documents, {workId = null, placedIds = null} = {}) {
+  const work = Number(workId);
+  const placed = new Set([...(placedIds || [])].map(Number));
+  return (documents || []).map((d) => {
+    const id = Number(d.document_id);
+    const inVault = d.in_vault === true || Number(d.in_vault) === 1 || placed.has(id);
+    // external（置き場の原本か）と latestId（新しい版があれば最新の版の id。FR-CORE-DATA-071）は、直した版を置けるかと「新しい版があります」に使う
+    const item = {id, fileName: d.file_name, byteLength: d.byte_length, mediaType: d.media_type ?? null, tag: PERMIT_DOCUMENT_ROLES[d.role] || null,
+      external: d.storage === 'external', hasNewer: Boolean(d.has_newer) || d.latest_id != null, latestId: d.latest_id == null ? null : Number(d.latest_id)};
+    if (!Number.isSafeInteger(work) || work <= 0 || !inVault) return item;
+    const path = `/preprod/works/${work}/documents/${id}/content`;
+    return {...item, contentPath: path, downloadHref: `/api${path}`};
+  });
+}
+
+// 見る画面で、この書類に直した版を置けない理由（置けるなら null）。保管庫の受け口で読む書類は置かない（置き場の原本として開いてから置く）
+export function permitRevisionBlocker(item, {canRevise = false} = {}) {
+  if (item?.contentPath) return '作品の保管庫から開いた原本です。直した版は原本の置き場で開いて置いてください';
+  return revisionBlocker({canRevise, superseded: Boolean(item?.hasNewer), external: Boolean(item?.external)});
+}
+
+// 作り直した申請書・略図（道路使用の「申請書を作る」が版ごとに足す）のうち、同じ書類の種類でいちばん新しく結んだもの以外の結び付きの id。
+// 画面は「前の版」と出し、窓口へ古い書類を出さないようにする（結び付きは追加だけの表なので消さない）
+export function supersededDocumentIds(documents) {
+  const newest = new Map();
+  for (const d of documents || []) if (d.role === 'application' || d.role === 'sketch') newest.set(d.role, Math.max(newest.get(d.role) ?? -Infinity, Number(d.id)));
+  return new Set((documents || []).filter((d) => newest.has(d.role) && Number(d.id) !== newest.get(d.role)).map((d) => Number(d.id)));
+}
+
+// 許可申請の申請者（移行 20261204T0100。会社ルートの plans/2026-12-03-road-use-ux-and-sketch.md の手順6）。道路使用許可申請書の表紙の「住所・申請者・氏名」に入れる。
+// 本文 {address, company, representative, tel, baseVersionNo} → {row, baseVersionNo}。空の欄は null（推し量って埋めない）。誤りは1文で投げる
+export const APPLICANT_FIELDS = Object.freeze(['address', 'company', 'representative', 'tel', 'baseVersionNo']);
+// 字数は申請書の表紙の枠（幅200pt・高さ16pt）に収まる長さ（全角で住所は60字まで収まるのを確かめた）
+export const APPLICANT_LIMITS = Object.freeze({address: 60, company: 40, representative: 40, tel: 20});
+const APPLICANT_LABELS = Object.freeze({address: '住所', company: '会社名', representative: '代表者', tel: '電話'});
+const APPLICANT_CONTROL = /[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩﻿]/;
+export function normalizeApplicant(input) {
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) throw Error('申請者を確認してください');
+  const unknown = Object.keys(input).filter((key) => !APPLICANT_FIELDS.includes(key));
+  if (unknown.length) { const error = Error(`受け付ける欄は ${APPLICANT_FIELDS.join('・')} です（${unknown.join('・')}）`); error.unknownFields = unknown; throw error; }
+  const row = {};
+  for (const [key, max] of Object.entries(APPLICANT_LIMITS)) {
+    const value = input[key];
+    if (value != null && typeof value !== 'string') throw Error(`申請者の${APPLICANT_LABELS[key]}を確認してください`);
+    const text = (value || '').trim();
+    if (text.length > max) throw Error(`申請者の${APPLICANT_LABELS[key]}は${max}字までです`);
+    if (APPLICANT_CONTROL.test(text)) throw Error(`申請者の${APPLICANT_LABELS[key]}に読めない文字があります（改行は使えません）`);
+    row[key] = text || null;
+  }
+  if (row.tel && !/^[0-9０-９+()（）\-－ー‐ ]+$/.test(row.tel)) throw Error('申請者の電話は数字と - だけで入れてください');
+  if (!Object.values(row).some(Boolean)) throw Error('申請者を入れてください');
+  const base = input.baseVersionNo ?? 0;
+  if (typeof base !== 'number' || !Number.isSafeInteger(base) || base < 0) throw Error('読んだ版を確認してください');
+  return {row, baseVersionNo: base};
+}
+// 申請者の版の行 → 画面と書類の形（無ければ空の形。版0）
+export const applicantView = (row) => ({versionNo: Number(row?.version_no ?? 0), address: row?.address ?? null, company: row?.company ?? null,
+  representative: row?.representative ?? null, tel: row?.tel ?? null});
+// 表紙の申請者の欄が埋まっているか（住所・会社名・代表者がそろう）
+export const applicantMissing = (applicant) => !applicant?.address || !applicant?.company || !applicant?.representative;

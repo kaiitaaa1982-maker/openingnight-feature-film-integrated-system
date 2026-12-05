@@ -288,7 +288,7 @@ test('FR-REV-YOJITSU-006 K2-12 目標の版・計画の版と子表・採用の�
   const period = await periods(db);
   await store.addTargetVersion(db, 1, target(period.get(1)), {createdBy: ADMIN});
   await store.addPlanVersion(db, 1, plan(period.get(1)), {createdBy: ADMIN});
-  assert.deepEqual([...OWNER_ONLY_TABLES].sort(), ['plan_adoptions', 'yojitsu_plan_amounts', 'yojitsu_plan_versions', 'yojitsu_target_versions']);
+  assert.deepEqual([...OWNER_ONLY_TABLES].sort(), ['compensation_delegations', 'compensation_lines', 'plan_adoptions', 'yojitsu_plan_amounts', 'yojitsu_plan_versions', 'yojitsu_target_versions']);
   const app = createApp({db, mode: 'local'});
   const response = await app.request('/api/local/login', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({email: 'admin@openingnight.invalid'})});
   const cookie = response.headers.get('set-cookie').split(';')[0];
@@ -318,9 +318,11 @@ test('FR-REV-YOJITSU-006 K2-12 目標の版・計画の版と子表・採用の�
     const path = join(dir, name);
     return statSync(path).isDirectory() ? files(path) : /\.(mjs|jsx|js|sql)$/.test(name) ? [path] : [];
   });
-  const allowed = new Set(['revenue/revenue-store.mjs', 'admin/data-browser-routes.mjs', 'admin/er-model.mjs']);
+  // 表ごとの持ち主の store（目標・計画は revenue-store、報酬の行〈フェーズ1 #17〉は compensation-store）と、表の和名・除外の一覧
+  const common = ['admin/data-browser-routes.mjs', 'admin/er-model.mjs'];
+  const ownerStore = (table) => new Set([table.startsWith('compensation_') ? 'accounting/compensation/compensation-store.mjs' : 'revenue/revenue-store.mjs', ...common]);
   const readers = files(src).map((path) => relative(src, path).replaceAll('\\', '/'))
-    .filter((path) => !allowed.has(path) && OWNER_ONLY_TABLES.some((table) => new RegExp(`\\b${table}\\b`).test(readFileSync(join(src, path), 'utf8'))));
+    .filter((path) => OWNER_ONLY_TABLES.some((table) => !ownerStore(table).has(path) && new RegExp(`\\b${table}\\b`).test(readFileSync(join(src, path), 'utf8'))));
   assert.deepEqual(readers, []);
 });
 

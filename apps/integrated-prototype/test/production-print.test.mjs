@@ -225,8 +225,10 @@ test('印刷用HTML: 空欄は空欄のまま、見出し・小計・合計・�
   assert.match(empty, /登録がありません/);
 });
 
-test('制作のタブ: 準備タスクを含む5つのタブ、不明な値は香盤', () => {
-  assert.deepEqual(PRODUCTION_TABS.map((tab) => tab.id), ['kouban', 'day', 'costume', 'location', 'prep']);
+test('制作のタブ: 香盤・日々スケ・衣装香盤・準備タスク・役目・キャストの6つ（ロケ地マップとロケハンはロケハンの画面へ移した）、不明な値は香盤', () => {
+  assert.deepEqual(PRODUCTION_TABS.map((tab) => tab.id), ['kouban', 'day', 'costume', 'prep', 'roles', 'cast']);
+  assert.equal(productionTab('location'), 'kouban');
+  assert.equal(productionTab('scout'), 'kouban');
   assert.equal(productionTab('prep'), 'prep');
   assert.equal(productionTab('unknown'), 'kouban');
   assert.equal(productionTab(null), 'kouban');

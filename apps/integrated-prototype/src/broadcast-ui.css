@@ -2,6 +2,7 @@
 .bc-workspace{min-width:0;width:100%;display:grid;gap:16px}
 .bc-heading{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px}
 .bc-heading h2{margin:4px 0}
+.bc-heading-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .bc-current{margin:0;color:var(--ink-2);font-size:13px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .bc-current strong{color:var(--ink)}
 .bc-muted{color:var(--ink-3);font-size:12px}
@@ -71,6 +72,7 @@ button.bc-danger{border-color:var(--bad);background:var(--bad-soft);color:var(--
 .bc-check input{width:auto;min-height:0}
 @media(max-width:700px){
   .bc-heading{align-items:stretch;flex-direction:column}
+  .bc-heading-side{align-items:stretch}
   .bc-card-form{grid-template-columns:1fr;max-width:none}
   .bc-dialog{width:calc(100vw - 16px);max-height:calc(100vh - 16px)}
   .bc-dialog-body{padding:14px}

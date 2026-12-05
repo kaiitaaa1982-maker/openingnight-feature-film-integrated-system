@@ -116,3 +116,20 @@ export async function addDeliverableEvent(db, orgId, work, itemId, v, userId) {
     audit(orgId, userId, 'post_deliverable_event', work.id, {itemId, status: v.status}),
   ]);
 }
+
+export function readSchedule(db, orgId, workId) {
+  return db.all(`SELECT s.event_key,s.version,s.title,s.start_on,s.end_on,s.day_details
+      FROM post_schedule_versions s WHERE s.org_id=? AND s.work_id=? AND NOT EXISTS
+      (SELECT 1 FROM post_schedule_versions n WHERE n.org_id=s.org_id AND n.work_id=s.work_id
+       AND n.event_key=s.event_key AND n.version>s.version) ORDER BY s.start_on,s.id`, [orgId, workId]);
+}
+
+export function appendSchedule(db, identity, work, input) {
+  return db.get(`INSERT INTO post_schedule_versions
+      (org_id,project_id,work_id,event_key,version,title,start_on,end_on,day_details,created_by)
+      SELECT ?,?,?,?,?,?,?,?,?,? WHERE ? = COALESCE((SELECT MAX(version) FROM post_schedule_versions
+        WHERE org_id=? AND work_id=? AND event_key=?),0)
+      ON CONFLICT DO NOTHING RETURNING id`, [identity.org_id,work.project_id,work.id,input.event_key,input.version+1,
+        input.title.trim(),input.start_on,input.end_on,JSON.stringify(input.participants?.length ? {days: input.day_details, participants: input.participants} : input.day_details),identity.user_id,
+        input.version,identity.org_id,work.id,input.event_key]);
+}

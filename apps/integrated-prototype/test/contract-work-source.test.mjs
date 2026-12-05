@@ -40,7 +40,7 @@ function expectedRow(fixtureProject, projectId) {
   const received = milestones.filter((m) => m.received);
   return {
     projectId, code: fixtureProject.code, title: fixtureProject.title, versionNo: fixtureProject.contractVersions.length,
-    budgetYen: latest.budgetYen, markupBps: latest.markupBps ?? 1000, feeYen: fee, complete: true,
+    budgetYen: latest.budgetYen, markupBps: latest.markupBps, feeYen: fee, complete: true, rateUnentered: false, reason: null,
     receivedShareBps: received.reduce((n, m) => n + m.shareBps, 0),
     feeReceivedTotalYen: received.reduce((n, m) => n + m.feeYen, 0),
     feeReceivedPeriodYen: received.filter((m) => m.month >= PERIOD.from).reduce((n, m) => n + m.feeYen, 0),
@@ -114,8 +114,8 @@ test('FR-REV-KPI-006 節目の欠けた最新の版（アプリを通さない�
   const {projectIds} = await seedRevenueClassFixture(db);
   const cw = projectIds.get('CW');
   // 節目を3行と書いて1行しか入れていない第3版（アプリは版と節目を1回の batch で書くので作らない形）
-  await db.run('INSERT INTO contract_production_versions(org_id,project_id,version_no,budget_yen,markup_bps,fee_yen,milestone_count,created_by) VALUES(1,?,3,1000000,1200,120000,3,1)', [cw]);
-  await db.run("INSERT INTO contract_production_milestones(org_id,project_id,version_no,seq,due_on,share_bps) VALUES(1,?,3,1,'2026-06-01',5000)", [cw]);
+  await db.run('INSERT INTO contract_production_versions_v2(org_id,project_id,version_no,budget_yen,markup_bps,fee_yen,milestone_count,created_by) VALUES(1,?,3,1000000,1200,120000,3,1)', [cw]);
+  await db.run("INSERT INTO contract_production_milestones_v2(org_id,project_id,version_no,seq,due_on,share_bps) VALUES(1,?,3,1,'2026-06-01',5000)", [cw]);
   // 稼ぎ方を入れていない型「受託制作」の案件（契約の版はある）
   const bare = await planning.createProject(db, 1, {code: 'FICT-CW-BARE', title: '架空の制作受託（稼ぎ方なし）', projectType: 'contract_production', earningType: null,
     baseAmountYen: null, revenueRateBps: null, counterpartyName: null, keyPerson: null, startedOn: null, planningFolder: null, note: null, stage: null}, {createdBy: ADMIN});

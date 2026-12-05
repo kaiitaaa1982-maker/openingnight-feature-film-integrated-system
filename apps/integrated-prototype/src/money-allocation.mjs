@@ -18,7 +18,7 @@ export function splitByAllocation(value,shares){
  const parts=shares.map(x=>({workId:x.work_id,base:v*BigInt(x.allocation_bps)/10000n,rem:v*BigInt(x.allocation_bps)%10000n}));
  let left=v-parts.reduce((n,x)=>n+x.base,0n);parts.sort((a,b)=>a.rem===b.rem?a.workId-b.workId:a.rem>b.rem?-1:1);
  for(let j=0;left>0n;j++,left--)parts[j%parts.length].base++;
- return new Map(parts.map(x=>[x.workId,sign*Number(x.base)]));
+ return new Map(parts.map(x=>[x.workId,x.base===0n?0:sign*Number(x.base)]));
 }
 
 // 分子÷分母を円に四捨五入（half_up。ちょうど0.5は0から遠ざける。docs/rules/money.md の名前）。数量×単価・税抜×税率に使う

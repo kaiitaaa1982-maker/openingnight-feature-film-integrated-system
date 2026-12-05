@@ -6,6 +6,7 @@
 // - 企画書の準備ボード（32枚の型のページごとに、要る事実が揃ったか）
 // 金額は整数の円。率は bp（10000＝100%）。丸めは money-allocation の divideHalfUp（0 から遠い方へ。Excel の ROUND と同じ）。導出値は保存しない
 import {divideHalfUp} from '../../money-allocation.mjs';
+import {isInlineSafeMediaType} from '../../source-documents/source-media-model.mjs';
 
 export const SCENARIOS = Object.freeze(['even', 'good', 'max']);
 export const SCENARIO_LABELS = Object.freeze({even: 'even', good: 'good', max: 'MAX'});
@@ -304,20 +305,35 @@ export function documentRevisions(documents = []) {
   return documents.map((d) => ({...d, ...marks.get(d)}));
 }
 
-// 開き方。ブラウザで表示できる種類（PDF・画像・文字）は「開く」（その場で表示）、Office の種類は「PowerPoint・Word・Excel で開く」（落として開く）。
-// どちらでもない種類は落とすだけ。media_type が無い原本（目録から取り込んだ external など）は名前の拡張子で決める
+// 開き方。受け口が元の形式で inline に返す種類（PDF・画像・文字など。source-media-model.mjs の isInlineSafeMediaType）は「開く」（その場で表示）、
+// Office の種類は「PowerPoint・Word・Excel で開く」（落として開く。media_type が無ければ名前の拡張子で決める）。
+// どちらでもない種類は落とすだけ。media_type が無い原本と、文書・スクリプトとして動く形式（HTML・SVG・XML・JS）は、受け口が attachment で返すので「開く」にしない
 const OFFICE_APPS = Object.freeze([
   {app: 'PowerPoint', ext: /\.(pptx?|ppsx?|potx?)$/i, media: /powerpoint|presentationml/i},
   {app: 'Word', ext: /\.(docx?|dotx?|rtf)$/i, media: /msword|wordprocessingml|\/rtf/i},
   {app: 'Excel', ext: /\.(xlsx?|xlsm|csv)$/i, media: /ms-excel|spreadsheetml|\/csv/i},
 ]);
-const VIEWABLE_MEDIA = /^(application\/pdf|image\/|text\/)/i;
-const VIEWABLE_EXT = /\.(pdf|png|jpe?g|gif|webp|svg|txt|md)$/i;
 export function openTarget({fileName = '', mediaType = null} = {}) {
   const name = String(fileName ?? '');
   const media = typeof mediaType === 'string' ? mediaType : '';
   const office = OFFICE_APPS.find((o) => o.ext.test(name) || (media && o.media.test(media)));
   if (office) return {view: false, app: office.app};
-  const view = (media && VIEWABLE_MEDIA.test(media)) || VIEWABLE_EXT.test(name);
-  return {view: Boolean(view), app: null};
+  return {view: isInlineSafeMediaType(media), app: null};
+}
+
+const rateRow = (r) => ({typeCode: r.type_code, shareBps: Number(r.share_bps), feeBps: Number(r.fee_bps), originalBps: Number(r.original_royalty_bps),
+  creatorBps: Number(r.creator_royalty_bps), unitCostYen: Number(r.unit_cost_yen), source: r.source});
+const lineRow = (l) => ({lineNo: Number(l.line_no), typeCode: l.type_code, partnerName: l.partner_name, windowLabel: l.window_label, startMonth: l.start_month,
+  months: Number(l.months), calc: l.calc, unitPriceYen: Number(l.unit_price_yen), evenValue: Number(l.even_value), goodValue: Number(l.good_value), maxValue: Number(l.max_value),
+  source: l.source, previousSalesYen: l.previous_sales_yen == null ? null : Number(l.previous_sales_yen)});
+const investRow = (i) => ({seq: Number(i.seq), month: i.month, amountYen: Number(i.amount_yen)});
+
+// 試算の版の行と子の行（kikaku-store の readTrialParts）から、計算の入力と結果を作る（企画の受け口と、作品ごとのシナリオの比較が使う）
+export function trialFromRows(version, parts) {
+  const id = Number(version.id);
+  const input = {costTotalYen: Number(version.cost_total_yen), firstMonth: version.first_month,
+    rates: parts.rates.filter((r) => Number(r.version_id) === id).map(rateRow),
+    lines: parts.lines.filter((l) => Number(l.version_id) === id).map(lineRow),
+    investments: parts.investments.filter((i) => Number(i.version_id) === id).map(investRow)};
+  return {input, result: computeTrial(input)};
 }

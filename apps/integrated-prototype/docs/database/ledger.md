@@ -52,6 +52,11 @@ erDiagram
   distribution_types {
     TEXT code PK "流通ID（行のID）"
   }
+  partner_legal_forms {
+    INTEGER org_id PK, FK "組織（organizations）。データの持ち主"
+    INTEGER partner_id PK, FK "取引先（partners）"
+    INTEGER seq PK "取引先ごとの連番（1から）"
+  }
   partner_profile_versions {
     INTEGER id PK "行のID"
     INTEGER org_id FK "組織（organizations）。データの持ち主"
@@ -126,6 +131,7 @@ erDiagram
   catalog_product_windows }o--|| distribution_types : "distribution_code"
   catalog_profiles }o--|| works : "work_id"
   distribution_master }o--o| distribution_types : "code"
+  partner_legal_forms }o--|| partners : "partner_id"
   partner_profile_versions }o--|| partners : "partner_id"
   partner_profile_versions }o--|| users : "created_by"
   product_master_profile_versions }o--o| partners : "distributor_partner_id"
@@ -161,6 +167,7 @@ erDiagram
 | [catalog_profiles](#catalog_profiles) | 作品のカタログ情報（版） | 作品ごとのあらすじ・キャッチコピー・製作年などの版。作品・商品マスタの作品情報で保存するたびに、クレジット・映像版・商品との対応と一緒に積み、書き換えない。 |
 | [distribution_master](#distribution_master) | 流通区分マスタ | 支給された流通マスタ（CSV）の流通ID1つの名前・取引方法・販売種別を表す。表の定義の移行で入れて変更・削除できず、直すときは新しい移行ファイルで行う。 |
 | [distribution_types](#distribution_types) | 流通の種類 | 売上や販売条件を分ける流通の区分1つを表す。組織を問わず共通で、旧区分（theatrical など）と流通マスタの流通ID（H001 など）を表の定義の移行で入れる。 |
+| [partner_legal_forms](#partner_legal_forms) | 取引先の法人か個人か | 取引先が法人か個人かの記録（取引先ごとの連番の追記だけ。変更・削除は DB が断る）。いまの型は最新の行で、行の無い取引先は unverified と読む（いまある取引先の行は書き換えず、推測で法人・個人にしない） |
 | [partner_profile_versions](#partner_profile_versions) | 取引先情報の版 | 取引先の請求・連絡先の情報の版1件。直すときは新しい版を足し、変更も削除もできない。締日・支払サイトはここに持たない。 |
 | [partners](#partners) | 取引先 | 取引先1社（劇場・配信事業者・販売店など）。取引先の画面や一括登録で作る。請求・連絡先は取引先情報の版（partner_profile_versions）に持つ。 |
 | [product_master_profile_versions](#product_master_profile_versions) | 商品の仕様（版） | 商品ごとの品番・JAN・発売元・販売元・価格・発売日・ディスクなど製品の仕様の版。作品・商品マスタで保存するたびに積み、書き換えない。 |
@@ -347,6 +354,28 @@ erDiagram
 | 3 | label | TEXT | 表示名（流通マスタ分は流通IDのまま） | 不可 | - | - |
 | 4 | utilization | TEXT | 利用の形（rental・sell・EST・TVOD など） | 可 | - | - |
 | 5 | sort_order | INTEGER | 並び順 | 不可 | - | - |
+
+## partner_legal_forms
+
+**取引先の法人か個人か** — 取引先が法人か個人かの記録（取引先ごとの連番の追記だけ。変更・削除は DB が断る）。いまの型は最新の行で、行の無い取引先は unverified と読む（いまある取引先の行は書き換えず、推測で法人・個人にしない）
+
+| No | カラム名 | データ型 | 説明 | NULL | デフォルト値 | 制約 |
+|---|---|---|---|---|---|---|
+| 1 | org_id | INTEGER | 組織（organizations）。データの持ち主 | 不可 | - | PK（複合） |
+| 2 | partner_id | INTEGER | 取引先（partners） | 不可 | - | PK（複合）、FK（複合）→ partners |
+| 3 | seq | INTEGER | 取引先ごとの連番（1から） | 不可 | - | PK（複合）、CHECK: typeof(seq)='integer' AND seq>0 |
+| 4 | legal_form | TEXT（列挙） | corporation（法人）・individual（個人）・unverified | 不可 | - | 値: corporation / individual / unverified |
+| 5 | created_by | INTEGER | 作成した利用者（users） | 不可 | - | FK（複合）→ memberships |
+| 6 | created_at | TEXT | 作成日時 | 不可 | 現在時刻 | - |
+
+表の制約:
+
+- 複合の主キー: (org_id, partner_id, seq)
+- 複合の参照: (org_id, created_by) → memberships(org_id, user_id)
+- 複合の参照: (org_id, partner_id) → partners(org_id, id)
+- トリガー partner_legal_forms_no_delete: 削除の前
+- トリガー partner_legal_forms_no_update: 更新の前
+- トリガー partner_legal_forms_sequence: 追加の前
 
 ## partner_profile_versions
 

@@ -4,7 +4,7 @@ import {openTestDb} from './test-db.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createApp} from '../src/app.mjs';
-import {registerSourceDocument} from '../src/source-documents/source-documents-store.mjs';
+import {registerSourceDocument, registerSourceDocumentRevision} from '../src/source-documents/source-documents-store.mjs';
 
 async function login(app, email) { const r = await app.request('/api/local/login', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({email})}); assert.equal(r.status, 200); return r.headers.get('set-cookie').split(';')[0]; }
 async function call(app, cookie, method, path, body) { const r = await app.request(path, {method, headers: {cookie, 'content-type': 'application/json'}, body: body ? JSON.stringify(body) : undefined}); return {status: r.status, data: await r.json()}; }
@@ -170,4 +170,71 @@ test('原本の結び付け: 制作担当は作品の保管庫に置いた原本
   assert.equal(detail.canWrite, true);
   const row = (await call(app, production, 'GET', '/api/permits')).data.applications.find((r) => r.id === id);
   assert.equal(row.documentCount, 2);
+});
+
+test('許可申請の書類を見る画面で開くときは共通の原本の受け口から読み、権限は広げない: 管理者・編集者は中身が読め、申請の書類が見える制作担当は 403', async (t) => {
+  const db = await openTestDb({t}), app = createApp({db});
+  const admin = await login(app, 'admin@openingnight.invalid'), editor = await login(app, 'editor@openingnight.invalid'), production = await login(app, 'production@openingnight.invalid');
+  const officeId = await office(app, production, '架空署', 1, 15);
+  const id = (await call(app, production, 'POST', '/api/permits', {workId: 1, kind: 'road', officeId, place: '架空町', startsOn: '2027-01-16'})).data.id;
+  const placed = await app.request('/api/preprod/works/1/documents', {method: 'POST', headers: {cookie: production, 'content-type': 'application/json'},
+    body: JSON.stringify({fileName: '架空の略図.png', mediaType: 'image/png', base64: b64('架空の略図'), category: 'location'})});
+  const documentId = (await placed.json()).id;
+  assert.equal((await call(app, production, 'POST', `/api/permits/${id}/documents`, {documentId, role: 'sketch'})).status, 201);
+
+  const listed = (await call(app, production, 'GET', `/api/permits/${id}`)).data.documents;
+  assert.deepEqual(listed.map((d) => [d.document_id, d.file_name, d.media_type]), [[documentId, '架空の略図.png', 'image/png']], '制作担当にも書類の名前と種類は見える');
+  const content = (cookie, query = '') => app.request(`/api/source-documents/${documentId}/content${query}`, {headers: {cookie}});
+  const forbidden = await content(production);
+  assert.equal(forbidden.status, 403, '制作担当は原本の中身を読めない（見る画面には受け口の理由が出る）');
+  assert.match((await forbidden.json()).error, /権限/);
+  for (const cookie of [admin, editor]) {
+    const ok = await content(cookie);
+    assert.equal(ok.status, 200);
+    assert.equal(new TextDecoder().decode(await ok.arrayBuffer()), '架空の略図');
+  }
+  const download = await content(admin, '?download=1');
+  assert.match(download.headers.get('content-disposition'), /^attachment;/, '「アプリで開く」は同じ名前のまま落ちる');
+  assert.match(download.headers.get('content-disposition'), /filename\*=UTF-8''%E6%9E%B6%E7%A9%BA%E3%81%AE%E7%95%A5%E5%9B%B3\.png/);
+});
+
+
+test('FR-CORE-DATA-071 許可申請の書類は古い版を指したまま（付け替えない）。詳細は書類ごとに新しい版の有無（has_newer）と保管庫で読む印（in_vault）を返し、最新の版の id（latest_id）は管理者・編集者だけに返す', async (t) => {
+  const db = await openTestDb({t}), app = createApp({db});
+  const admin = await login(app, 'admin@openingnight.invalid'), editor = await login(app, 'editor@openingnight.invalid'), production = await login(app, 'production@openingnight.invalid');
+  const officeId = await office(app, production, '架空署', 1, 15);
+  const id = (await call(app, production, 'POST', '/api/permits', {workId: 1, kind: 'road', officeId, place: '架空町', startsOn: '2027-01-16'})).data.id;
+  const hash = (n) => String(n).repeat(64).slice(0, 64);
+  const folder = 'current/架空/F03-07_許可申請';
+  const external = (n, key) => ({orgId: 1, userId: 1, kind: 'other', fileName: '架空の申請書.xlsx', receivedOn: '2027-01-15', external: {location: `${folder}/${key}`, byteLength: 10, sha256: hash(n)}});
+  const {id: v1} = await registerSourceDocument(db, external(1, '架空の申請書.xlsx'));
+  const {id: alone} = await registerSourceDocument(db, {...external(2, '架空の略図.pdf'), fileName: '架空の略図.pdf'});
+  const placed = await app.request('/api/preprod/works/1/documents', {method: 'POST', headers: {cookie: production, 'content-type': 'application/json'},
+    body: JSON.stringify({fileName: '架空の地図.png', mediaType: 'image/png', base64: b64('架空の地図'), category: 'location'})});
+  const vaultDoc = (await placed.json()).id;
+  assert.equal((await call(app, admin, 'POST', `/api/permits/${id}/documents`, {documentId: v1, role: 'application'})).status, 201);
+  assert.equal((await call(app, admin, 'POST', `/api/permits/${id}/documents`, {documentId: alone, role: 'sketch'})).status, 201);
+  assert.equal((await call(app, production, 'POST', `/api/permits/${id}/documents`, {documentId: vaultDoc, role: 'map'})).status, 201);
+  const view = async (cookie) => Object.fromEntries((await call(app, cookie, 'GET', `/api/permits/${id}`)).data.documents.map((d) => [d.document_id, {storage: d.storage, hasNewer: d.has_newer, inVault: d.in_vault, latest: Object.hasOwn(d, 'latest_id') ? d.latest_id : 'なし'}]));
+  assert.deepEqual(await view(admin), {
+    [v1]: {storage: 'external', hasNewer: false, inVault: false, latest: null},
+    [alone]: {storage: 'external', hasNewer: false, inVault: false, latest: null},
+    [vaultDoc]: {storage: 'inline', hasNewer: false, inVault: true, latest: null},
+  }, '版の無い原本は has_newer が false・latest_id が null。保管庫に置いた書類は in_vault');
+
+  const {id: v2} = await registerSourceDocumentRevision(db, {...external(3, '架空の申請書_20270115-100000.xlsx'), previousId: v1});
+  const {id: v3} = await registerSourceDocumentRevision(db, {...external(4, '架空の申請書_20270116-100000.xlsx'), previousId: v2});
+  // 申請に結んでいない別の鎖（引く範囲をその申請の書類に絞っても、結果が変わらないこと）
+  const {id: other} = await registerSourceDocument(db, {...external(5, '架空の別紙.pdf'), fileName: '架空の別紙.pdf'});
+  await registerSourceDocumentRevision(db, {...external(6, '架空の別紙_20270116-100000.pdf'), fileName: '架空の別紙.pdf', previousId: other});
+  for (const cookie of [admin, editor]) {
+    const seen = await view(cookie);
+    assert.deepEqual(seen[v1], {storage: 'external', hasNewer: true, inVault: false, latest: v3}, '結んだ版（版1）を指したまま、最新の版（版3）の id を添える');
+    assert.deepEqual(seen[alone], {storage: 'external', hasNewer: false, inVault: false, latest: null});
+  }
+  const seen = await view(production);
+  assert.deepEqual(seen[v1], {storage: 'external', hasNewer: true, inVault: false, latest: 'なし'}, '制作担当には置き場の原本の id を返さず、新しい版の有無だけ');
+  assert.deepEqual(seen[vaultDoc], {storage: 'inline', hasNewer: false, inVault: true, latest: 'なし'});
+  const raw = JSON.stringify((await call(app, production, 'GET', `/api/permits/${id}`)).data);
+  assert.ok(!raw.includes('latest_id'), '制作担当への応答に latest_id の欄が無い');
 });

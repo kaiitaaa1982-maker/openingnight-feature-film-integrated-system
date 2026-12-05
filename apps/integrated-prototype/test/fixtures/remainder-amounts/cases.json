@@ -1,0 +1,288 @@
+{
+  "note": "取り分の額（会社ルートの plans/2026-11-28-production-money-line.md の手順8）の正解表。src を読まずに、要件 docs/requirements/expenses/remainder-share.md の式（FR-EXP-REMAIN-019・023・026・027）と受け入れシナリオ（1〜12）から手で足し引きした額。数字・名前はすべて架空。残金 ＝ 予算書の確定版の総合計 − 予算の内にある自社の取り分 − 実費の合計（税抜）。行き先が割合だけで和 100% なら最大剰余法（余りが同じなら連番の小さい行へ1円）、ほかは割合の行を truncate。会社に残る額の純額 ＝ 制作委託費 ＋ 自社のフィー ＋ 会社の行（超過なら −会社の負担）、総額 ＝ 予算書の総合計 ＋（外のとき）制作委託費 − 実費 − 個人とプールの行。制作委託費 ＝ 契約の総製作費 × 率の truncate（契約の版が持つ額を読む）",
+  "base": {
+    "budget": {"lines": [["B", 5000000], ["F", 4000000]], "managementFeeYen": 0, "contingencyYen": 500000, "fixed": true},
+    "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 2500000, "checked": true}],
+    "contract": {"budgetYen": 9500000, "markupBps": 800, "feeYen": 760000},
+    "partners": {"11": "架空の個人L", "12": "架空の個人P"},
+    "terms": {
+      "feePlacement": "outside", "contractChecked": true, "deficitBearing": null,
+      "parties": [
+        {"side": "self", "role": "production_company"},
+        {"side": "external", "partnerId": 11, "role": "line_producer", "legalForm": "individual"},
+        {"side": "external", "partnerId": 12, "role": "producer"}
+      ],
+      "fees": [{"partySeq": 1, "feeYen": 300000}, {"partySeq": 3, "feeYen": 200000}],
+      "destinations": [{"kind": "company", "shareBps": 6000}, {"kind": "person", "partySeq": 2, "shareBps": 4000}]
+    }
+  },
+  "cases": [
+    {
+      "name": "シナリオ1 外・会社 60%・個人 L 40%（残金 120万円）",
+      "expected": {"remainderYen": 1200000, "state": "ready", "missing": [], "method": "largest_remainder", "destinations": [720000, 480000], "leftYen": 0,
+        "keep": {"state": "entered", "yen": 1780000, "grossYen": 1780000, "missing": []}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc",
+        "withholding": {"destinations": [null, "pending"], "fees": [null, "pending"]}}
+    },
+    {
+      "name": "シナリオ2 条件の版が無い（自社の取り分が未入力で、行き先も会社に残る額も出さない）",
+      "terms": null,
+      "expected": {"remainderYen": 1500000, "state": "unavailable", "missing": ["own_share"], "method": null, "destinations": [], "leftYen": null,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["allocation"]}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "stop", "now": "alloc"}
+    },
+    {
+      "name": "シナリオ3 契約の版の率が未入力（外なので行き先の額は出て、制作委託費と会社に残る額は未入力）",
+      "contract": {"budgetYen": 9500000, "markupBps": null, "feeYen": null},
+      "expected": {"remainderYen": 1200000, "state": "ready", "missing": [], "method": "largest_remainder", "destinations": [720000, 480000], "leftYen": 0,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["contract_rate"]}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "unentered", "yen": null, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "シナリオ4 内・予算書の総合計 1,026万円（制作管理費 76万円）・制作委託費 76万円（差0円は知らせない）",
+      "budget": {"lines": [["B", 5000000], ["F", 4000000]], "managementFeeYen": 760000, "contingencyYen": 500000, "fixed": true},
+      "terms": {"feePlacement": "inside"},
+      "expected": {"remainderYen": 1200000, "state": "ready", "missing": [], "method": "largest_remainder", "destinations": [720000, 480000], "leftYen": 0,
+        "keep": {"state": "entered", "yen": 1780000, "grossYen": 1780000, "missing": []}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "シナリオ5 内・契約の総製作費 1,000万円 × 8% ＝ 80万円と、予算書の制作管理費 76万円の差 −4万円",
+      "budget": {"lines": [["B", 5000000], ["F", 4000000]], "managementFeeYen": 760000, "contingencyYen": 500000, "fixed": true},
+      "contract": {"budgetYen": 10000000, "markupBps": 800, "feeYen": 800000},
+      "terms": {"feePlacement": "inside"},
+      "expected": {"remainderYen": 1160000, "state": "ready", "missing": [], "method": "largest_remainder", "destinations": [696000, 464000], "leftYen": 0,
+        "keep": {"state": "entered", "yen": 1796000, "grossYen": 1796000, "missing": []}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 800000, "managementFeeDiffYen": -40000}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "シナリオ7 残金 1,000,001円を 60%・40%（余りの大きい会社へ1円）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 2699999, "checked": true}],
+      "expected": {"remainderYen": 1000001, "state": "ready", "missing": [], "method": "largest_remainder", "destinations": [600001, 400000], "leftYen": 0,
+        "keep": {"state": "entered", "yen": 1660001, "grossYen": 1660001, "missing": []}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "要確認6 の仮置き 余りが同じ 50%・50% は連番の小さい行（個人 L を先に置いた）へ1円",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 2699999, "checked": true}],
+      "terms": {"destinations": [{"kind": "person", "partySeq": 2, "shareBps": 5000}, {"kind": "company", "shareBps": 5000}]},
+      "expected": {"remainderYen": 1000001, "state": "ready", "missing": [], "method": "largest_remainder", "destinations": [500001, 500000], "leftYen": 0,
+        "keep": {"state": "entered", "yen": 1560000, "grossYen": 1560000, "missing": []}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "シナリオ8 額の行 72万円・48万円のまま実費が10万円増えた（10万円 多く割り振った。行の額は直さない）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 2600000, "checked": true}],
+      "terms": {"destinations": [{"kind": "company", "amountYen": 720000}, {"kind": "person", "partySeq": 2, "amountYen": 480000}]},
+      "expected": {"remainderYen": 1100000, "state": "ready", "missing": [], "method": "truncate", "destinations": [720000, 480000], "leftYen": -100000,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["allocation"]}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "stop", "now": "alloc"}
+    },
+    {
+      "name": "シナリオ9 会社 50%・個人 L 30%・プール 20%（プールは会社に残る額に入れない）",
+      "terms": {"destinations": [{"kind": "company", "shareBps": 5000}, {"kind": "person", "partySeq": 2, "shareBps": 3000}, {"kind": "pool", "shareBps": 2000}]},
+      "expected": {"remainderYen": 1200000, "state": "ready", "missing": [], "method": "largest_remainder", "destinations": [600000, 360000, 240000], "leftYen": 0,
+        "keep": {"state": "entered", "yen": 1660000, "grossYen": 1660000, "missing": []}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc",
+        "withholding": {"destinations": [null, "pending", null], "fees": [null, "pending"]}}
+    },
+    {
+      "name": "割合と額の行が混ざる 会社 50万円・個人 L 40%（22万円が行き先なし。寄せない）",
+      "terms": {"destinations": [{"kind": "company", "amountYen": 500000}, {"kind": "person", "partySeq": 2, "shareBps": 4000}]},
+      "expected": {"remainderYen": 1200000, "state": "ready", "missing": [], "method": "truncate", "destinations": [500000, 480000], "leftYen": 220000,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["allocation"]}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "stop", "now": "alloc"}
+    },
+    {
+      "name": "残金 0円（行き先は 0円ずつで、会社に残る額は制作委託費と自社のフィー）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 3700000, "checked": true}],
+      "expected": {"remainderYen": 0, "state": "ready", "missing": [], "method": "largest_remainder", "destinations": [0, 0], "leftYen": 0,
+        "keep": {"state": "entered", "yen": 1060000, "grossYen": 1060000, "missing": []}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "制作委託費の切り捨て 9,999,999円 × 8.33% ＝ 832,999.9167円 → 832,999円",
+      "contract": {"budgetYen": 9999999, "markupBps": 833, "feeYen": 832999},
+      "expected": {"remainderYen": 1200000, "state": "ready", "missing": [], "method": "largest_remainder", "destinations": [720000, 480000], "leftYen": 0,
+        "keep": {"state": "entered", "yen": 1852999, "grossYen": 1852999, "missing": []}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 832999, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "条件の版に行き先が0行（行き先は未入力）",
+      "terms": {"destinations": []},
+      "expected": {"remainderYen": 1200000, "state": "unavailable", "missing": ["destinations"], "method": null, "destinations": [], "leftYen": null,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["allocation"]}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "stop", "now": "alloc"}
+    },
+    {
+      "name": "シナリオ11 実費に未確認の行が2行（行き先と会社に残る額に見込みの印）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 2000000, "checked": false}, {"exTaxYen": 500000, "checked": false}],
+      "expected": {"remainderYen": 1200000, "state": "ready", "missing": [], "method": "largest_remainder", "destinations": [720000, 480000], "leftYen": 0,
+        "keep": {"state": "entered", "yen": 1780000, "grossYen": 1780000, "missing": []}, "deficit": null, "prospective": true, "unchecked": false,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "confirm"}
+    },
+    {
+      "name": "シナリオ12 条件の版の印が未確認（行き先と会社に残る額に未確認の印）",
+      "terms": {"contractChecked": false},
+      "expected": {"remainderYen": 1200000, "state": "ready", "missing": [], "method": "largest_remainder", "destinations": [720000, 480000], "leftYen": 0,
+        "keep": {"state": "entered", "yen": 1780000, "grossYen": 1780000, "missing": []}, "deficit": null, "prospective": false, "unchecked": true,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "確定版が無い（下書きとの差なので行き先の額を出さない）",
+      "budget": {"lines": [["B", 5000000], ["F", 4000000]], "managementFeeYen": 0, "contingencyYen": 500000, "fixed": false},
+      "expected": {"remainderYen": 1200000, "state": "unavailable", "missing": ["draft_budget"], "method": null, "destinations": [null, null], "leftYen": null,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["allocation"]}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "stop", "now": "budget"}
+    },
+    {
+      "name": "税抜が不明の実費の行がある（残金は未確定で、行き先の額を出さない）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": null, "incTaxYen": 2750000, "checked": true}],
+      "expected": {"remainderYen": null, "state": "unavailable", "missing": ["tax_unknown"], "method": null, "destinations": [null, null], "leftYen": null,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["allocation"]}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "stop", "now": "confirm"}
+    },
+    {
+      "name": "シナリオ10 超過 90万円・赤字の負担が未入力（分けず、負担も計算しない）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "expected": {"remainderYen": -900000, "state": "over", "missing": [], "method": null, "destinations": [null, null], "leftYen": null,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["deficit"]},
+        "deficit": {"state": "unentered", "bearing": null, "overYen": 900000, "rows": [], "missing": ["deficit_bearing"]},
+        "prospective": false, "unchecked": false, "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "stop", "now": "alloc"}
+    },
+    {
+      "name": "超過 90万円・制作会社が全部負う（会社に残る額 16万円＝76＋30−90）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "terms": {"deficitBearing": "company_all"},
+      "expected": {"remainderYen": -900000, "state": "over", "missing": [], "method": null, "destinations": [null, null], "leftYen": null,
+        "keep": {"state": "entered", "yen": 160000, "grossYen": 160000, "missing": []},
+        "deficit": {"state": "entered", "bearing": "company_all", "overYen": 900000, "rows": [["company", 900000]], "missing": []},
+        "prospective": false, "unchecked": false, "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "超過 90万円・残金と同じ割合で分ける（会社 54万円・個人 L 36万円。個人の負う分の受け取り方が決まらないので会社に残る額は出さない）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "terms": {"deficitBearing": "same_ratio"},
+      "expected": {"remainderYen": -900000, "state": "over", "missing": [], "method": null, "destinations": [null, null], "leftYen": null,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["deficit_collection"]},
+        "deficit": {"state": "entered", "bearing": "same_ratio", "overYen": 900000, "rows": [["company", 540000], ["party", 360000]], "missing": []},
+        "prospective": false, "unchecked": false, "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "超過 90万円・残金と同じ割合で分ける・行き先にプールの行がある（読めない）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "terms": {"deficitBearing": "same_ratio",
+        "destinations": [{"kind": "company", "shareBps": 5000}, {"kind": "person", "partySeq": 2, "shareBps": 3000}, {"kind": "pool", "shareBps": 2000}]},
+      "expected": {"remainderYen": -900000, "state": "over", "missing": [], "method": null, "destinations": [null, null, null], "leftYen": null,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["deficit"]},
+        "deficit": {"state": "unreadable", "bearing": "same_ratio", "overYen": 900000, "rows": [], "missing": ["same_ratio_rows"]},
+        "prospective": false, "unchecked": false, "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "stop", "now": "alloc"}
+    },
+    {
+      "name": "超過 90万円・受け取り手ごとに割合（自社 70%・個人 L 30%・個人 P 0%）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "terms": {"deficitBearing": "per_recipient", "deficitShares": [7000, 3000, 0]},
+      "expected": {"remainderYen": -900000, "state": "over", "missing": [], "method": null, "destinations": [null, null], "leftYen": null,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["deficit_collection"]},
+        "deficit": {"state": "entered", "bearing": "per_recipient", "overYen": 900000, "rows": [["company", 630000], ["party", 270000], ["party", 0]], "missing": []},
+        "prospective": false, "unchecked": false, "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "超過 90万円・受け取り手ごとに割合（自社 100%。会社が全部を負うので会社に残る額 16万円）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "terms": {"deficitBearing": "per_recipient", "deficitShares": [10000, 0, 0]},
+      "expected": {"remainderYen": -900000, "state": "over", "missing": [], "method": null, "destinations": [null, null], "leftYen": null,
+        "keep": {"state": "entered", "yen": 160000, "grossYen": 160000, "missing": []},
+        "deficit": {"state": "entered", "bearing": "per_recipient", "overYen": 900000, "rows": [["company", 900000], ["party", 0], ["party", 0]], "missing": []},
+        "prospective": false, "unchecked": false, "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "超過 90万円・受け取り手ごとに割合が途中まで（未入力）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "terms": {"deficitBearing": "per_recipient", "deficitShares": [7000, null, null]},
+      "expected": {"remainderYen": -900000, "state": "over", "missing": [], "method": null, "destinations": [null, null], "leftYen": null,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["deficit"]},
+        "deficit": {"state": "unentered", "bearing": "per_recipient", "overYen": 900000, "rows": [], "missing": ["deficit_shares"]},
+        "prospective": false, "unchecked": false, "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "stop", "now": "alloc"}
+    },
+    {
+      "name": "超過 90万円・発注元へ追加の契約を求める（求める額 90万円。受け取るかが決まらないので会社に残る額は出さない）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "terms": {"deficitBearing": "client_contract"},
+      "expected": {"remainderYen": -900000, "state": "over", "missing": [], "method": null, "destinations": [null, null], "leftYen": null,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["deficit_collection"]},
+        "deficit": {"state": "entered", "bearing": "client_contract", "overYen": 900000, "rows": [["client", 900000]], "missing": []},
+        "prospective": false, "unchecked": false, "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "境界 超過 1円・残金と同じ割合（会社 60%・個人 L 40%。1円は余りの大きい会社へ、個人 L は 0円なので会社に残る額を出す）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 3700001, "checked": true}],
+      "terms": {"deficitBearing": "same_ratio"},
+      "expected": {"remainderYen": -1, "state": "over", "missing": [], "method": null, "destinations": [null, null], "leftYen": null,
+        "keep": {"state": "entered", "yen": 1059999, "grossYen": 1059999, "missing": []},
+        "deficit": {"state": "entered", "bearing": "same_ratio", "overYen": 1, "rows": [["company", 1], ["party", 0]], "missing": []},
+        "prospective": false, "unchecked": false, "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "境界 超過 90万円・制作会社が全部負う・契約の版の率が未入力（負担は出し、会社に残る額は制作委託費が未入力）",
+      "contract": {"budgetYen": 9500000, "markupBps": null, "feeYen": null},
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "terms": {"deficitBearing": "company_all"},
+      "expected": {"remainderYen": -900000, "state": "over", "missing": [], "method": null, "destinations": [null, null], "leftYen": null,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["contract_rate"]},
+        "deficit": {"state": "entered", "bearing": "company_all", "overYen": 900000, "rows": [["company", 900000]], "missing": []},
+        "prospective": false, "unchecked": false, "commission": {"state": "unentered", "yen": null, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "境界 余りが同じ3行（33.33%・33.33%・33.34%）・残金 2円（余りの大きい3行目、次に同じ余りの連番の小さい1行目へ1円ずつ）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 3699998, "checked": true}],
+      "terms": {"destinations": [{"kind": "company", "shareBps": 3333}, {"kind": "person", "partySeq": 2, "shareBps": 3333}, {"kind": "pool", "shareBps": 3334}]},
+      "expected": {"remainderYen": 2, "state": "ready", "missing": [], "method": "largest_remainder", "destinations": [1, 0, 1], "leftYen": 0,
+        "keep": {"state": "entered", "yen": 1060001, "grossYen": 1060001, "missing": []}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "境界 余りが同じ4行（25% ずつ）・残金 3円（連番の小さい3行へ1円ずつ）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 3699997, "checked": true}],
+      "terms": {"destinations": [{"kind": "company", "shareBps": 2500}, {"kind": "person", "partySeq": 2, "shareBps": 2500}, {"kind": "person", "partySeq": 3, "shareBps": 2500}, {"kind": "pool", "shareBps": 2500}]},
+      "expected": {"remainderYen": 3, "state": "ready", "missing": [], "method": "largest_remainder", "destinations": [1, 1, 1, 0], "leftYen": 0,
+        "keep": {"state": "entered", "yen": 1060001, "grossYen": 1060001, "missing": []}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "todo", "now": "alloc"}
+    },
+    {
+      "name": "境界 超過 90万円・受け取り手ごとに割合の和が 90%（読めない。負担も会社に残る額も出さない）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "terms": {"deficitBearing": "per_recipient", "deficitShares": [7000, 2000, 0]},
+      "expected": {"remainderYen": -900000, "state": "over", "missing": [], "method": null, "destinations": [null, null], "leftYen": null,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["deficit"]},
+        "deficit": {"state": "unreadable", "bearing": "per_recipient", "overYen": 900000, "rows": [], "missing": ["deficit_shares"]},
+        "prospective": false, "unchecked": false, "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "stop", "now": "alloc"}
+    },
+    {
+      "name": "境界 超過 90万円・受け取り手ごとに割合に負の bp がある（110%・−10%・0%。和は 100% でも読めない）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "terms": {"deficitBearing": "per_recipient", "deficitShares": [11000, -1000, 0]},
+      "expected": {"remainderYen": -900000, "state": "over", "missing": [], "method": null, "destinations": [null, null], "leftYen": null,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["deficit"]},
+        "deficit": {"state": "unreadable", "bearing": "per_recipient", "overYen": 900000, "rows": [], "missing": ["deficit_shares"]},
+        "prospective": false, "unchecked": false, "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "stop", "now": "alloc"}
+    },
+    {
+      "name": "境界 超過・受け取り手ごとに割合・受け手が無い（自社のフィーも無いので 950 − 0 − 1,010 ＝ 超過 60万円。負担は未入力）",
+      "actual": [{"exTaxYen": 5500000, "checked": true}, {"exTaxYen": 4600000, "checked": true}],
+      "terms": {"deficitBearing": "per_recipient", "parties": [], "fees": [], "destinations": [{"kind": "company", "shareBps": 10000}]},
+      "expected": {"remainderYen": -600000, "state": "over", "missing": [], "method": null, "destinations": [null], "leftYen": null,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["deficit"]},
+        "deficit": {"state": "unentered", "bearing": "per_recipient", "overYen": 600000, "rows": [], "missing": ["deficit_shares"]},
+        "prospective": false, "unchecked": false, "commission": {"state": "entered", "yen": 760000, "managementFeeDiffYen": null}, "alloc": "stop", "now": "alloc"}
+    },
+    {
+      "name": "内で契約の版の率が未入力（自社の取り分が未入力なので行き先の額を出さない）",
+      "contract": {"budgetYen": 9500000, "markupBps": null, "feeYen": null},
+      "terms": {"feePlacement": "inside"},
+      "expected": {"remainderYen": 1500000, "state": "unavailable", "missing": ["own_share"], "method": null, "destinations": [null, null], "leftYen": null,
+        "keep": {"state": "unentered", "yen": null, "grossYen": null, "missing": ["allocation"]}, "deficit": null, "prospective": false, "unchecked": false,
+        "commission": {"state": "unentered", "yen": null, "managementFeeDiffYen": null}, "alloc": "stop", "now": "alloc"}
+    }
+  ]
+}

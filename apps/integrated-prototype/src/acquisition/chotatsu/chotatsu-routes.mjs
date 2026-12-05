@@ -1,12 +1,17 @@
 // 調達の受け口（移行 0052。会社ルートの plans/2026-10-24-folder-chotatsu.md。フォルダ台帳 F19）。
-// 読めるのも書けるのも、作品の財務の権限を持つ人（管理者と編集担当）。制作担当には見せない（調達案件の決まり FR-PLAN-ACQ-003 と同じ）。
+// 読めるのも書けるのも、案件が指す作品の財務の権限を持つ人（管理者と編集担当）。制作担当は 403（調達案件の決まり FR-PLAN-ACQ-003 と同じ）。
+// 見てよい案件は canSeeCase（chotatsu-model.mjs）が1か所で決め、一覧・1件・製造が読む引き渡し・書き込み・原本はどれも loadAll を通る。
+// 見てはいけない案件は一覧に出さず、1件・書き込み・原本は無い案件と同じ 404 にする（あることも分からないように）。
+// 絞るのは調達の受け口の中だけ。同じ原本は共通の原本の受け口（/api/source-documents・/tree・/:id/content）からも読め、そちらは
+// 管理者と編集担当なら組織の全原本を返す（当面は絞らない。代表 2026-11-23。docs/requirements/planning/rights-acquisition.md の「前提とやらないこと」）。
 // 段の順番（試算→合意→稟議→契約→素材→渡す）は受け口が守る。番号の取り合いは DB のトリガーが断る（409）。
 // 調達はお金を動かさないので postJournal を呼ばない（約束 A-1）。全作品のウィンドウへは営業の関数で下書きを足す（約束 E-1）
-import {caseChecks, caseFolderStatus, currentMaterials, estimateTotals, handoffState, helpers, normalizeCaseVersionInput, normalizeEstimateInput, normalizeScopes,
+import {canSeeCase, caseChecks, caseFolderStatus, currentMaterials, estimateTotals, handoffState, helpers, normalizeCaseVersionInput, normalizeEstimateInput, normalizeScopes,
   RINGI_RESULTS, MATERIAL_KINDS, DOC_KINDS, sourceKindForDoc, stageStates} from './chotatsu-model.mjs';
 import {addAgreement, addCase, addCaseVersion, addContract, addEstimate, addHandoff, addHandoffEvent, addMaterial, addRingi, addStageEvent, linkDocument, linkExpense,
-  expenseExists, nextCaseCode, partnerExists, readCaseRecords, readWork, salesActivityExists, readCaseRows, readPartners, readWorks} from './chotatsu-store.mjs';
+  readExpense, nextCaseCode, partnerExists, readCaseRecords, readWork, salesActivityExists, readCaseRows, readPartners, readWorks} from './chotatsu-store.mjs';
 import {getSourceDocument, registerSourceDocument, SourceDocumentError} from '../../source-documents/source-documents-store.mjs';
+import {sourceContentHeaders} from '../../source-documents/source-media-model.mjs';
 import {createReleaseWindowDraft} from '../../sales-ops/release-window-draft-store.mjs';
 import {dbErrorKind, isUniqueViolation} from '../../data-platform/db-errors.mjs';
 
@@ -62,7 +67,7 @@ function assemble(caseRow, records, today, allOpen) {
     && o.mediaFamily === version.mediaFamily).length;
   const checks = caseChecks({version, estimates, ringi, contract, scopes, handoffs, openSiblings: siblings});
   const live = handoffs.filter((h) => h.state !== 'void');
-  return {id, caseCode: caseRow.case_code, version, versions, estimates, agreements, ringi, contract, materialRows, materials: currentMaterials(materialRows), handoffs, events,
+  return {id, caseCode: caseRow.case_code, createdBy: n(caseRow.created_by), version, versions, estimates, agreements, ringi, contract, materialRows, materials: currentMaterials(materialRows), handoffs, events,
     derived, checks, folder: caseFolderStatus(derived), liveHandoff: live.at(-1) ?? null,
     documents: own(records.documents).map((d) => ({sourceDocumentId: n(d.source_document_id), docKind: d.doc_kind, fileName: d.file_name, receivedOn: d.received_on,
       byteLength: n(d.byte_length)})),
@@ -91,7 +96,17 @@ export function registerChotatsuRoutes(app, {db, bad, body, permittedProjects}) 
     }
   }
 
-  async function loadAll(orgId) {
+  // 見る人: 管理者か、財務の権限がある案件の作品の集合と利用者 ID
+  async function viewerOf(found) {
+    const {identity, projectIds} = found;
+    if (identity.role === 'admin') return {admin: true};
+    const works = await readWorks(db, identity.org_id, projectIds);
+    return {admin: false, userId: identity.user_id, financeWorkIds: new Set(works.map((w) => Number(w.id)))};
+  }
+
+  // 組織の全案件を組み立ててから、見てよい案件だけを返す（二重の検査の相手は組織の全案件で数える）
+  async function loadAll(found) {
+    const orgId = found.identity.org_id;
     const rows = await readCaseRows(db, orgId);
     const records = await readCaseRecords(db, orgId, rows.map((r) => Number(r.id)));
     const today = todayOf();
@@ -102,14 +117,15 @@ export function registerChotatsuRoutes(app, {db, bad, body, permittedProjects}) 
     const closedIds = new Set(assembled.filter((a) => a.derived.closed).map((a) => a.id));
     // 閉じた案件は二重の検査の相手に数えない
     const openOnly = openSet.filter((o) => !closedIds.has(o.id));
-    return rows.map((row) => assemble(row, records, today, openOnly));
+    const viewer = await viewerOf(found);
+    return rows.map((row) => assemble(row, records, today, openOnly)).filter((a) => canSeeCase(a, viewer));
   }
 
-  async function loadOne(c, identity) {
+  async function loadOne(c, viewerAccess) {
     const raw = c.req.param('caseId');
     const caseId = Number(raw);
     if (!/^\d+$/.test(raw) || !Number.isSafeInteger(caseId) || caseId <= 0) return {error: bad(c, '案件の番号を確かめてください', 400)};
-    const all = await loadAll(identity.org_id);
+    const all = await loadAll(viewerAccess);
     const found = all.find((a) => a.id === caseId);
     if (!found) return {error: bad(c, '調達の案件がありません', 404)};
     return {item: found, all};
@@ -141,7 +157,7 @@ export function registerChotatsuRoutes(app, {db, bad, body, permittedProjects}) 
     const found = await access(c);
     if (found.error) return found.error;
     const {identity, projectIds} = found;
-    const [all, partners, works] = await Promise.all([loadAll(identity.org_id), readPartners(db, identity.org_id), readWorks(db, identity.org_id, projectIds)]);
+    const [all, partners, works] = await Promise.all([loadAll(found), readPartners(db, identity.org_id), readWorks(db, identity.org_id, projectIds)]);
     const cases = all.map(listRow);
     return c.json({ok: true, cases, exceptionsCount: cases.filter((r) => !r.closed && r.exceptions > 0).length,
       partners: partners.map((p) => ({id: Number(p.id), name: p.name})), works: works.map((w) => ({id: Number(w.id), projectId: Number(w.project_id), code: w.code, title: w.title}))});
@@ -151,7 +167,7 @@ export function registerChotatsuRoutes(app, {db, bad, body, permittedProjects}) 
   app.get('/api/chotatsu/handoffs', async (c) => {
     const found = await access(c);
     if (found.error) return found.error;
-    const all = await loadAll(found.identity.org_id);
+    const all = await loadAll(found);
     return c.json({ok: true, handoffs: all.flatMap((a) => a.handoffs.filter((h) => h.state !== 'void').map((h) => ({...h, caseId: a.id, caseCode: a.caseCode,
       title: a.version.title, materialsDue: a.derived.materialsDue})))});
   });
@@ -159,7 +175,7 @@ export function registerChotatsuRoutes(app, {db, bad, body, permittedProjects}) 
   app.get('/api/chotatsu/cases/:caseId', async (c) => {
     const found = await access(c);
     if (found.error) return found.error;
-    const one = await loadOne(c, found.identity);
+    const one = await loadOne(c, found);
     if (one.error) return one.error;
     return c.json({ok: true, ...detailView(one.item)});
   });
@@ -202,7 +218,7 @@ export function registerChotatsuRoutes(app, {db, bad, body, permittedProjects}) 
     app.post(`/api/chotatsu/cases/:caseId${path}`, async (c) => {
       const found = await access(c);
       if (found.error) return found.error;
-      const one = await loadOne(c, found.identity);
+      const one = await loadOne(c, found);
       if (one.error) return one.error;
       if (!allowClosed && one.item.derived.closed) return bad(c, '閉じた案件です。閉じた記録を取り消してから直してください', 409);
       const {input, error} = await readBody(c);
@@ -371,25 +387,26 @@ export function registerChotatsuRoutes(app, {db, bad, body, permittedProjects}) 
   app.get('/api/chotatsu/cases/:caseId/documents/:documentId', async (c) => {
     const found = await access(c);
     if (found.error) return found.error;
-    const one = await loadOne(c, found.identity);
+    const one = await loadOne(c, found);
     if (one.error) return one.error;
     const docId = Number(c.req.param('documentId'));
     if (!one.item.documents.some((d) => d.sourceDocumentId === docId)) return bad(c, '原本がありません', 404);
     const doc = await getSourceDocument(db, found.identity.org_id, docId, {withContent: true});
     if (!doc || !doc.bytes) return bad(c, '中身を持たない原本です（外の置き場）', 404);
-    return new Response(doc.bytes, {headers: {'content-type': doc.media_type || 'application/octet-stream',
-      'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(doc.file_name)}`}});
+    return new Response(doc.bytes, {headers: sourceContentHeaders({mediaType: doc.media_type, fileName: doc.file_name, download: true})});
   });
 
-  caseWrite('/expenses', async (c, {item, input, orgId, userId}) => {
+  caseWrite('/expenses', async (c, {found, item, input, orgId, userId}) => {
     const expenseId = helpers.optInt(input.expenseId, '経費の明細', {min: 1});
     if (!expenseId) throw userError('経費の明細を選んでください');
-    const expense = await expenseExists(db, orgId, expenseId);
-    if (!expense) throw userError('経費の明細がありません', 404);
+    // 結べるのは、呼んだ人が財務の権限を持つ案件の経費だけ（FR-PLAN-ACQ-049）。権限の無い経費は、無い経費と同じ 404
+    const expense = await readExpense(db, orgId, expenseId);
+    if (!expense || (found.identity.role !== 'admin' && !found.projectIds.includes(Number(expense.project_id)))) throw userError('経費の明細がありません', 404);
     await linkExpense(db, orgId, item.id, expenseId, null, {userId});
     return c.json({ok: true}, 201);
   });
 
+  // 契約の作品の財務の権限は、案件を見てよいか（canSeeCase は契約の作品を含む）で確かめてある（FR-PLAN-ACQ-050）。営業の store は作品の権限を見ない
   caseWrite('/release-window-draft', async (c, {identity, item, orgId}) => {
     if (!item.contract) throw userError('ウィンドウへ写すのは契約のあとです', 409);
     if (!item.version.releaseMonth) throw userError('発売予定月を案件の版に入れてください', 409);

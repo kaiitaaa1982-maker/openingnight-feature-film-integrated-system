@@ -427,3 +427,28 @@ test('FR-EXP-PCOST-008 FR-EXP-PCOST-039 登録できるのは管理者だけ（�
   const logged = await db.all("SELECT user_id FROM audit_log WHERE org_id=1 AND entity_type='production_cost_version'");
   assert.deepEqual(logged.map((r) => Number(r.user_id)), [ADMIN, ADMIN]);
 });
+
+test('FR-EXP-PCOST-053 制作費の版の本文に知らない欄があれば、出資額からも契約書からも何も書かずに 400 を返し、欄の名前を載せる（打ち間違いを黙って捨てない）', async (t) => {
+  const db = await openTestDb({t});
+  const own = await addWork(db, 'FICT-PC-UNK1');
+  await addFinance(db, own, 1, {ownYen: 5000000, status: 'confirmed'});
+  const free = await addWork(db, 'FICT-PC-UNK2');
+  const {login, call} = await appWithLogin(db);
+  const admin = await login('admin@openingnight.invalid');
+  const contract = {contractReference: 'FICT-CONTRACT-UNK', signedOn: '2026-08-20', counterpartyPartnerId: 1, contractAmountYen: 30000000, contractTaxBasis: 'ex_tax'};
+  // メモの打ち間違い（notes）と、内訳の中の知らない欄
+  const typo = await call(admin, path(own, 'from-investment'), {method: 'POST', payload: {notes: '架空のメモ'}});
+  assert.equal(typo.status, 400);
+  assert.deepEqual(typo.body.details.map((e) => [e.field, e.message]), [['notes', '知らない欄です（受け付ける欄: breakdown・note）']]);
+  const nested = await call(admin, path(free, 'from-contract'), {method: 'POST', payload: {...contract, breakdown: {productionYen: 30000000, paYen: 0, otherYen: 1}}});
+  assert.equal(nested.status, 400);
+  assert.deepEqual(nested.body.details.map((e) => e.field), ['breakdown.otherYen']);
+  const extra = await call(admin, path(free, 'from-contract'), {method: 'POST', payload: {...contract, amountYen: 30000000}});
+  assert.equal(extra.status, 400);
+  assert.deepEqual(extra.body.details.map((e) => e.field), ['amountYen']);
+  assert.equal(await versionCount(db, own), 0);
+  assert.equal(await versionCount(db, free), 0);
+  // 知っている欄だけなら通る（境界の反対側）
+  assert.equal((await call(admin, path(free, 'from-contract'), {method: 'POST', payload: contract})).status, 201);
+  assert.equal((await call(admin, path(own, 'from-investment'), {method: 'POST', payload: {note: '架空のメモ'}})).status, 201);
+});

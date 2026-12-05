@@ -74,12 +74,48 @@ export async function sourceFolderInUse(db, orgId, folder) {
   return Boolean(row);
 }
 
+// このフォルダの下にある、この組織の原本のいまの場所（請求書の原本の置く先を決めるとき、同じ年の月・同じ案件のフォルダの名前を使うため。
+// invoice-original-place-model.mjs）。置き場の一覧は読まず、DB の記録だけで見る
+export async function sourceLocationsUnder(db, orgId, folder) {
+  const prefix = `${folder}/`;
+  const rows = await db.all(`SELECT ${CURRENT_LOCATION} AS location FROM source_documents WHERE org_id=? AND storage='external' AND substr(${CURRENT_LOCATION},1,?)=? ORDER BY id`,
+    [orgId, [...prefix].length, prefix]);
+  return rows.map((row) => row.location);
+}
+
+// いまの場所が、名前の決まりで案件を指す原本（企画書・売上試算の版。src/planning/kikaku/planning-file-name-model.mjs）。
+// folders の子（とその下）にあり、最後の部品が `<code>_` で始まるもの。新しい原本から1000件まで。中身は読まない。読む側が名前と場所の形を確かめ直す
+export async function findExternalDocumentsNamedFor(db, orgId, {code, folders}) {
+  if (!/^[A-Z][A-Z0-9-]*$/.test(code ?? '') || !Array.isArray(folders) || !folders.length) return [];
+  const inFolder = folders.map(() => `${CURRENT_LOCATION} LIKE ? ESCAPE '!'`).join(' OR ');
+  const esc = (text) => text.replace(/[!%_]/g, (c) => `!${c}`);
+  const rows = await db.all(`SELECT id, file_name, media_type, byte_length, sha256, storage, created_at, ${CURRENT_LOCATION} AS external_location
+    FROM source_documents WHERE org_id=? AND storage='external' AND (${inFolder}) AND ${CURRENT_LOCATION} LIKE ? ESCAPE '!' ORDER BY id DESC LIMIT 1000`,
+  [orgId, ...folders.map((f) => `%/${esc(f)}/%`), `%/${esc(code)}!_%`]);
+  return rows.map((row) => ({...row, id: Number(row.id), byte_length: Number(row.byte_length)}));
+}
+
 // 目録の重複は組織内で一括照会する。allIn が値を80件ずつに分ける（組織IDを足してもD1の100個以内）。
 export async function findSourceDocumentsBySha256(db, orgId, sha256s) {
-  const rows = await allIn(db, `SELECT id, sha256, storage, ${CURRENT_LOCATION} AS external_location
+  const rows = await allIn(db, `SELECT id, sha256, storage, byte_length, ${CURRENT_LOCATION} AS external_location
     FROM source_documents WHERE org_id=? AND sha256 IN (:in)`,
     {before: [orgId], ids: sha256s});
-  return rows.map((row) => ({...row, id: Number(row.id)}));
+  return rows.map((row) => ({...row, id: Number(row.id), byte_length: Number(row.byte_length)}));
+}
+
+// いまの場所がこれらのキーの原本（前の版の取り込みが、元のキーにいまある最新の版を引く。plans/2026-11-30-business-data-versions.md）
+export async function findSourceDocumentsAtLocations(db, orgId, locations) {
+  const rows = await allIn(db, `SELECT id, ${CURRENT_LOCATION} AS external_location FROM source_documents
+    WHERE org_id=? AND storage='external' AND ${CURRENT_LOCATION} IN (:in)`, {before: [orgId], ids: [...new Set(locations)]});
+  return rows.map((row) => ({id: Number(row.id), external_location: row.external_location}));
+}
+
+// 置き場の状況（FR-CORE-DATA-085）の材料。外の置き場の原本ごとに、いまの場所・大きさ・種類と、置き換えられた版か。中身と名前は読まない
+export async function readSourceStorageRows(db, orgId) {
+  const rows = await db.all(`SELECT ${CURRENT_LOCATION} AS location, byte_length, kind,
+      EXISTS(SELECT 1 FROM source_document_revisions r WHERE r.org_id=source_documents.org_id AND r.previous_id=source_documents.id) AS superseded
+    FROM source_documents WHERE org_id=? AND storage='external'`, [orgId]);
+  return rows.map((row) => ({location: row.location, byteLength: Number(row.byte_length), kind: row.kind, superseded: Boolean(Number(row.superseded))}));
 }
 
 // 読み取りと追加を1文で行い、書く時点の場所をfrom_locationにする。同じ場所なら追加しない。
@@ -100,7 +136,8 @@ export async function recordSourceDocumentMove(db, {orgId, userId, documentId, t
 // 原本を受け取る。bytes（Uint8Array）か external（{location, byteLength, sha256}）のどちらか一方を渡す。
 // 戻り値は {id, duplicate}。同じ組織で同じ中身が既にあれば、その行の ID を duplicate: true で返す（中身の二重の受け取りを断る）
 // skipDuplicateLookup は一括照会済みの目録だけで使う。競合は書き込み時の一意制約で防ぐ。
-export async function registerSourceDocument(db, {orgId, userId, kind, fileName, mediaType = null, receivedOn, bytes, external, legacy} = {}, {skipDuplicateLookup = false} = {}) {
+// 受け取る原本の行の値を確かめて、INSERT の値の並びにする（registerSourceDocument と registerSourceDocumentRevision が共有する）
+async function documentValues({orgId, userId, kind, fileName, mediaType = null, receivedOn, bytes, external, legacy} = {}) {
   if (!positiveInt(orgId) || !positiveInt(userId)) fail('組織と利用者が要ります');
   if (!SOURCE_DOCUMENT_KINDS.includes(kind)) fail(`原本の種類が違います: ${kind}`);
   const name = typeof fileName === 'string' ? fileName.trim() : '';
@@ -129,17 +166,23 @@ export async function registerSourceDocument(db, {orgId, userId, kind, fileName,
     sha256 = external.sha256;
     externalLocation = location;
   }
+  return {sha256, values: [orgId, kind, name, mediaType, byteLength, sha256, storage, contentBase64, externalLocation, receivedOn, userId, legacy?.table ?? null, legacy?.id ?? null]};
+}
+const INSERT_DOCUMENT = `INSERT INTO source_documents(org_id,kind,file_name,media_type,byte_length,sha256,storage,content_base64,external_location,received_on,received_by,legacy_table,legacy_id)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id`;
 
+// 原本を受け取る。bytes（Uint8Array）か external（{location, byteLength, sha256}）のどちらか一方を渡す。
+// 戻り値は {id, duplicate}。同じ組織で同じ中身が既にあれば、その行の ID を duplicate: true で返す（中身の二重の受け取りを断る）
+// skipDuplicateLookup は一括照会済みの目録だけで使う。競合は書き込み時の一意制約で防ぐ。
+export async function registerSourceDocument(db, input = {}, {skipDuplicateLookup = false} = {}) {
+  const {sha256, values} = await documentValues(input);
+  const {orgId} = input;
   if (!skipDuplicateLookup) {
     const existing = await findSourceDocumentBySha256(db, orgId, sha256);
     if (existing) return {id: existing.id, duplicate: true};
   }
   try {
-    const row = await db.get(
-      `INSERT INTO source_documents(org_id,kind,file_name,media_type,byte_length,sha256,storage,content_base64,external_location,received_on,received_by,legacy_table,legacy_id)
-       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id`,
-      [orgId, kind, name, mediaType, byteLength, sha256, storage, contentBase64, externalLocation, receivedOn, userId, legacy?.table ?? null, legacy?.id ?? null],
-    );
+    const row = await db.get(INSERT_DOCUMENT, values);
     return {id: Number(row.id), duplicate: false};
   } catch (error) {
     // 一括照会の後に同じ中身が登録された場合も、先に入った行を返す。
@@ -147,6 +190,56 @@ export async function registerSourceDocument(db, {orgId, userId, kind, fileName,
     if (raced) return {id: raced.id, duplicate: true};
     throw error;
   }
+}
+
+// 版の結び（移行 20261125T2054_source_document_revisions）。組織のすべての結び（置き場の一覧が前の版・新しい版を引く）
+export async function readSourceDocumentRevisions(db, orgId) {
+  const rows = await db.all('SELECT previous_id, document_id FROM source_document_revisions WHERE org_id=? ORDER BY id', [orgId]);
+  return rows.map((row) => ({previous_id: Number(row.previous_id), document_id: Number(row.document_id)}));
+}
+
+// 渡した原本から新しい版の向きに辿れる結びだけ（許可申請の書類など、限られた原本の最新の版を引くとき。組織の全件は読まない）
+export async function readSourceDocumentRevisionsFrom(db, orgId, ids) {
+  const rows = await allIn(db, `WITH RECURSIVE chain(previous_id, document_id) AS (
+      SELECT previous_id, document_id FROM source_document_revisions WHERE org_id=? AND previous_id IN (:in)
+      UNION SELECT r.previous_id, r.document_id FROM source_document_revisions r JOIN chain c ON r.previous_id=c.document_id WHERE r.org_id=?)
+    SELECT previous_id, document_id FROM chain`, {before: [orgId], ids: (ids || []).map(Number), after: [orgId]});
+  return rows.map((row) => ({previous_id: Number(row.previous_id), document_id: Number(row.document_id)}));
+}
+
+// この原本を置き換えた新しい版。無ければ null
+export async function findSourceDocumentRevision(db, orgId, previousId) {
+  const row = await db.get('SELECT document_id FROM source_document_revisions WHERE org_id=? AND previous_id=?', [orgId, previousId]);
+  return row ? {id: Number(row.document_id)} : null;
+}
+
+// この原本が置き換えた前の版（この原本自身が直した版か）。無ければ null
+export async function findSourceDocumentPrevious(db, orgId, documentId) {
+  const row = await db.get('SELECT previous_id FROM source_document_revisions WHERE org_id=? AND document_id=?', [orgId, documentId]);
+  return row ? {id: Number(row.previous_id)} : null;
+}
+
+// 新しい版の原本の行と、前の版への結びを1回の batch で書く（片方だけ残らない）。新しい版は external だけ。
+// 同じ原本に新しい版が既にある・同じ中身がある・前の版が inline なら、DB が batch ごと断る（UNIQUE・トリガー）。戻り値は {id}
+export async function registerSourceDocumentRevision(db, {previousId, ...input} = {}) {
+  if (!positiveInt(previousId)) fail('前の版の原本が要ります');
+  if (input.external == null || input.bytes != null) fail('新しい版は外の置き場（external）で渡してください');
+  const {sha256, values} = await documentValues(input);
+  const [inserted] = await db.batch([
+    {sql: INSERT_DOCUMENT, params: values},
+    {sql: `INSERT INTO source_document_revisions(org_id,previous_id,document_id,created_by)
+      SELECT org_id,?,id,? FROM source_documents WHERE org_id=? AND sha256=?`, params: [previousId, input.userId, input.orgId, sha256]},
+  ]);
+  return {id: Number(inserted.rows[0].id)};
+}
+
+// ドライブで上書きした前の版と、その次の版を結ぶ（前の版の取り込み。FR-CORE-DATA-083）。同じ前の版・同じ新しい版の結びが既にあれば足さない。
+// 結んだら true。古い方の id が小さいこと・external どうしであることは DB が断る（呼ぶ側は r2-versions-model.mjs の versionLinks で選んでから呼ぶ）
+export async function linkSourceDocumentRevision(db, {orgId, userId, previousId, documentId} = {}) {
+  if (!positiveInt(orgId) || !positiveInt(userId) || !positiveInt(previousId) || !positiveInt(documentId)) fail('組織と利用者と2つの版が要ります');
+  const row = await db.get(`INSERT INTO source_document_revisions(org_id,previous_id,document_id,created_by)
+    VALUES(?,?,?,?) ON CONFLICT DO NOTHING RETURNING id`, [orgId, previousId, documentId, userId]);
+  return Boolean(row);
 }
 
 // 1通の記録。withContent なら inline の中身を bytes（Uint8Array）で付ける（external は中身を持たない）。無ければ null
@@ -157,8 +250,18 @@ export async function getSourceDocument(db, orgId, id, {withContent = false} = {
   return {...meta, bytes: content == null ? null : fromBase64(content)};
 }
 
-// 一覧（中身は付けない）。種類・期間・名前と場所の部分一致で絞れる。受けた日・ID の順
-export async function listSourceDocuments(db, orgId, {kind = null, from = null, to = null, q = null, limit = null} = {}) {
+// 写真として受け取る（種類 image）。同じ中身の原本が組織に既にあり、それが写真（image）でなければ null を返す（呼ぶ側は結ばずに断る）。
+// 写真でない原本（契約書の写しなど）を写真の受け口から結ばせて、写真を見られる人に読ませないため。断るときは有無も ID も返さない
+export async function registerImageDocument(db, {orgId, userId, fileName, mediaType, receivedOn, bytes}) {
+  const document = await registerSourceDocument(db, {orgId, userId, kind: 'image', fileName, mediaType, receivedOn, bytes});
+  if (!document.duplicate) return {id: document.id};
+  const existing = await getSourceDocument(db, orgId, document.id);
+  return existing?.kind === 'image' ? {id: document.id} : null;
+}
+
+// 一覧（中身は付けない）。種類・期間・名前と場所の部分一致で絞れる。受けた日・ID の順。
+// latestOnly は置き換えられた版（版の結びで前の版になっている原本）を外す（原本を選ぶ一覧。FR-CORE-DATA-072）。件数の上限より先に SQL で外す
+export async function listSourceDocuments(db, orgId, {kind = null, from = null, to = null, q = null, limit = null, latestOnly = false} = {}) {
   if (kind != null && !SOURCE_DOCUMENT_KINDS.includes(kind)) fail(`原本の種類が違います: ${kind}`);
   if ((from != null && !isDate(from)) || (to != null && !isDate(to))) fail('期間は YYYY-MM-DD で入れてください');
   const where = ['org_id=?'];
@@ -173,6 +276,7 @@ export async function listSourceDocuments(db, orgId, {kind = null, from = null, 
     where.push(`(LOWER(file_name) LIKE LOWER(?) ESCAPE '!' OR LOWER(${CURRENT_LOCATION}) LIKE LOWER(?) ESCAPE '!' OR LOWER(external_location) LIKE LOWER(?) ESCAPE '!')`);
     params.push(pattern, pattern, pattern);
   }
+  if (latestOnly) where.push('NOT EXISTS(SELECT 1 FROM source_document_revisions r WHERE r.org_id=source_documents.org_id AND r.previous_id=source_documents.id)');
   if (limit != null && (!positiveInt(limit) || limit > 200)) fail('一覧の件数は1〜200件です');
   if (limit != null) params.push(limit);
   const rows = await db.all(`SELECT ${META_COLUMNS} FROM source_documents WHERE ${where.join(' AND ')} ORDER BY received_on, id${limit == null ? '' : ' LIMIT ?'}`, params);

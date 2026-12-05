@@ -8,6 +8,15 @@
 // - 入金を案件に結ぶ規則は revenue/yojitsu/receipt-inflow-model.mjs の linkReceiptsToProjects（消込 → 請求明細の作品の配賦 → 作品の案件）。
 //   結べない入金・売上明細は『案件不明』の行に出して売上に数えない。作品の無い案件の売上は「未確定」（U-9・U-5）
 // - 売上率を掛けた額は、基準×月×案件×費目ごとに税別の額を足してから1回だけ truncate（signedRateAmount。FR-REV-YOJITSU-004 と同じ）
+// - 受託制作の締めた案件（D-064 決定3。会社ルートの plans/2026-11-28-production-money-line.md の手順11。FR-ACCT-PROFIT-016〜018）は、案件の PL の
+//   締めの列の値（会社の受託の段。src/expenses/project-plbs/contract-company-model.mjs）を締めた月（日本時間）に足す。
+//   計上の基準: 制作委託費・残金の会社の取り分・自社のフィーの3費目（＝会社に残る額）を確定に足す（代表が承認 2026-12-01「委託料も予算の中に
+//   しっかりと振り分けられているから、入れられるよね？」。予算の総額と受け取る制作費は売上に入れない）。受託制作の案件（会社の受託の段の案件。締めの
+//   前後によらない）の売上明細（受け取る制作費の請求）は、計上の基準では売上明細×率で数えず、除外の行 contract_sale_lines に移す（制作委託費を数えるのは
+//   締めの記録の1か所だけ。代表 2026-12-01「口座として制作費は売上にはならない」・2026-12-03「売上から外し、預り金として BS に置く」。締める前の案件も
+//   数えないのは代表が承認 2026-12-03〈FR-ACCT-PROFIT-026〉で、締める前の制作委託費は見込みに出す）。
+//   入金の基準: 制作委託費は入金×受託費率の売上で数える（いままでどおり）ので締めの記録からは足さず、会社の取り分と自社のフィーの和を未確定に出す
+//   （受託の入金と実費の支払を案件に結ぶ記録が無い。利益額に入れない）。締める前の分は「見込み」として contractProduction に分けて返し、利益額に入れない
 // DB・時刻・環境変数を読まない（docs/rules/architecture.md）
 import {signedRateAmount} from '../../royalty/royalty-model.mjs';
 import {splitByAllocation} from '../../money-allocation.mjs';
@@ -15,6 +24,7 @@ import {sumOf, monthOfDate} from '../../reports/pl-bs-model.mjs';
 import {basisFields, cashExpenseParts, BASES} from '../../reports/pl-bs-cash-model.mjs';
 import {linkReceiptsToProjects} from '../../revenue/yojitsu/receipt-inflow-model.mjs';
 import {acquisitionTermsOf, revenueClassBases} from '../../revenue/revenue-class/revenue-class-model.mjs';
+import {contractCompanyFromRecords, contractCompanyWithoutRecords} from '../../expenses/project-plbs/contract-company-model.mjs';
 
 export const PROFIT_FORMULA = '利益額＝売上（入金×売上率。計上の基準は計上の売上×売上率）− 案件の経費（K-16）';
 export const TAX_LABEL = '税別';
@@ -26,6 +36,7 @@ export const AMOUNT_KINDS = Object.freeze({
   ex_tax: '税別',
   inc_tax: '税込（税抜にできない）',
   paid: '払った額（出資・買付。不課税の額）',
+  closed: '締めの記録の額（税別）',
 });
 
 // 費目。side: sales（売上率を掛けて足す）・cost（引く）。status: settled（確定。利益額に入れる）・unsettled（未確定）・excluded（除外）。
@@ -41,6 +52,16 @@ export const PROFIT_ITEMS = Object.freeze([
     reason: '案件の売上率が決まらない（稼ぎ方・既定の売上率・受託制作の契約の版が無い）。率を掛ける前の税別の額'},
   {key: 'sales_amount_differs', label: '売上（請求額と違う額の入金）', side: 'sales', status: 'unsettled', amountKind: 'inc_tax',
     reason: 'U-5 の残り（入金の税抜の出し方）。源泉・手数料・一部入金などで請求額と違う額の入金は税抜にできず、税込のまま出す'},
+  {key: 'contract_closed_commission', label: '制作委託費（締めた案件）', side: 'sales', status: 'settled', amountKind: 'closed',
+    reason: 'D-064 決定3・代表の承認 2026-12-01: 受託制作の締めた案件の制作委託費（予算書の制作管理費にあたる自社の売上）。締めた月（日本時間）に数える。計上の基準で制作委託費を数えるのはここだけ'},
+  {key: 'contract_closed_company_part', label: '残金の会社の取り分（締めた案件）', side: 'sales', status: 'settled', amountKind: 'closed',
+    reason: 'D-064 決定3: 受託制作の締めた案件の残金の会社の取り分（超過を会社が負うときは負の額）。締めた月（日本時間）に数える'},
+  {key: 'contract_closed_self_fee', label: '自社が受け取るプロデューサーフィー（締めた案件）', side: 'sales', status: 'settled', amountKind: 'closed',
+    reason: 'D-064 決定3: 受託制作の締めた案件の、自社が受け取るプロデューサーフィー。締めた月（日本時間）に数える'},
+  {key: 'contract_closed_cash', label: '締めた案件の会社の取り分と自社のフィー（入金）', side: 'sales', status: 'unsettled', amountKind: 'closed',
+    reason: '受託の入金と実費の支払を案件に結ぶ記録が無く、入金の月を決められない。締めた月に置き、入金の基準の利益額には入れない（制作委託費は入金×受託費率の売上で数えるので含めない）'},
+  {key: 'contract_sale_lines', label: '売上明細（受託制作の案件）', side: 'sales', status: 'excluded', amountKind: 'before_rate',
+    reason: '代表の承認 2026-12-01（受け取る制作費は売上でない）・2026-12-03（売上から外し、預り金として BS に置く）: 受託制作の案件の売上明細（制作費の請求）は、締めの前後によらず計上の基準では売上明細×受託費率を利益額に数えない。制作委託費は締めた月に締めの記録（制作委託費〈締めた案件〉）で数え、締める前の分は見込みに出す（締める前の扱いも代表が承認 2026-12-03）。率を掛ける前の税別の額'},
   {key: 'own_investment', label: '自社出資の出資額', side: 'cost', status: 'settled', amountKind: 'paid',
     reason: 'J-11b (a): 払った月に引く。稟議の払込の版の払った日と額'},
   {key: 'committee_investment', label: '製作委員会の出資額（自社の分）', side: 'cost', status: 'settled', amountKind: 'paid',
@@ -71,11 +92,17 @@ export const PROFIT_ITEMS = Object.freeze([
     reason: 'U-5 の残り（出金の税抜の出し方）。分割払い・源泉の控除の記録が無い出金などは税抜にできず、出金の額のまま出す'},
   {key: 'contract_production_cost', label: '制作の実費', side: 'cost', status: 'excluded', amountKind: 'ex_tax',
     reason: 'J-14 (a): 受託は受託費の純額で、制作の実費は粗利に入れない'},
+  {key: 'contract_project_expense', label: '受託制作の案件の経費（制作費以外）', side: 'cost', status: 'excluded', amountKind: 'ex_tax',
+    reason: '代表の承認 2026-12-03: 受託制作の案件の経費は、費用区分によらず会社の PL と同じく利益額から引かない（会社に残る額が実費を引いた額のため）。宣伝費・その他の区分の経費'},
+  {key: 'contract_project_expense_amount_differs', label: '受託制作の案件の経費（制作費以外・税込額と違う額の出金）', side: 'cost', status: 'excluded', amountKind: 'inc_tax',
+    reason: '代表の承認 2026-12-03: 受託制作の案件の経費は利益額から引かない。税込額と違う額の出金（分割払いなど）は税抜にできず、出金の額のまま別の行に出す'},
   {key: 'contract_production_cost_amount_differs', label: '制作の実費（税込額と違う額の出金）', side: 'cost', status: 'excluded', amountKind: 'inc_tax',
     reason: 'J-14 (a): 制作の実費は粗利に入れない。税込額と違う額の出金（分割払いなど）は税抜にできず、出金の額のまま「制作の実費」（税別）と別の行に出す'},
 ]);
 // 入金の基準で、税込額と違う額の出金を置く費目（除外の費目は除外のまま、税込の別の行へ。ほかは未確定の「出金（経費の税込額と違う額）」）
-const AMOUNT_DIFFERS_ITEM = Object.freeze({contract_production_cost: 'contract_production_cost_amount_differs'});
+const AMOUNT_DIFFERS_ITEM = Object.freeze({contract_production_cost: 'contract_production_cost_amount_differs', contract_project_expense: 'contract_project_expense_amount_differs'});
+// 受託制作の案件の経費の除外の費目（件数と額の注記に数える）
+const CONTRACT_EXPENSE_ITEMS = new Set(['contract_production_cost', 'contract_production_cost_amount_differs', 'contract_project_expense', 'contract_project_expense_amount_differs']);
 const ITEM = new Map(PROFIT_ITEMS.map((item) => [item.key, item]));
 export const STATUS_LABELS = Object.freeze({settled: '確定', unsettled: '未確定', excluded: '除外', unconnected: '未接続'});
 
@@ -103,6 +130,7 @@ export const PROFIT_RULES = Object.freeze([
   '入金の税抜の出し方は U-5 の残り。請求どおりの額の入金だけを、消込で結んだ請求明細の税抜額で数え、違う額の入金は税込のまま「未確定」に出す（FR-REV-YOJITSU-032 と同じ仮の出し方）',
   '照合するのは状態が「確定」の費目だけ。「未確定」は答えか記録が出るまで別の行に出す額、「除外」は引かないと決まった額、「未接続」は記録の形が無く額を出せない費目',
   '月の軸は、計上・入金のどちらかで記録のある月（基準を切り替えても同じ列）。軸の月で記録の無い費目の額は 0',
+  '受託制作の締めた案件は、締めた月（日本時間）に、計上の基準では制作委託費・残金の会社の取り分・自社のフィー（＝会社に残る額）を確定に足す（D-064 決定3。代表が承認 2026-12-01）。予算の総額と受け取る制作費は売上に入れない。受託制作の案件の売上明細（制作費の請求。預り金）は、締めの前後によらず計上の基準では売上明細×率で数えず除外の行に出す（制作委託費を数えるのは締めの記録だけ。締める前は見込み。代表が承認 2026-12-03）。入金の基準では制作委託費を入金×受託費率の売上で数え、会社の取り分と自社のフィーの和は未確定に出す。締め直すと、計上の月はその締めの月へ移る。締める前の分は見込み（会社に残る額。締め直し前は いま−締め）として別に出し、利益額に入れない',
 ]);
 
 const monthOf = (value) => String(value ?? '').slice(0, 7);
@@ -121,10 +149,12 @@ export function expenseKindOf(row) {
   return 'unclassified';
 }
 
-// 経費1件の費目。制作受託の案件の制作費は制作の実費（除外）。宣伝費・配給費は負担者（#24。いまは記録が無く null）で分ける
-export function expenseItemOf(expense, project) {
+// 経費1件の費目。制作受託の案件の制作費は制作の実費（除外）。受託制作の案件（contractProject。会社の受託の段の案件＝案件の型が受託制作）の経費は、
+// 費用区分によらず除外（代表の承認 2026-12-03。会社の PL と同じ）。宣伝費・配給費は負担者（#24。いまは記録が無く null）で分ける
+export function expenseItemOf(expense, project, {contractProject = false} = {}) {
   const bearer = (kind) => (expense.bearer === 'self' ? `${kind}_self` : expense.bearer === 'other' ? `${kind}_other` : `${kind}_unregistered`);
-  if (expense.kind === 'production_cost') return project?.earningType === 'contract_work' ? 'contract_production_cost' : 'production_expense';
+  if (expense.kind === 'production_cost') return project?.earningType === 'contract_work' || contractProject ? 'contract_production_cost' : 'production_expense';
+  if (contractProject) return 'contract_project_expense';
   if (expense.kind === 'promotion') return bearer('promotion');
   if (expense.kind === 'distribution') return bearer('distribution');
   if (expense.kind === 'other') return 'project_expense';
@@ -227,7 +257,16 @@ export function profitRecordsFromSources(sources) {
     mgPayments: null,
     buyoutPayments: null,
     withholdingPartnerIds: null,
+    contractProduction: contractProductionOf(sources),
   };
+}
+
+// 会社の受託の段（受託制作の案件が無ければ null）。お金の材料を読んだ（contractMoney）ならその材料から、読んでいなければ（材料のある案件が無い）
+// 受託制作の案件を「材料なし」として並べる
+function contractProductionOf(sources) {
+  if (sources.contractMoney) return sources.contractMoney.projects.length ? contractCompanyFromRecords(sources.contractMoney) : null;
+  const projects = sources.projectRows.filter((row) => row.project_type === 'contract_production').map((row) => ({id: Number(row.id), code: row.code, title: row.title}));
+  return projects.length ? contractCompanyWithoutRecords(projects) : null;
 }
 
 // 未接続の費目に当たりそうな案件の数（記録が無いことを0円で隠さず、どれだけ抜けているかの目安を出す）。
@@ -247,7 +286,8 @@ function profitEvents(records) {
   const withholding = records.withholdingPartnerIds ? new Set([...records.withholdingPartnerIds].map(Number)) : null;
   const events = [];
   const unknown = [];
-  const push = (basis, month, projectId, item, amount) => events.push({basis, month, projectId, item, amount});
+  // ref は記録の鍵（経費・出金。件数の注記に使う。足す単位には入れない）
+  const push = (basis, month, projectId, item, amount, ref = null) => events.push({basis, month, projectId, item, amount, ref});
   // 売上（入金）
   for (const r of records.receipts.settled) {
     const project = projects.get(Number(r.projectId));
@@ -259,11 +299,12 @@ function profitEvents(records) {
     if (projects.has(Number(r.projectId))) push('cash', r.month, Number(r.projectId), 'sales_amount_differs', r.amountYen);
   }
   for (const r of records.unknownReceipts ?? []) unknown.push({basis: 'cash', month: r.month, amount: r.amountYen, reason: r.reason ?? 'no_project'});
-  // 売上（計上）
+  // 売上（計上）。受託制作の案件の売上明細（制作費の請求。預り金）は、締めの前後によらず除外の行へ（制作委託費は締めた月に締めの記録で数える）
+  const contractIds = new Set((records.contractProduction?.projects ?? []).map((p) => Number(p.projectId)));
   for (const s of records.saleLines) {
     const project = projects.get(Number(s.projectId));
     if (!project) continue;
-    push('accrual', s.month, project.id, saleItemOf(project, s.partnerId, withholding), s.exTaxYen);
+    push('accrual', s.month, project.id, contractIds.has(project.id) ? 'contract_sale_lines' : saleItemOf(project, s.partnerId, withholding), s.exTaxYen);
   }
   for (const s of records.unknownSaleLines ?? []) unknown.push({basis: 'accrual', month: s.month, amount: s.amountYen, reason: s.reason});
   // 経費（計上は計上月と取消日の月、入金は出金日の月）
@@ -271,20 +312,29 @@ function profitEvents(records) {
   for (const e of records.expenses) {
     const project = projects.get(Number(e.projectId));
     if (!project) continue;
-    const item = expenseItemOf(e, project);
+    const item = expenseItemOf(e, project, {contractProject: contractIds.has(project.id)});
     expenseItems.set(Number(e.id), {item, projectId: project.id});
-    push('accrual', e.month, project.id, item, e.exTax);
-    if (e.voidedOn) push('accrual', monthOf(e.voidedOn), project.id, item, -e.exTax);
+    push('accrual', e.month, project.id, item, e.exTax, `expense:${e.id}`);
+    if (e.voidedOn) push('accrual', monthOf(e.voidedOn), project.id, item, -e.exTax, `expense:${e.id}:void`);
   }
   const cash = cashExpenseParts({expenses: records.expenses.filter((e) => expenseItems.has(Number(e.id))), payments: records.expensePayments ?? []});
   for (const part of cash.settled) {
     const {item, projectId} = expenseItems.get(Number(part.expense.id));
-    push('cash', part.month, projectId, item, part.exTax);
+    push('cash', part.month, projectId, item, part.exTax, `payment:${part.paymentId}`);
   }
   for (const part of cash.unsettled) {
     const {item, projectId} = expenseItems.get(Number(part.expense.id));
     // 除外の費目は除外のまま税込の別の行へ（未確定へ移さず、税別の行の額にも混ぜない）
-    push('cash', part.month, projectId, AMOUNT_DIFFERS_ITEM[item] ?? 'expense_amount_differs', part.amount);
+    push('cash', part.month, projectId, AMOUNT_DIFFERS_ITEM[item] ?? 'expense_amount_differs', part.amount, `payment:${part.paymentId}`);
+  }
+  // 受託制作の締めた案件（D-064 決定3）。計上は制作委託費・残金の会社の取り分・自社のフィーを確定、入金は会社の取り分と自社のフィーの和を未確定に、締めた月に置く
+  for (const p of records.contractProduction?.projects ?? []) {
+    const project = projects.get(Number(p.projectId));
+    if (!p.closing || !project) continue;
+    push('accrual', p.closing.month, project.id, 'contract_closed_commission', p.closing.commissionYen);
+    push('accrual', p.closing.month, project.id, 'contract_closed_company_part', p.closing.companyPartYen);
+    push('accrual', p.closing.month, project.id, 'contract_closed_self_fee', p.closing.selfFeeYen);
+    push('cash', p.closing.month, project.id, 'contract_closed_cash', sumOf([p.closing.companyPartYen, p.closing.selfFeeYen], '締めた案件の会社の取り分'));
   }
   // 払った月に引く4費目（計上・入金とも払った月）
   for (const [source, item] of [['ownInvestmentPayments', 'own_investment'], ['committeeInvestmentPayments', 'committee_investment'],
@@ -418,6 +468,28 @@ export function buildCompanyProfit(records, {basis, from = null, to = null, incl
     notes.push(`自社出資の出資額は、稟議の払込の記録が無い案件 ${records.ownInvestmentUnpaidProjects}件では引いていません。出資していれば、利益額はその分だけ大きく出ます`);
   }
 
+  const contract = contractProfitView(records, {projects, inRange, includeCompany});
+  if (contract?.prospective.projectCount) notes.push(`受託制作の締める前の分（見込み）${contract.prospective.projectCount}件は、利益額に入れていません`);
+  if (contract?.blocked.projectCount) notes.push(`受託制作の案件 ${contract.blocked.projectCount}件は、会社の取り分を出せず、見込みにも入れていません（0円で埋めていません）`);
+  const contractSaleLines = mine.filter((r) => r.item === 'contract_sale_lines');
+  if (contractSaleLines.length) {
+    notes.push(`受託制作の案件 ${new Set(contractSaleLines.map((r) => r.projectId)).size}件の売上明細（受け取る制作費の請求）は、預り金で売上でないので、計上の利益額に入れていません（除外の行「${ITEM.get('contract_sale_lines').label}」に率を掛ける前の額）。制作委託費は締めた月に締めの記録で数え、締める前の分は見込みに出します`);
+  }
+  // 受託制作の案件の経費（費用区分によらず除外。会社の PL と同じ）の件数と額。計上は経費の件数（取消は同じ経費）、入金は出金の件数
+  const contractExpenseEvents = events.filter((e) => e.basis === basis && inRange(e.month) && CONTRACT_EXPENSE_ITEMS.has(e.item));
+  if (contractExpenseEvents.length) {
+    const ofKind = (kind) => contractExpenseEvents.filter((e) => ITEM.get(e.item).amountKind === kind);
+    const countOf = (list) => new Set(list.map((e) => String(e.ref).replace(/:void$/, ''))).size;
+    const yen = (list) => sumOf(list.map((e) => e.amount), '受託制作の案件の経費').toLocaleString('ja-JP');
+    const exTax = ofKind('ex_tax'), incTax = ofKind('inc_tax');
+    const parts = [...(exTax.length ? [`${basis === 'cash' ? '出金' : '経費'} ${countOf(exTax)}件・税別 ${yen(exTax)}円`] : []),
+      ...(incTax.length ? [`税込額と違う額の出金 ${countOf(incTax)}件・税込 ${yen(incTax)}円`] : [])];
+    notes.push(`受託制作の案件 ${new Set(contractExpenseEvents.map((e) => e.projectId)).size}件の経費（${parts.join('・')}）は、会社の PL と同じく費用区分によらず利益額から引いていません（除外の行）`);
+  }
+  if (contract?.actualBlocked.projectCount) {
+    notes.push(`受託制作の案件 ${contract.actualBlocked.projectCount}件は、締めの記録に読めない額か欠けた記録があります（${contract.actualBlocked.reasons.map((r) => `${r.reason} ${r.count}件`).join('・')}）。読めない締めは実績に入れていません（0円で埋めていません）`);
+  }
+
   return {
     ...fields,
     taxLabel: TAX_LABEL,
@@ -433,5 +505,47 @@ export function buildCompanyProfit(records, {basis, from = null, to = null, incl
     byProject: projectRows,
     items: PROFIT_ITEMS.map(({key, label, side, status, reason, amountKind}) => ({key, label, side, status, statusLabel: STATUS_LABELS[status], reason, amountKind})),
     notes,
+    ...(contract ? {contractProduction: contract} : {}),
+  };
+}
+
+// 受託制作の締めた案件（実績）と締める前の分（見込み）を分けた要約（FR-ACCT-PROFIT-017・018）。案件は利益額の見てよい案件だけ。
+// 実績は締めた月が期間に入る締めの制作委託費・残金の会社の取り分・自社のフィー（和は会社に残る額。計上の基準の利益額の3費目と同じ額）、見込みは期間によらず
+// いまの材料の額（いまの列、締めたあとに材料が変わった案件はいまの列−締めの列）。額を出せない案件は件数と理由だけで、見込みの側（blocked）と、
+// 締めの記録の額を読めない実績の側（actualBlocked。会社に残る額が3つの和と合わない・締めた日時を読めない・欠けた締めの記録・材料の食い違い）を分ける。
+// お金の材料の無い案件は数だけ（FR-ACCT-PROFIT-020）
+function contractProfitView(records, {projects, inRange, includeCompany}) {
+  const contract = records.contractProduction;
+  if (!contract) return null;
+  const own = contract.projects.filter((p) => projects.has(Number(p.projectId)));
+  const brief = (p) => ({commissionYen: p.commissionYen, companyPartYen: p.companyPartYen, selfFeeYen: p.selfFeeYen,
+    totalYen: sumOf([p.commissionYen, p.companyPartYen, p.selfFeeYen], '会社に残る額')});
+  const actual = own.filter((p) => p.closing && inRange(p.closing.month));
+  const prospective = own.filter((p) => p.prospective);
+  const blocked = own.filter((p) => p.blocked && p.state !== 'no_records');
+  const actualBlocked = own.filter((p) => p.closingBlocked || p.incompleteClosings.length);
+  const total = (list, pick) => ({commissionYen: sumOf(list.map((p) => pick(p).commissionYen), '制作委託費'),
+    companyPartYen: sumOf(list.map((p) => pick(p).companyPartYen), '会社の取り分'), selfFeeYen: sumOf(list.map((p) => pick(p).selfFeeYen), '自社のフィー'),
+    totalYen: sumOf(list.map((p) => brief(pick(p)).totalYen), '会社に残る額')});
+  const counts = (list, reasonsOf) => {
+    const map = new Map();
+    for (const p of list) for (const reason of reasonsOf(p)) map.set(reason, (map.get(reason) ?? 0) + 1);
+    return [...map].map(([reason, count]) => ({reason, count})).sort((a, b) => byCodePoint(a.reason, b.reason));
+  };
+  const closingReasons = (p) => [...(p.closingBlocked ? (p.closingBlocked.reasons.length ? p.closingBlocked.reasons : [p.closingBlocked.state]) : []),
+    ...(p.incompleteClosings.length ? ['incomplete_closing'] : [])];
+  return {
+    rule: '締めた案件の制作委託費・残金の会社の取り分・自社のフィー（＝会社に残る額）を、締めた月（日本時間）に足す（計上は確定。入金は制作委託費を入金×受託費率で数え、会社の取り分と自社のフィーを未確定に）。締め直すと計上の月はその締めの月へ移る。締める前の分は見込みで、利益額に入れない',
+    actual: {...total(actual, (p) => p.closing), projectCount: actual.length},
+    prospective: {...total(prospective, (p) => p.prospective), projectCount: prospective.length, uncheckedCount: prospective.filter((p) => p.flags.unchecked).length,
+      prospectiveCount: prospective.filter((p) => p.flags.prospective).length},
+    blocked: {projectCount: blocked.length, reasons: counts(blocked, (p) => (p.blocked.reasons.length ? p.blocked.reasons : [p.blocked.state]))},
+    actualBlocked: {projectCount: actualBlocked.length, reasons: counts(actualBlocked, closingReasons)},
+    noRecordsCount: own.filter((p) => p.state === 'no_records').length,
+    projects: own.map((p) => ({projectId: Number(p.projectId), code: p.code, title: p.title, state: p.state, closingMonth: p.closing?.month ?? null,
+      actual: p.closing ? brief(p.closing) : null, prospective: p.prospective ? brief(p.prospective) : null,
+      blocked: p.blocked && p.state !== 'no_records' ? p.blocked : null, actualBlocked: closingReasons(p).length ? closingReasons(p) : null, flags: p.flags}))
+      .sort((a, b) => byCodePoint(String(a.code), String(b.code)) || a.projectId - b.projectId),
+    scope: includeCompany ? 'company' : 'permitted_projects',
   };
 }

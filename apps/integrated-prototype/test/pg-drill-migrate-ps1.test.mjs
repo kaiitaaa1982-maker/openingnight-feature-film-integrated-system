@@ -16,6 +16,7 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import pg from 'pg';
 import {convertDelta, convertMigrations} from '../scripts/pg-ddl.mjs';
+import {listMigrationFiles} from '../scripts/migration-names.mjs';
 import {PgDatabase} from '../src/data-platform/pg-db.mjs';
 import {exportPgDatabase, sha256} from '../src/data-platform/pg-export-store.mjs';
 import {directoryBucket} from '../../../scripts/ops/pg-restore.mjs';
@@ -26,7 +27,7 @@ const G_PS1 = join(APP, 'scripts', 'pg-drill-migrate.ps1');
 const STAGING_PS1 = join(APP, 'scripts', 'pg-staging.ps1');
 const IMAGE = 'postgres:18.6-alpine';
 const BASE = '0011_cloud_analytics.sql';
-const LAST = readdirSync(join(APP, 'migrations')).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort().at(-1);
+const LAST = listMigrationFiles(join(APP, 'migrations')).at(-1);
 // 試験だけの偽物（秘密値ではない）。この試験で立てて消す手元の使い捨ての PostgreSQL にだけ使う
 const FAKE_PASSWORD = 'migrate-test-only-fake-password';
 // 一時のフォルダは長い名前の形にし、名前に空白を入れる（代表の %USERPROFILE% は空白を含む）

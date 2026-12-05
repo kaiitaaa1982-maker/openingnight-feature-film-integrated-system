@@ -100,6 +100,22 @@ test('FR-REV-KPI-006 契約の版の無い受託は unregistered、節目の欠�
   assert.equal(contractWorkSource({projects: [], milestones: []}, {period: PERIOD, closedMonth: '2026-10'}).rows, null);
 });
 
+test('FR-REV-KPI-006 FR-REV-YOJITSU-044 受託費率が未入力の最新の版は、受託費が分からないので額を null にして理由 contract_rate_unentered と件数を出し、0% の版は 0円として数える', () => {
+  const source = contractWorkSource({
+    projects: [
+      project(5, {version_no: 2, budget_yen: 1000000, markup_bps: null, fee_yen: null, milestone_count: 1}),
+      project(7, {version_no: 1, budget_yen: 1000000, markup_bps: 0, fee_yen: 0, milestone_count: 1}),
+    ],
+    milestones: [...milestones(5, [[1, '2026-05-01', 10000]], 2), ...milestones(7, [[1, '2026-05-01', 10000]], 1)],
+  }, {period: PERIOD, closedMonth: '2026-10'});
+  assert.deepEqual(source.rows.map((r) => [r.projectId, r.markupBps, r.feeYen, r.complete, r.rateUnentered, r.reason, r.receivedShareBps, r.feeReceivedTotalYen, r.feeReceivedPeriodYen]), [
+    [5, null, null, true, true, 'contract_rate_unentered', 10000, null, null],
+    [7, 0, 0, true, false, null, 10000, 0, 0],
+  ]);
+  assert.deepEqual(source.rows[0].milestones, [{seq: 1, month: '2026-05', shareBps: 10000, received: true, budgetYen: null, feeYen: null}]);
+  assert.deepEqual([source.unknownCount, source.rateUnenteredCount], [0, 1]);
+});
+
 test('FR-REV-KPI-006 節目の行の版が案件の行の版と食い違う材料（別の時点に読んだ）は、古い版の受託費に新しい版の節目の割合を組み合わせず額を null にする', () => {
   const at = (rows) => contractWorkSource({projects: [project(7)], milestones: rows}, {period: PERIOD, closedMonth: '2026-10'});
   // 案件の行は第2版（総製作費 52,364,117・受託費率 12.5%）、節目の行は第3版（行の数と割合の和は揃っている）

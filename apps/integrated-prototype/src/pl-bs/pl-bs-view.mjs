@@ -107,6 +107,38 @@ export function companyPlWorkRows(body) {
   return (body.workPl || []).map((row) => ({...row, links: {workPl: workPlLinkParams({workId: row.workId, from, to, basis}), workPnl: workPnlFromPlParams({workId: row.workId, from, to, basis})}}));
 }
 
+// ---------- 会社PLの受託制作（締めた案件の実績・締める前の見込み。会社ルートの plans/2026-11-28-production-money-line.md の手順11） ----------
+// 状態の札（案件の PL・BS の画面と同じ語）と、額を出せないわけ（案件の PL・BS のセルの状態の語）
+export const CONTRACT_STATE_TEXT = Object.freeze({closed: '締めた', changed: '決め直し前', open: '締め前', no_records: '材料なし', unreadable: '出せない'});
+const CONTRACT_BLOCKED_TEXT = Object.freeze({no_budget: '予算書なし', draft_budget: '確定版なし', undetermined: '未確定', unentered: '未入力', unavailable: '出せない',
+  over: '分けない'});
+// 案件ごとの行（コードの順。受け口の会社の受託の段の projects をそのまま並べる）。実績は締めの会社に残る額、見込みはいまの額（締め直し前は差）
+export function contractProjectRows(body) {
+  return (body?.contractProduction?.projects ?? []).map((p) => {
+    const tags = [];
+    if (p.state === 'no_records') tags.push('材料なし');
+    else if (p.state === 'unreadable') tags.push('材料の食い違い');
+    else if (p.blocked) tags.push(CONTRACT_BLOCKED_TEXT[p.blocked.state] ?? '出せない');
+    if (p.closingBlocked && p.state !== 'unreadable') tags.push(`締め ${CONTRACT_BLOCKED_TEXT[p.closingBlocked.state] ?? '出せない'}`);
+    if (p.incompleteClosings?.length) tags.push('締めの記録の欠け');
+    if (p.prospective && p.flags?.unchecked) tags.push('未確認');
+    if (p.prospective && p.flags?.prospective) tags.push('見込み');
+    return {projectId: p.projectId, code: p.code, title: p.title, state: p.state, stateText: CONTRACT_STATE_TEXT[p.state] ?? p.state,
+      month: p.closing?.month ?? null, actualYen: p.closing?.keepYen ?? null, prospectiveYen: p.prospective?.keepYen ?? null, tags: tags.join('・')};
+  });
+}
+// 列は案件の名前（スマホでも左に残す）・状態・締めた月・実績・見込み・わけ・コードの順。額・月の無いマスは「—」（無い。表の共通の書式は null を「未確認」と出すが、締めていない案件の実績・締めた案件の見込みは未確認ではない）
+export const CONTRACT_NONE_TEXT = '—';
+export const CONTRACT_PROJECT_COLUMNS = Object.freeze([
+  {key: 'title', label: '案件', type: 'text', sticky: true, width: 12},
+  {key: 'stateText', label: '状態', type: 'text'},
+  {key: 'month', label: '締めた月', type: 'text', value: (row) => (row.month ? monthLabel(row.month) : CONTRACT_NONE_TEXT)},
+  {key: 'actualYen', label: '実績', type: 'yen', value: (row) => row.actualYen ?? CONTRACT_NONE_TEXT},
+  {key: 'prospectiveYen', label: '見込み', type: 'yen', value: (row) => row.prospectiveYen ?? CONTRACT_NONE_TEXT},
+  {key: 'tags', label: 'わけ', type: 'text'},
+  {key: 'code', label: 'コード', type: 'code'},
+]);
+
 // 作品の月別（行＝項目、列＝月・期間計・累計）
 export function detailColumns(detail) {
   return [
@@ -161,9 +193,11 @@ export const COMPANY_BS_COLUMNS = Object.freeze([
   {...originColumn, sortable: false},
   {key: 'note', label: '計算', type: 'text', wrap: true, sortable: false, value: (row) => row.note || ''},
 ]);
+// 額の無い手がかり（受託制作の預り金の実費・取り分の支払で減る分。記録の形が無い）は、表の共通の書式の「未確認」でなく「未接続」と出す
+export const HINT_STATE_TEXT = Object.freeze({unconnected: '未接続'});
 export const HINT_COLUMNS = Object.freeze([
   {key: 'label', label: '手がかり', type: 'text', sticky: true, width: 50},
-  {key: 'value', label: '額', type: 'yen', total: 'none'},
+  {key: 'value', label: '額', type: 'yen', total: 'none', value: (row) => row.value ?? HINT_STATE_TEXT[row.state] ?? null},
 ]);
 export const REFERENCE_COLUMNS = Object.freeze([
   {key: 'label', label: '参考（BSの合計に入れない）', type: 'text', sticky: true, width: 44},

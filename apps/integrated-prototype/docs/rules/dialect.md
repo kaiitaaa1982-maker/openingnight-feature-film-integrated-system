@@ -153,7 +153,7 @@ SQLite の文を読むのは `db-errors.mjs` の2つの正規表現と1つの照
 
 ## 検査が数えるもの
 
-- `src/` の `.mjs`・`.jsx`・`.js`・`.sql` と、`migrations/` の `.sql` を、形ごと・ファイルごとに数える。新しいファイル（次の番号の移行を含む）は借りが0なので、1つ書けば落ちる
+- `src/` の `.mjs`・`.jsx`・`.js`・`.sql` と、`migrations/` の `.sql` を、形ごと・ファイルごとに数える。新しいファイル（時刻つきの移行を含む）は借りが0なので、1つ書けば落ちる
 - SQL の形は、`.sql` ではコメントと文字の中身を除いた本文で、JS では文字列とテンプレートの中（`${…}` の中を含む）で数える。JS のコメントと JS の `typeof x` は数えない
 - エラー文の照合は、SQLite の制約の語（`constraint` と、大文字で書いた `UNIQUE`・`CHECK`・`FOREIGN KEY`・`NOT NULL`・`PRIMARY KEY`）を含む正規表現リテラルと、`includes`・`test`・`match` などに渡す文字列、SQLite の決まり文句（`constraint failed`・`SQLITE_`）を含む文字列を1つずつ数える。制約の名前は SQLite が大文字で出すので、`startsWith('/check')`・`/check/i`・`includes('unique')` のような小文字の照合は数えない
 - `ON CONFLICT … DO UPDATE SET` の代入の右辺に、表の名前の無い同じ列があるもの（`version=version+1`）を、代入ごとに数える（upsertBare。2026-10-03 に2か所を直して0）

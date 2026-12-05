@@ -1,6 +1,6 @@
 ---
-title: 並行する業務の PR（移行の番号・共通のファイル・CI の費用）
-impact: HIGH（番号の挿入や共通ファイルの取り違えで、ほかの業務の PR が全部止まる。CI の回数で予算を使い切る）
+title: 並行する業務の PR（移行の名前・共通のファイル・CI の費用）
+impact: HIGH（名前の割り込みや共通ファイルの取り違えで、ほかの業務の PR が全部止まる。CI の回数で予算を使い切る）
 tags: migrations, parallel, coordination, ci, cost
 ---
 
@@ -13,18 +13,19 @@ tags: migrations, parallel, coordination, ci, cost
 
 | 誰 | すること |
 |---|---|
-| 調整役（1つのセッション） | 移行の番号を決める・PR をマージする・main の CI を見る・staging に移行を当てて配備する。マージは PR ごとに代表の許可を受ける |
-| 各業務 | 自分の PR を main に追いつかせ、試験・見た目の検査を通して「準備できた」を送る。番号を自分で決めない・移行のある PR を自分でマージしない |
+| 調整役（1つのセッション） | PR をマージする・main の CI を見る・staging に移行を当てて配備する。マージは PR ごとに代表の許可を受ける。新しい移行の時刻は各 PR が付ける |
+| 各業務 | 自分の PR を main に追いつかせ、試験・見た目の検査を通して「準備できた」を送る。連番の移行を新しく足さない・移行のある PR を自分でマージしない |
 
-「準備できた」には、PR の番号・移行の番号（無ければ「移行なし」）・見た目の検査の違反の数・手元で通した試験を書く。
+「準備できた」には、PR の番号・移行のファイル名（無ければ「移行なし」）・見た目の検査の違反の数・手元で通した試験を書く。
 
-## 移行の番号
+## 移行の名前
 
-- 番号は調整役が決める。マージの順は番号の順
-- **main の最大の番号より小さい移行は足せない。** CI の節の台帳の見張り（`scripts/pg-ddl.mjs --check-sections-base`）が、既存の節の変更・挿入を止める。先に入った PR があれば、後ろの PR を「main の最大＋1」から振り直す
-- 番号を振り直すときに空いた番号は欠番のまま残し、`test/database-rules.test.mjs` の `RESERVED_MISSING` に入れる（詰めない）
-- 準備のできていない番号が前にあると、後ろが全部止まる。準備の遅い PR は、早い PR と番号を入れ替える（調整役が決めて両方に知らせる）
-- 前の PR が入るたびに、次の PR は main を取り込んで次を作り直し、1回だけ push する
+- 新しい移行は時刻つきの名前にする（`database.md`。`node scripts/new-migration.mjs <名前>`）。番号は調整役が振らない。同じ分の名前が重なったら、片方を1分ずらす
+- 適用済みの連番ファイルは改名しない。連番を、時刻つきが main にあるあとに足すと、辞書順で時刻つきより前に割り込む
+- **main にある最後の移行より前に割り込む名前は足せない。** CI の節の台帳の見張り（`scripts/pg-ddl.mjs --check-sections-base`）が、既存の節の変更・挿入を止める。同じ番号・同じ時刻、連番が時刻の後ろに来る逆順は `test/database-rules.test.mjs` が落とす
+- これまで空いた連番は欠番のまま残し、`test/database-rules.test.mjs` の `RESERVED_MISSING` に入れる（詰めない。新しい移行でその番号は使わない）
+- 準備のできていない移行が前の時刻にあると、後ろが止まる。まだ main に無いファイルどうしで時刻を入れ替える
+- 前の PR が入るたびに、次の PR は main を取り込んで作り直し、1回だけ push する
   - pg の生成物（`node scripts/pg-ddl.mjs`。`pg/schema.sql`・`rls.sql`・`rls-off.sql`・`ddl-sections.json` ほか）
   - `migration-manifest.json` と表の数の直書き（`test/pg-catalog`・`pg-ddl`・`pg-export`・`ux-migration` の試験）。数は「main の値＋自分の移行の差」で、`pg-ddl.mjs` の出力と照らす
   - 指紋（`test/database-rules.test.mjs`）・`src/db.mjs`・和名（`src/admin/er-model.mjs`）・辞書（`docs/database/dictionary.json`。版の番号は main の最後の次）と `node scripts/build-db-docs.mjs`・`AGENTS.md` の地図
@@ -32,7 +33,7 @@ tags: migrations, parallel, coordination, ci, cost
 
 ## 共通のファイル
 
-- `src/app.mjs`・`src/navigation.mjs`・`src/shell/nav-model.mjs`・`src/main.jsx`・`test/shell-*.test.mjs` は、番号の順で後の PR が前の PR の上に寄せる。足すのは各自1〜2行
+- `src/app.mjs`・`src/navigation.mjs`・`src/shell/nav-model.mjs`・`src/main.jsx`・`test/shell-*.test.mjs` は、マージの順で後の PR が前の PR の上に寄せる。足すのは各自1〜2行
 - **画面を足したら、`src/shell/folder-nav.mjs` の `FOLDER_GROUPS` の該当するフォルダ（F01〜F20）の行にページ ID を1つ足す。** 全ページがちょうど1つのフォルダか「共通」に入ることを `test/shell-folder-nav.test.mjs` が見る
 - 共通の画面部品（シェル・ナビ・共通の `styles.css`・`shell.css`）は調整役が1本で直す。各業務は触らない
 

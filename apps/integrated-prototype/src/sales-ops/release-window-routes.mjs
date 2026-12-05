@@ -13,6 +13,8 @@ import {
   normalizeTypeDefinition, normalizeWindowInput, windowWarnings, windowState, normalizeFilters, selectedTypes, rowMatches, sameTerritory,
   windowSheetColumns, windowSheetRow, planWindowImport, typeParts, headerOf,
 } from './release-window-model.mjs';
+import {BANPAN_COLUMNS, BANPAN_SHEET_NAME, banpanRow} from './banpan-catalog-model.mjs';
+import {readBanpanExtras} from './banpan-catalog-store.mjs';
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const attachment = (name, ascii) => `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(String(name).toWellFormed())}`;
@@ -332,6 +334,22 @@ export function registerReleaseWindowRoutes(app, {db, bad, body, permittedProjec
   }));
 
   // ---- Excel ------------------------------------------------------------------------------
+  // 番販作品一覧（88列）。窓の一覧と同じ絞り込み（work は作品コードの完全一致）・同じ権限で、作品情報・作品マスタ・商品を足して定型の88列の並びで出す（読み取りだけ）
+  app.get('/api/release-windows/banpan.xlsx', wrap(async (c) => {
+    const i = c.get('identity');
+    const built = await buildRows(i, c.req.query());
+    if (!built) return bad(c, '営業基幹は担当範囲外です', 403);
+    const extras = await readBanpanExtras(db, i.org_id, built.matched.map((row) => row.work_id));
+    const rows = built.matched.map((row) => {
+      const pub = publicRow(row);
+      return banpanRow({work: {code: pub.work_code, title: pub.work_title}, windows: Object.fromEntries(Object.entries(pub.windows).map(([key, w]) => [key, w.version])),
+        profile: extras.profile.get(row.work_id), catalog: extras.catalog.get(row.work_id), products: extras.products.get(row.work_id) || [],
+        updatedOn: extras.updated.has(row.work_id) ? String(extras.updated.get(row.work_id)).slice(0, 10) : null});
+    });
+    const sheets = [{name: BANPAN_SHEET_NAME, titleBand: false, freezeCols: 2, columns: BANPAN_COLUMNS.map(({key, label, type, wrap, width}) => ({key, label, type, wrap, width})), rows}];
+    return new Response(encodeReportXlsx({sheets}), {headers: {'content-type': XLSX_TYPE, 'content-disposition': attachment(`番販作品一覧_${stamp()}.xlsx`, 'banpan-catalog.xlsx')}});
+  }));
+
   app.get('/api/release-windows/export.xlsx', wrap(async (c) => {
     const i = c.get('identity');
     const built = await buildRows(i, c.req.query());
@@ -351,7 +369,7 @@ export function registerReleaseWindowRoutes(app, {db, bad, body, permittedProjec
       filters.typeKeys.length ? `種別: ${filters.typeKeys.map((k) => types.find((t) => t.type_key === k)?.label || k).join('・')}` : '',
       filters.state ? `状態: ${WINDOW_STATES[filters.state]}` : '',
       filters.dateField && (filters.from || filters.to) ? `${DATE_FIELDS[filters.dateField]}: ${filters.from || '…'}〜${filters.to || '…'}` : '',
-      filters.q ? `語句: ${filters.q}` : '', filters.warnings ? '警告のあるものだけ' : '',
+      filters.work ? `作品コード: ${filters.work}` : '', filters.q ? `語句: ${filters.q}` : '', filters.warnings ? '警告のあるものだけ' : '',
     ].filter(Boolean).join(' ／ ') || '指定なし（閲覧できる全作品）';
     const headerKinds = Object.fromEntries(columns.map((column) => [column.key, column.reference ? 'reference' : column.key === 'work_code' ? 'required' : 'header']));
     const sheets = [

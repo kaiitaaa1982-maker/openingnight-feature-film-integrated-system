@@ -40,8 +40,9 @@ test('原本の木は組織内だけを読み、移動後の場所と場所な�
   assert.deepEqual(await writeMark(db), mark);
   assert.deepEqual(items.map((d) => d.id), [id, inline.id]);
   assert.deepEqual(items[0], {id, fileName: base.fileName, location, sha256: 'a'.repeat(64), byteLength: 123,
-    kind: 'other', links: [], linkedCount: 0, unlinked: true});
+    kind: 'other', receivedOn: base.receivedOn, links: [], ownLinkedCount: 0, previousId: null, nextId: null, version: 1, previousLinks: [], linkedCount: 0, unlinked: true});
   assert.equal(items[1].location, null);
+  assert.equal(items[1].receivedOn, '2026-10-28', '受けた日を一覧の日付に使う');
   assert.equal(items[1].unlinked, true);
   assert.equal(JSON.stringify(items).includes('content_base64'), false);
   assert.equal(JSON.stringify(items).includes('架空別組織案件'), false);

@@ -83,7 +83,8 @@ test('local invitations enforce fake addresses, expiry, project scope, and revoc
   assert.equal((await req(app,`/team/invitations/${invitation.body.id}/accept`,cookie,{method:'POST',body:'{}'})).status,200);
   const guest=await login(app,'guest@pilot.invalid');assert.equal((await req(app,'/downloads/publicity?workId=1',guest)).status,200);assert.equal((await req(app,'/downloads/publicity?workId=2',guest)).status,403);
   assert.equal((await req(app,`/team/invitations/${invitation.body.id}/revoke`,cookie,{method:'POST',body:'{}'})).status,200);
-  const afterRevoke=await read(await req(app,'/bootstrap',guest));assert.equal(afterRevoke.status,200);assert.deepEqual(afterRevoke.body.works,[]);await db.close();
+  // 取り消すと、ほかの案件の在籍が無いので組織の在籍も外れ、次の要求は通らない（FR-ADMIN-TEAM-001。2026-12-04 の代表の回答で、組織に残る前の振る舞いを改めた）
+  assert.equal((await req(app,'/bootstrap',guest)).status,401);await db.close();
 });
 
 test('worker mode never exposes local fixture login',async(t)=>{

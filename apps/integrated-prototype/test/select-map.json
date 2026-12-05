@@ -185,6 +185,34 @@
       "reason": "入金の確認の架空データ（JSON と生成スクリプト）は import でたどれない。読むのは整合の試験と、それを入金の行に使う予実の種の試験、請求を利益額の計上の売上に使う予実の golden の試験と、同じ請求を源泉別の計上の実績に使う行動指標の golden の試験（段B #15）、請求と入金を DB に入れて予実の4段を golden と照らす試験（フェーズ1 #14）、請求と入金を会社への利益額の売上に使って golden と照らす試験（#14b）、同じ入金を自社出資の回収に使って行動指標の golden の出資の回収と照らす試験（段B #4）、同じ請求と入金を源泉別の利益額の売上に使って行動指標の golden の源泉1・2（sourceProfit）と照らす試験（段B #2）"
     },
     {
+      "pattern": "apps/integrated-prototype/test/fixtures/project-money/**",
+      "tests": [
+        "apps/integrated-prototype/test/project-money-model.test.mjs",
+        "apps/integrated-prototype/test/project-money.test.mjs",
+        "apps/integrated-prototype/test/project-money-screen-model.test.mjs",
+        "apps/integrated-prototype/test/remainder-amounts-model.test.mjs"
+      ],
+      "reason": "案件のお金の正解表（JSON）は test/project-money-fixture.mjs が readFileSync で読むので import でたどれない。読むのは純関数・受け口・画面の論理の3本と、受託制作でない案件の取り分の額を確かめる1本"
+    },
+    {
+      "pattern": "apps/integrated-prototype/test/fixtures/project-plbs/**",
+      "tests": [
+        "apps/integrated-prototype/test/project-plbs-model.test.mjs",
+        "apps/integrated-prototype/test/project-plbs.test.mjs",
+        "apps/integrated-prototype/test/project-plbs-screen-model.test.mjs",
+        "apps/integrated-prototype/test/contract-company-model.test.mjs"
+      ],
+      "reason": "案件の PL・BS の正解表（JSON）は test/project-plbs-fixture.mjs が readFileSync で読むので import でたどれない。読むのは純関数・受け口・画面の論理の3本。会社の受託の段の純関数の試験（contract-company-model）も同じ正解表を読む"
+    },
+    {
+      "pattern": "apps/integrated-prototype/test/fixtures/remainder-amounts/**",
+      "tests": [
+        "apps/integrated-prototype/test/remainder-amounts-model.test.mjs",
+        "apps/integrated-prototype/test/remainder-amounts-screen-model.test.mjs"
+      ],
+      "reason": "取り分の額の正解表（JSON）は test/remainder-amounts-fixture.mjs が readFileSync で読むので import でたどれない。読むのは純関数と画面の論理の2本"
+    },
+    {
       "pattern": "apps/integrated-prototype/test/fixtures/yojitsu/**",
       "tests": [
         "apps/integrated-prototype/test/yojitsu-seed-fixture.test.mjs",
@@ -202,6 +230,13 @@
         "apps/integrated-prototype/test/source-profit-routes.test.mjs"
       ],
       "reason": "案件収支の予実の架空の種と golden（JSON と生成スクリプト）は import でたどれない。読むのは種の整合の試験と golden の整合の試験、種の目標・計画・設定を DB に入れて golden と照らす試験（フェーズ1 #11）、種の予測・活動記録を DB に入れて golden と照らす試験と、架空の試算の写しを取り込んで build_yojitsu.py の期待値と照らす試験（#13）、4区分の fixture（revenue-classes.json）を読む受託制作の契約の版の試験と、種を延長した行動指標の golden（kpi-seed.json・kpi-expected.json。段B #15）の整合の試験、種の全部を DB に入れて予実の4段の受け口を golden の予実の整数と照らす試験と読み取りの一括の試験（#14）、種から写した記録と DB に入れた種で会社への利益額を golden の利益額と照らす試験（#14b）、種に稟議の払込を入れて自社出資の回収を行動指標の golden（kpi-expected.json）と照らす試験（段B #4）、種の全部と延長の種の受託の契約の版（kpi-seed.json）を DB に入れて源泉別の利益額の源泉1・2を行動指標の golden（kpi-expected.json の sourceProfit）と照らす試験（段B #2）"
+    },
+    {
+      "pattern": "apps/integrated-prototype/test/fixtures/routes-api/**",
+      "tests": [
+        "apps/integrated-prototype/test/location-scouts-travel-time.test.mjs"
+      ],
+      "reason": "Routes API の応答の見本（手で書いた架空のもの）は import でたどれない。読むのはロケハンの移動の時間の頼み方と読み方の試験"
     },
     {
       "pattern": "apps/integrated-prototype/test/fixtures/kpi-metrics/**",
@@ -255,6 +290,47 @@
       "reason": "デモの見本とその生成スクリプトは個人の額の試験（段B #23）が readFileSync で読み、報酬・家賃補助の鍵と本人だけの表への書き込みが無いことを見る"
     },
     {
+      "pattern": "apps/integrated-prototype/docs/languages/**",
+      "tests": [
+        "apps/integrated-prototype/test/languages.test.mjs",
+        "apps/integrated-prototype/test/royalty-deal.test.mjs"
+      ],
+      "reason": "言語の生成物（JSON Schema とガイド）は試験が readFile で読み、定義から作り直したものと比べる（import で届かない）"
+    },
+    {
+      "pattern": "apps/integrated-prototype/eval/**",
+      "tests": [
+        "apps/integrated-prototype/test/eval-language.test.mjs"
+      ],
+      "reason": "評価セットの正解（cases.json）・紙面の作り方（eval.mjs）・紙面（papers/）は採点の道具が readFile と動的 import で読む（静的な import で届かない）"
+    },
+    {
+      "pattern": "apps/integrated-prototype/demo-fixtures/languages/**",
+      "tests": [
+        "apps/integrated-prototype/test/languages.test.mjs",
+        "apps/integrated-prototype/test/royalty-deal.test.mjs"
+      ],
+      "reason": "台帳の言語の見本は試験が readFile で読み、確かめる関数に通す（import で届かない）"
+    },
+    {
+      "pattern": "apps/integrated-prototype/demo-fixtures/call-sheets/**",
+      "tests": [
+        "apps/integrated-prototype/test/languages.test.mjs",
+        "apps/integrated-prototype/test/call-sheet-source-check.test.mjs",
+        "apps/integrated-prototype/test/import-call-sheets.test.mjs",
+        "apps/integrated-prototype/test/import-call-sheets-staging.test.mjs"
+      ],
+      "reason": "日々スケの見本は台帳の見本で、取り込みの試験も readFile で読む（import で届かない）"
+    },
+    {
+      "pattern": "apps/integrated-prototype/demo-fixtures/props/**",
+      "tests": [
+        "apps/integrated-prototype/test/languages.test.mjs",
+        "apps/integrated-prototype/test/import-props.test.mjs"
+      ],
+      "reason": "小道具の品目の見本は台帳の見本で、取込の試験も readFile で読む（import で届かない）"
+    },
+    {
       "pattern": "apps/integrated-prototype/public/demo-fixtures/**",
       "tests": [
         "apps/integrated-prototype/test/fictional-compensation.test.mjs"
@@ -295,6 +371,62 @@
         "apps/integrated-prototype/test/seed-all-demo.test.mjs"
       ],
       "reason": "種を流した DB の目標・計画の行が案件収支の予実の架空の種の fictional の印の行の額だけであることを見る試験（段B #23）が、test/personal-amount-fixture.mjs から種を readFileSync で読む"
+    },
+    {
+      "pattern": "apps/integrated-prototype/test/money-allocation-debt.json",
+      "tests": [
+        "apps/integrated-prototype/test/money-allocation-properties.test.mjs"
+      ],
+      "reason": "お金の配分の性質の借りの一覧。読む試験は import でたどれない"
+    },
+    {
+      "pattern": "apps/integrated-prototype/test/request-fields-debt.json",
+      "tests": [
+        "apps/integrated-prototype/test/request-fields-rules.test.mjs"
+      ],
+      "reason": "受け口の本文の知らない欄の借りの一覧。読む試験は import でたどれない"
+    },
+    {
+      "pattern": "apps/integrated-prototype/test/org-scope-exceptions.json",
+      "tests": [
+        "apps/integrated-prototype/test/org-scope-sql.test.mjs"
+      ],
+      "reason": "組織の条件の例外の一覧。読む試験は import でたどれない"
+    },
+    {
+      "pattern": ".claude/skills/verify/features/*.md",
+      "tests": [
+        "apps/integrated-prototype/test/demo-coverage.test.mjs"
+      ],
+      "reason": "機能の地図の一覧を、デモの架空データの表（demo-coverage.json）と readdirSync で照らす（import で届かない）"
+    },
+    {
+      "pattern": "apps/integrated-prototype/test/demo-coverage.json",
+      "tests": [
+        "apps/integrated-prototype/test/demo-coverage.test.mjs"
+      ],
+      "reason": "デモの架空データの表は試験が readFileSync で読む（import で届かない）"
+    },
+    {
+      "pattern": "apps/integrated-prototype/test/fixtures/company-contract/**",
+      "tests": [
+        "apps/integrated-prototype/test/company-contract.test.mjs"
+      ],
+      "reason": "会社の受託の段の正解表（JSON）は test/company-contract.test.mjs が readFileSync で読むので import でたどれない"
+    },
+    {
+      "pattern": "apps/integrated-prototype/test/fixtures/remainder-payout/**",
+      "tests": [
+        "apps/integrated-prototype/test/remainder-payout-model.test.mjs"
+      ],
+      "reason": "渡すの正解表（JSON）は test/remainder-payout-model.test.mjs が readFileSync で読むので import でたどれない"
+    },
+    {
+      "pattern": ".github/workflows/staging-seed.yml",
+      "tests": [
+        "apps/integrated-prototype/test/staging-seed.test.mjs"
+      ],
+      "reason": "staging の投入の workflow の形は試験が readFileSync で読む（import で届かない）"
     }
   ]
 }

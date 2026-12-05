@@ -107,6 +107,24 @@ test('FR-PLAN-KIKAKU-053 原本の中身を同じ名前で返す（inline／?dow
   assert.equal((await raw(production, `/planning/kikaku/${id}/documents/${placed.body.documentId}/content`)).status, 403);
 });
 
+test('FR-CORE-DATA-069 FR-PLAN-KIKAKU-053 企画に置いた原本のうち文書・スクリプトとして動く形式は、開いても application/octet-stream の attachment で返る。中身は変えない', async (t) => {
+  const db = await openTestDb({t});
+  const {login, call, raw} = await appWithLogin(db);
+  const admin = await login('admin@openingnight.invalid');
+  const {body: {id}} = await call(admin, '/planning/kikaku/projects', {method: 'POST', payload: {code: 'KK-T067', title: '架空'}});
+  for (const mediaType of ['text/html', 'text/javascript', 'image/svg+xml', 'application/xhtml+xml', 'text/xml']) {
+    const text = `<script>/* 架空 ${mediaType} */</script>`;
+    const placed = await call(admin, `/planning/kikaku/${id}/documents`, {method: 'POST', payload: {kind: 'material', fileName: `架空-${mediaType.replace('/', '-')}.txt`, mediaType, base64: Buffer.from(text).toString('base64')}});
+    assert.equal(placed.status, 201, JSON.stringify(placed.body));
+    const shown = await raw(admin, `/planning/kikaku/${id}/documents/${placed.body.documentId}/content`);
+    assert.equal(shown.status, 200, mediaType);
+    assert.equal(shown.headers.get('content-type'), 'application/octet-stream', mediaType);
+    assert.match(shown.headers.get('content-disposition'), /^attachment; /, mediaType);
+    assert.equal(shown.headers.get('x-content-type-options'), 'nosniff', mediaType);
+    assert.equal(Buffer.from(await shown.arrayBuffer()).toString(), text, `${mediaType} の中身はそのまま`);
+  }
+});
+
 test('FR-PLAN-KIKAKU-054 同じ名前で中身の違う原本を置き直すと新しい行になり、受け口が 版1・版2 最新 と数える', async (t) => {
   const db = await openTestDb({t});
   const {login, call} = await appWithLogin(db);

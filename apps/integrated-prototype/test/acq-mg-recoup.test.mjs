@@ -43,6 +43,10 @@ test('最大剰余法: 和が total に一致し、剰余が同じなら先の�
   assert.deepEqual(largestRemainder(1, [1, 1]), [1, 0]);
   assert.deepEqual(largestRemainder(0, [5, 5]), [0, 0]);
   assert.deepEqual(largestRemainder(7, [0, 0]), [0, 0]);
+  // 負の額は絶対値で配ってから符号を戻す（返品の内訳は売上の内訳の符号違い）
+  assert.deepEqual(largestRemainder(-5, [1, 1]), [-3, -2]);
+  assert.deepEqual(largestRemainder(-3000, [30000, 3000]), [-2727, -273]);
+  assert.ok(largestRemainder(-1, [1, 1]).every((x) => !Object.is(x, -0)));
 });
 
 test('条件版の誤りは計算せずに止める', () => {

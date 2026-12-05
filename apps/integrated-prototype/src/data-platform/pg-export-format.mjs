@@ -6,13 +6,14 @@ export const quoteIdentifier = value => `"${String(value).replaceAll('"', '""')}
 // ログに出してよい原因の種類（許可リスト）。exportError の固定の語はすべてここに載せる（test/pg-export.test.mjs が src と
 // core の scripts/ops の呼び出しと照らす）。binding_missing は定時実行の束ねの欠け、invalid_arguments・invalid_json・input_missing は
 // core の pg-restore.mjs・pg-reconcile.mjs の入力の誤り、invalid_key・invalid_path・symlink_escape・object_too_large・artifact_conflict は
-// 取得したフォルダの読み書きの誤り。
+// 取得したフォルダの読み書きの誤り。artifact_not_offsite・output_not_empty は core の pg-offsite-export.mjs（Cloudflare の外の写し）の
+// R2 の原本を指す行（外の写しでは原本を読めない）と、空でない書き出し先。
 export const EXPORT_ERROR_CODES = Object.freeze([
-  'artifact_checksum', 'artifact_conflict', 'artifact_manifest_extra', 'artifact_manifest_missing', 'artifact_missing', 'artifact_write_failed',
+  'artifact_checksum', 'artifact_conflict', 'artifact_manifest_extra', 'artifact_manifest_missing', 'artifact_missing', 'artifact_not_offsite', 'artifact_write_failed',
   'begin_failed', 'binding_missing', 'database_reconciliation', 'export_deadline', 'input_missing', 'invalid_arguments',
   'invalid_artifact_key', 'invalid_artifact_reference', 'invalid_artifact_target', 'invalid_export_options', 'invalid_integer', 'invalid_json',
   'invalid_key', 'invalid_ndjson', 'invalid_part', 'invalid_path', 'invalid_reconciliation', 'invalid_restore_options', 'invalid_row_shape',
-  'manifest_invalid', 'manifest_missing', 'manifest_too_large', 'manifest_write_failed', 'object_too_large', 'object_write_failed',
+  'manifest_invalid', 'manifest_missing', 'manifest_too_large', 'manifest_write_failed', 'object_too_large', 'object_write_failed', 'output_not_empty',
   'part_checksum', 'part_missing_or_large', 'part_order', 'postgres_required', 'restore_reconciliation', 'row_refetch_missing',
   'row_too_large', 'schema_fingerprint_missing', 'schema_mismatch', 'schema_table_count', 'symlink_escape', 'table_checksum',
   'table_set_mismatch', 'table_shape_mismatch', 'target_not_empty', 'trigger_state',

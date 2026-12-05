@@ -16,6 +16,7 @@ const CONSOLE_ALLOWED = new Map([
   ['src/app.mjs', 1],                // app.onError（エラーの受け止め口）
   ['src/report-issuance-routes.mjs', 1], // 帳票の失敗
   ['src/source-documents/source-upload.mjs', 1], // 置き場に置けなかった理由（400 に替えて返すので app.onError を通らない）
+  ['src/expenses/project-money/project-money-routes.mjs', 1], // 取り分の額を材料の食い違いで出せなかった理由（1枚は 200 で返すので app.onError を通らない。固定の名前の JSON 1行で理由の語と ID だけ）
   ['src/preview/preview-main.mjs', 1],   // 閲覧用プレビュー（ブラウザ側）
   ['src/ui/ErrorBoundary.jsx', 1],        // 画面のエラーの受け止め口
 ]);

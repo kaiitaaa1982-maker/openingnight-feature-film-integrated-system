@@ -1,9 +1,10 @@
 // 受託制作の契約の版の入力の画面（ContractProductionPanel.jsx。行動指標の計画 #3「案件の編集の1項目」、モック M-4 の受託費率 A）の、
 // 欄の文字と受け口の本文（POST /api/planning/projects/:projectId/contract-versions）の行き来を決める純関数。
-// 範囲（受託費率 10〜15%・総製作費・節目の割合の和）は受け口の normalizeContractVersionInput が項目ごとの 400 で断り、ここは止めない
-// （同じ判定を2か所に置かない）。ここで止めるのは、数として読めない欄と空の受託費率だけ（空のまま送ると受け口が既定 10% にするため、
-// 打ち間違いで率が黙って既定に戻らないようにする）。受託費の見込みは contractFeeYen（受け口が版に残すのと同じ truncate）で出す
-import {contractFeeYen, DEFAULT_MARKUP_BPS, MAX_MARKUP_BPS, MIN_MARKUP_BPS} from './contract-production-model.mjs';
+// 範囲（制作委託費率 0〜100%・総製作費・節目の割合の和）は受け口の normalizeContractVersionInput が項目ごとの 400 で断り、ここは止めない
+// （同じ判定を2か所に置かない）。ここで止めるのは、数として読めない欄だけ。空の制作委託費率は未入力（null）として送る（受け口も既定の率に
+// 読み替えない。FR-REV-CWORK-035 の 2026-11-29 の改め）。制作委託費（受託費）の見込みは contractFeeYen（受け口が版に残すのと同じ truncate）で出す。
+// 画面の語は「制作委託費」「制作委託費率」（代表 2026-11-29。表・要件の名前は受託費・受託費率のまま）
+import {contractFeeYen, MAX_MARKUP_BPS, MIN_MARKUP_BPS} from './contract-production-model.mjs';
 import {bpsToPercent, percentToBps} from '../../royalty/royalty-model.mjs';
 import {formatNumberInput, isBlankInput, parseMonth, parseYen} from '../../ui/parse-input.mjs';
 
@@ -16,12 +17,12 @@ export function contractProjectOptions(body) {
     .map((p) => ({value: String(p.projectId), label: `${p.code}｜${p.title}`}));
 }
 
-// 欄の初めの値。最新の版があればその値（版を改める入力の元。総製作費は桁区切り）、無ければ受託費率は既定 10%・節目は1行 100%
+// 欄の初めの値。最新の版があればその値（版を改める入力の元。総製作費は桁区切り。率が未入力の版は空）、無ければ率は空（既定を持たない）・節目は1行 100%
 export function formFromVersion(latest) {
-  if (!latest) return {budget: '', ratePercent: bpsToPercent(DEFAULT_MARKUP_BPS), milestones: [{month: '', sharePercent: '100'}], contractReference: '', note: ''};
+  if (!latest) return {budget: '', ratePercent: '', milestones: [{month: '', sharePercent: '100'}], contractReference: '', note: ''};
   return {
     budget: formatNumberInput(latest.budgetYen),
-    ratePercent: bpsToPercent(latest.markupBps),
+    ratePercent: latest.markupBps === null || latest.markupBps === undefined ? '' : bpsToPercent(latest.markupBps),
     milestones: latest.milestones.map((m) => ({month: String(m.dueOn).slice(0, 7), sharePercent: bpsToPercent(m.shareBps)})),
     contractReference: latest.contractReference ?? '',
     note: '',
@@ -45,10 +46,9 @@ export function contractVersionBody(form, previousVersionNo) {
   if (!budget.ok) errors.budgetYen = budget.error;
   else if (budget.value === null) errors.budgetYen = '総製作費（税別・円）を入れてください';
   let markupBps = null;
-  if (isBlankInput(form.ratePercent)) errors.markupBps = `受託費率を入れてください（既定は ${bpsToPercent(DEFAULT_MARKUP_BPS)}%）`;
-  else {
+  if (!isBlankInput(form.ratePercent)) {
     markupBps = percentToBps(form.ratePercent);
-    if (markupBps === null) errors.markupBps = '受託費率は「12.5」のように % の数で入れてください（小数は2桁まで）';
+    if (markupBps === null) errors.markupBps = '制作委託費率は「8」「12.5」のように % の数で入れてください（小数は2桁まで）';
   }
   const milestones = (form.milestones ?? []).map((row, index) => {
     const month = parseMonth(row.month);
@@ -67,7 +67,7 @@ export function contractVersionBody(form, previousVersionNo) {
   return {ok: Object.keys(errors).length === 0, body, errors};
 }
 
-// 入力中の受託費の見込み（総製作費×受託費率の truncate。受け口が版に残す額と同じ）。読めない・範囲の外なら feeYen は null で理由を返す
+// 入力中の制作委託費の見込み（総製作費×制作委託費率の truncate。受け口が版に残す額と同じ）。読めない・範囲の外・未入力なら feeYen は null で理由を返す
 export function feePreview(form) {
   const budget = parseYen(form.budget, {allowNegative: false});
   const markupBps = isBlankInput(form.ratePercent) ? null : percentToBps(form.ratePercent);
@@ -87,3 +87,10 @@ export function shareTotalBps(form) {
 }
 
 export const RATE_RANGE_TEXT = `${bpsToPercent(MIN_MARKUP_BPS)}〜${bpsToPercent(MAX_MARKUP_BPS)}%`;
+
+// 版の制作委託費の表示（率が未入力なら「未入力」、0% なら「なし」。0円や既定の率で埋めない）
+export function contractFeeText(version, yenText) {
+  if (!version || version.markupBps === null || version.markupBps === undefined) return '未入力';
+  if (version.feeYen === 0) return 'なし';
+  return yenText(version.feeYen);
+}

@@ -1,6 +1,8 @@
 // プリプロの保管庫の受け口（移行 0054。PP4）。原本は共通の source_documents（0025）へ受け取り、置き場の記録を足す。
 // 原本も置き場の記録も追加だけ。置き場を変えるときは新しい行を足す。権限は制作の画面と同じ（見る: 案件の所属・管理者、置く: 制作・編集の所属・管理者）。
 import {registerSourceDocument, getSourceDocument, SourceDocumentError, MAX_INLINE_BYTES} from '../source-documents/source-documents-store.mjs';
+import {sourceContentHeaders} from '../source-documents/source-media-model.mjs';
+import {readSourceContent, sourceContentResponse} from '../source-documents/source-content.mjs';
 import {VAULT_CATEGORY_IDS, sourceKindFor, currentPlacements} from './vault-model.mjs';
 import {findWork, projectGrant} from './preprod-store.mjs';
 import {insertPlacement as insertPlacementRow, readPlacementRows, isPlacedInWork} from './vault-store.mjs';
@@ -17,7 +19,7 @@ function placementInput(input) {
     shooting_day_id: optInt(input.shootingDayId, '撮影日'), scene_id: optInt(input.sceneId, 'シーン'), note: text(input.note, 'メモ', 2000)};
 }
 
-export function registerVaultRoutes(app, {db, bad, body, permittedProjects}) {
+export function registerVaultRoutes(app, {db, bad, body, permittedProjects, readBusinessObject = null, businessDataRefusal = null}) {
   async function workFor(identity, workId, write = false) {
     const work = await findWork(db, identity.org_id, workId);
     if (!work) return null;
@@ -74,15 +76,26 @@ export function registerVaultRoutes(app, {db, bad, body, permittedProjects}) {
     return c.json({ok: true});
   });
 
-  // 原本を開く。この作品の保管庫に置いた原本だけ
-  app.get('/api/preprod/works/:workId/documents/:documentId/content', async (c) => {
+  // 原本のバイト列を返す。この作品の保管庫に置いた原本だけ。daily なら、いまの置き場が日々スケの原本だけ（違えば 403）
+  async function openContent(c, {daily = false} = {}) {
     const i = c.get('identity');
     let workId, documentId; try { workId = integer(c.req.param('workId'), '作品'); documentId = integer(c.req.param('documentId'), '原本'); } catch (e) { return bad(c, e.message, 400, undefined, e); }
     if (!await workFor(i, workId)) return bad(c, '作品への権限がありません', 403);
     const placed = await isPlacedInWork(db, i.org_id, workId, documentId);
     if (!placed) return bad(c, '原本への権限がありません', 403);
+    if (daily) {
+      const current = currentPlacements(await readPlacementRows(db, i.org_id, workId)).find((r) => Number(r.document_id) === documentId);
+      if (current?.category !== 'daily') return bad(c, '日々スケの置き場にある原本だけを、ここで開けます', 403);
+      // 日々スケは外の置き場（R2）の原本も開く。中身の照合・範囲・断り（デモの組織は置き場に触れない）は共通の原本の受け口と同じ（FR-CORE-DATA-080）
+      return sourceContentResponse(c, bad, await readSourceContent(db, i.org_id, documentId, {readBusinessObject, businessDataRefusal,
+        range: c.req.header('range') ?? null, ifRange: c.req.header('if-range') ?? null}));
+    }
     const doc = await getSourceDocument(db, i.org_id, documentId, {withContent: true});
     if (!doc || !doc.bytes) return bad(c, '外の置き場の原本は、ここでは開けません', 404);
-    return new Response(doc.bytes, {headers: {'content-type': doc.media_type || 'application/octet-stream', 'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(doc.file_name)}`, 'x-content-type-options': 'nosniff'}});
-  });
+    return new Response(doc.bytes, {headers: sourceContentHeaders({mediaType: doc.media_type, fileName: doc.file_name})});
+  }
+  // 原本を開く。文書・スクリプトとして動く形式は保存させる（source-media-model.mjs）
+  app.get('/api/preprod/works/:workId/documents/:documentId/content', (c) => openContent(c));
+  // 日々スケの原本を開く。AI のトークンにも開く（代表 2026-11-28「日々スケは読んでも全く問題ない。AIに渡していいです」。FR-CORE-DATA-080）
+  app.get('/api/preprod/works/:workId/documents/:documentId/daily-content', (c) => openContent(c, {daily: true}));
 }

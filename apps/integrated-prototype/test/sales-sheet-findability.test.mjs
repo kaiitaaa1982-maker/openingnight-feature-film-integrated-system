@@ -31,7 +31,7 @@ test('入口: 左メニューの計上 › 帳票・分析に「売上集計シ�
   assert.equal(pageOfSlug('sales-sheet'), '売上集計シート');
   assert.equal(pageScope('売上集計シート'), 'company');
   const reports = menuGroups('sales', 'uriage').find((group) => group.id === 'reports');
-  assert.deepEqual(reports.items.map((item) => item.label), ['帳票センター', '売上集計シート', '経費集計シート', '作品の月別収支', 'PL・BS', '分析', '予実管理', 'シナリオの比較']);
+  assert.deepEqual(reports.items.map((item) => item.label), ['帳票センター', '売上集計シート', '経費集計シート', '作品の月別収支', 'PL・BS', '報酬と利益', '分析', '予実管理', 'シナリオの比較']);
   assert.ok(featuredReports().some((entry) => entry.id === 'sales-sheet'), 'よく使う帳票に売上集計シート');
   assert.deepEqual(parseLocation('?p=report-center&report=sales-sheet'), {page: '帳票センター', workId: null, params: {report: 'sales-sheet'}});
   assert.equal(displayLabel('ロイヤリティ集計'), 'ロイヤリティ集計シート');

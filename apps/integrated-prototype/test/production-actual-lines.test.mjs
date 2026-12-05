@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {openTestDb} from './test-db.mjs';
 import {createApp} from '../src/app.mjs';
+import {aiWriteRefusalMessage} from '../src/auth/ai-allowlist-model.mjs';
 import {dbErrorKind} from '../src/data-platform/db-errors.mjs';
 import {todayJst} from '../src/billing/receipt-model.mjs';
 
@@ -318,14 +319,15 @@ test('FR-EXP-PCOST-009 書けるのはいまは管理者だけで、財務の権
 async function appAs(db, via) {
   const {identityForUser} = await import('../src/session-org.mjs');
   const identity = await identityForUser(db, {user_id: ADMIN, email: 'admin@openingnight.invalid', display_name: '管理者'}, null);
-  const app = createApp({db, mode: 'production', authenticate: async () => (via === undefined ? identity : {...identity, via})});
+  // 人（via が undefined か access）は人のログインの印 auth_kind: person を付ける（専用環境の入口 worker.mjs と同じ。via は付けない）。FR-CORE-DATA-067
+  const app = createApp({db, mode: 'production', authenticate: async () => ({...identity, ...(via === undefined ? {} : {via}), auth_kind: via === 'service_token' ? 'service_token' : 'person'})});
   return async (p, {method = 'GET', payload} = {}) => {
     const response = await app.request(`/api${p}`, {method, headers: payload ? {'content-type': 'application/json'} : {}, body: payload ? JSON.stringify(payload) : undefined});
     return {status: response.status, body: await response.json()};
   };
 }
 
-test('FR-EXP-PCOST-047 FR-CORE-DATA-066 サービストークン（AI）の呼び出しは、入れ方が ai の行だけを足せて人の行は理由つきで断り、まとめて確認は 403、取消と置き換え（ai の行）は通る', async (t) => {
+test('FR-EXP-PCOST-047 FR-CORE-DATA-066 FR-CORE-DATA-067 サービストークン（AI）の呼び出しは、入れ方が ai の行だけを足せて人の行は理由つきで断り、まとめて確認と取消・置き換えは許可の一覧に無いので 403 で何も書かない', async (t) => {
   const db = await openTestDb({t});
   const work = await addWork(db, 'FICT-AL-SVC');
   const call = await appAs(db, 'service_token');
@@ -340,22 +342,21 @@ test('FR-EXP-PCOST-047 FR-CORE-DATA-066 サービストークン（AI）の呼�
   const [first, second] = added.body.lineIds;
   const read = await call(path(work));
   assert.deepEqual([read.status, read.body.canWrite, read.body.canCheck, read.body.lines.map((l) => l.entryMethod)], [200, true, false, ['ai', 'ai']]);
-  // まとめて確認は人が画面から。確認の行は1つも書かない
+  // まとめて確認は人が画面から。許可の一覧（FR-CORE-DATA-067）に無いので受け口の手前で断り、確認の行は1つも書かない
+  // （受け口の「確認は、人が画面から行います」の判定は残してあり、model の試験 actualLinesAccess が確かめる）
   const checks = await call(path(work, 'checks'), {method: 'POST', payload: {lineIds: [first]}});
-  assert.deepEqual([checks.status, checks.body.error], [403, '確認は、人が画面から行います']);
+  assert.deepEqual([checks.status, checks.body.error], [403, aiWriteRefusalMessage('POST', `/api${path(work, 'checks')}`)]);
   assert.equal(Number((await db.get('SELECT COUNT(*) AS n FROM production_actual_line_checks WHERE work_id=?', [work])).n), 0);
-  // 取消は通る。置き換えの行も ai だけ
-  const humanReplacement = await call(path(work, `${first}/void`), {method: 'POST', payload: {reason: '架空の読み直し', replacement: human()}});
-  assert.equal(humanReplacement.status, 400);
-  assert.deepEqual(humanReplacement.body.details.map((e) => e.field), ['replacement.entryMethod']);
+  // 取消と置き換えも、AI の行であっても許可の一覧に無い（代表の裁定 2026-11-23。取消・削除は人の操作）
+  for (const [lineId, payload] of [[first, {reason: '架空の読み直し', replacement: ai({incTaxYen: 5500, exTaxYen: 5000, taxYen: 500})}], [second, {reason: '架空の二重'}]]) {
+    const voided = await call(path(work, `${lineId}/void`), {method: 'POST', payload});
+    assert.deepEqual([voided.status, voided.body.error], [403, aiWriteRefusalMessage('POST', `/api${path(work, `${lineId}/void`)}`)]);
+  }
   assert.equal(Number((await db.get('SELECT COUNT(*) AS n FROM production_actual_line_voids WHERE work_id=?', [work])).n), 0);
-  const aiReplacement = await call(path(work, `${first}/void`), {method: 'POST', payload: {reason: '架空の読み直し', replacement: ai({incTaxYen: 5500, exTaxYen: 5000, taxYen: 500})}});
-  assert.equal(aiReplacement.status, 201, JSON.stringify(aiReplacement.body));
-  assert.equal((await call(path(work, `${second}/void`), {method: 'POST', payload: {reason: '架空の二重'}})).status, 201);
-  assert.deepEqual((await call(path(work))).body.lines.map((l) => [l.entryMethod, l.replaces]), [['ai', first]]);
+  assert.deepEqual((await call(path(work))).body.lines.map((l) => [l.entryMethod, l.replaces]), [['ai', null], ['ai', null]]);
 });
 
-test('FR-EXP-PCOST-047 FR-EXP-PCOST-044 印の無い呼び出しと人のログイン（access）は今までどおり、人の行も足せて確かめられる', async (t) => {
+test('FR-EXP-PCOST-047 FR-EXP-PCOST-044 経路の印（via）の無い人のログインと access の人のログインは今までどおり、人の行も足せて確かめられる', async (t) => {
   const db = await openTestDb({t});
   for (const via of [undefined, 'access']) {
     const work = await addWork(db, `FICT-AL-ACC-${via ?? 'none'}`);
@@ -366,4 +367,40 @@ test('FR-EXP-PCOST-047 FR-EXP-PCOST-044 印の無い呼び出しと人のログ�
     const checked = await call(path(work, 'checks'), {method: 'POST', payload: {lineIds: added.body.lineIds}});
     assert.deepEqual([checked.status, checked.body.checked], [200, 2]);
   }
+});
+
+test('FR-EXP-PCOST-053 実費の行・取消・確認の本文に知らない欄があれば、何も書かずに 400 を返し、行の位置と欄の名前を載せる（AI の書いた欄を黙って捨てない）', async (t) => {
+  const db = await openTestDb({t});
+  const work = await addWork(db, 'FICT-AL-UNK');
+  const {login, call} = await appWithLogin(db);
+  const admin = await login('admin@openingnight.invalid');
+  // 2行目の打ち間違い（memo は画面の列の名前で、受け口の欄は description）。1行目も入らない
+  const typo = await call(admin, path(work), {method: 'POST', payload: {lines: [human(), human({memo: '架空の内容'})]}});
+  assert.equal(typo.status, 400);
+  assert.deepEqual(typo.body.details.map((e) => [e.line, e.field]), [[1, 'memo']]);
+  assert.match(typo.body.details[0].message, /^知らない欄です（受け付ける欄: spentOn・/);
+  // 本文の外側の知らない欄
+  const outer = await call(admin, path(work), {method: 'POST', payload: {lines: [human()], dryRun: true}});
+  assert.equal(outer.status, 400);
+  assert.deepEqual(outer.body.details.map((e) => [e.line, e.field]), [[null, 'dryRun']]);
+  assert.equal(await lineCount(db, work), 0);
+  // 知っている欄だけなら入る（境界の反対側）
+  const added = await call(admin, path(work), {method: 'POST', payload: {lines: [human(), ai({entryKey: 'fict-unk-1'})]}});
+  assert.equal(added.status, 201, JSON.stringify(added.body));
+  const [first, second] = added.body.lineIds;
+  // 取消と、置き換えの行の中の知らない欄
+  const voidExtra = await call(admin, path(work, `${first}/void`), {method: 'POST', payload: {reason: '架空の打ち間違い', force: true}});
+  assert.equal(voidExtra.status, 400);
+  assert.deepEqual(voidExtra.body.details.map((e) => e.field), ['force']);
+  const replacementExtra = await call(admin, path(work, `${first}/void`), {method: 'POST', payload: {reason: '架空の直し', replacement: human({payee: '架空店'})}});
+  assert.equal(replacementExtra.status, 400);
+  assert.deepEqual(replacementExtra.body.details.map((e) => e.field), ['replacement.payee']);
+  // 確認の本文の知らない欄
+  const checkExtra = await call(admin, path(work, 'checks'), {method: 'POST', payload: {lineIds: [second], all: true}});
+  assert.equal(checkExtra.status, 400);
+  assert.deepEqual(checkExtra.body.details.map((e) => e.field), ['all']);
+  // どれも書いていない: 2行のまま、取消も確認も無い
+  assert.equal(await lineCount(db, work), 2);
+  assert.equal(Number((await db.get('SELECT COUNT(*) AS n FROM production_actual_line_voids WHERE work_id=?', [work])).n), 0);
+  assert.equal(Number((await db.get('SELECT COUNT(*) AS n FROM production_actual_line_checks WHERE work_id=?', [work])).n), 0);
 });

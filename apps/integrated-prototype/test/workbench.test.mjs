@@ -87,3 +87,36 @@ test('workbench file upload accepts encoded source above the ordinary JSON limit
 test('sales apply re-runs domain correction rules after approval',async(t)=>{
  const {db,app}=await fixture({t}),cookie=await login(app),row={report_key:'late-conflict',kind:'digital',partner_id:2,product_id:1,period_from:'2026-09-01',period_to:'2026-09-30',accounting_month:'2026-09',description:'candidate',quantity:1,amount_ex_tax:100,tax_amount:10,amount_inc_tax:110},made=await read(await api(app,'/drafts',cookie,'POST',{dataset:'sales_import',workId:1,rows:[row]})),valid=await read(await api(app,`/drafts/${made.body.draft.id}/validate`,cookie,'POST',{revision:1})),submitted=await read(await api(app,`/drafts/${made.body.draft.id}/submit`,cookie,'POST',{revision:1,validationId:valid.body.validation.id,reason:'late conflict'})),cs=submitted.body.changeSet;await api(app,`/change-sets/${cs.id}/approve`,cookie,'POST',{revision:1,hash:cs.hash});await db.run("INSERT INTO report_imports(org_id,work_id,partner_id,report_key,kind,period_from,period_to,accounting_month,raw_text,content_hash,created_by) VALUES(1,1,2,'late-conflict','digital','2026-09-01','2026-09-30','2026-09','other','other-hash',1)");const out=await api(app,`/change-sets/${cs.id}/apply`,cookie,'POST',{revision:1,hash:cs.hash,idempotencyKey:'late-conflict-1'});assert.equal(out.status,409);assert.equal((await db.get('SELECT status FROM workbench_change_sets WHERE id=?',[cs.id])).status,'approved');db.close();
 });
+
+// 申請までを組織1の管理者で進める（承認・反映の前の状態）
+async function submittedChangeSet(app,cookie,reason){const data=await read(await api(app,'/datasets/works?projectId=1',cookie)),rows=data.body.rows.map(r=>({...r,title:`${reason} title`})),made=await read(await api(app,'/drafts',cookie,'POST',{dataset:'works',projectId:1,sourceSnapshotId:data.body.snapshot.id,rows})),did=made.body.draft.id,valid=await read(await api(app,`/drafts/${did}/validate`,cookie,'POST',{revision:1}));return {did,valid:valid.body.validation,submit:()=>api(app,`/drafts/${did}/submit`,cookie,'POST',{revision:1,validationId:valid.body.validation.id,reason})}}
+
+test('FR-REV-INTAKE-091 読んだあとに別の承認が先に入った変更セットの承認は 409 で止まり、先の承認者を上書きしない',async(t)=>{
+ const {db,app}=await fixture({t}),cookie=await login(app),s=await submittedChangeSet(app,cookie,'race'),cs=(await read(await s.submit())).body.changeSet;
+ // 受け口が変更セットを読んだあと・更新する前に、別の承認者（編集担当の id で印を付ける）が先に承認した状態を作る
+ const run=db.run.bind(db);let raced=false;db.run=async(sql,params)=>{if(!raced&&/UPDATE workbench_change_sets SET status='approved'/.test(sql)){raced=true;await run("UPDATE workbench_change_sets SET status='approved',approved_by=2 WHERE id=?",[cs.id])}return run(sql,params)};
+ const out=await read(await api(app,`/change-sets/${cs.id}/approve`,cookie,'POST',{revision:1,hash:cs.hash}));
+ db.run=run;
+ assert.equal(raced,true);assert.equal(out.status,409,JSON.stringify(out.body));assert.match(out.body.error,/既に承認された/);
+ assert.deepEqual({...await db.get('SELECT status,approved_by FROM workbench_change_sets WHERE id=?',[cs.id])},{status:'approved',approved_by:2});
+});
+
+test('FR-REV-INTAKE-091 別の組織の管理者は、下書きの申請・変更セットの承認・反映ができず、元の組織の状態は変わらない',async(t)=>{
+ const {db,app}=await fixture({t}),cookie=await login(app),outsider=await login(app,'outsider@other.invalid');
+ const pending=await submittedChangeSet(app,cookie,'other-org draft');
+ const tried=await read(await api(app,`/drafts/${pending.did}/submit`,outsider,'POST',{revision:1,validationId:pending.valid.id,reason:'outsider'}));
+ assert.equal(tried.status,404,JSON.stringify(tried.body));
+ assert.equal((await db.get('SELECT status FROM workbench_drafts WHERE id=?',[pending.did])).status,'draft');
+ assert.equal((await db.get('SELECT COUNT(*) n FROM workbench_change_sets WHERE draft_id=?',[pending.did])).n,0);
+ const s=await submittedChangeSet(app,cookie,'other-org cs'),cs=(await read(await s.submit())).body.changeSet;
+ const approve=await read(await api(app,`/change-sets/${cs.id}/approve`,outsider,'POST',{revision:1,hash:cs.hash}));
+ assert.equal(approve.status,404,JSON.stringify(approve.body));
+ assert.deepEqual({...await db.get('SELECT status,approved_by FROM workbench_change_sets WHERE id=?',[cs.id])},{status:'submitted',approved_by:null});
+ assert.equal((await api(app,`/change-sets/${cs.id}/approve`,cookie,'POST',{revision:1,hash:cs.hash})).status,200);
+ const before=(await db.all('SELECT id,title,version FROM works WHERE org_id=1 ORDER BY id')).map(r=>({...r}));
+ const apply=await read(await api(app,`/change-sets/${cs.id}/apply`,outsider,'POST',{revision:1,hash:cs.hash,idempotencyKey:'outsider-apply-1'}));
+ assert.equal(apply.status,404,JSON.stringify(apply.body));
+ assert.equal((await db.get('SELECT status FROM workbench_change_sets WHERE id=?',[cs.id])).status,'approved');
+ assert.deepEqual((await db.all('SELECT id,title,version FROM works WHERE org_id=1 ORDER BY id')).map(r=>({...r})),before);
+ assert.equal((await db.get('SELECT COUNT(*) n FROM workbench_applications WHERE change_set_id=?',[cs.id])).n,0);
+});

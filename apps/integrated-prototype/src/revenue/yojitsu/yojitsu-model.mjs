@@ -5,8 +5,11 @@
 // DB・時刻・環境変数を読まない（docs/rules/architecture.md）。金額は整数の円、率は整数の bp、倍率は100倍の整数（docs/rules/money.md）
 import {signedRateAmount} from '../../royalty/royalty-model.mjs';
 import {isCalendarDate} from '../../planning/project/project-model.mjs';
-import {DEFAULT_MARKUP_BPS} from '../../planning/contract-production/contract-production-model.mjs';
 import {ceilBpsQuotient, rateChain, ratioBps} from './money-yojitsu.mjs';
+
+// 行動の目標件数（年の売上の計画 ÷ 1件の売上）に使う、制作受託の1件の率の仮定（事業計画の golden の行動の上の表。会社ルートの ORG/事業計画/_build/build_yojitsu.py）。
+// 案件の契約の版の既定ではない（契約の版の受託費率は既定を持たない。FR-REV-CWORK-035 の 2026-11-29 の改め）。計画の仮定を変えるかは代表の判断
+const PLAN_CONTRACT_RATE_BPS = 1000;
 
 // 期間は1〜5年目で、各年目は月初の日に始まる12か月（FR-REV-YOJITSU-003）。通算（5年）は列に持たず、5つの期間の合計
 export const PERIOD_YEARS = 5;
@@ -446,8 +449,8 @@ export function buildYojitsuView(input) {
     const unit = findSetting(settings, 'unit_amount', {scope: 'earning_type', earningType: e.code});
     const toProposal = findSetting(settings, 'conversion_rate', {scope: 'earning_type_step', earningType: e.code, step: 'meeting'});
     const toContract = findSetting(settings, 'conversion_rate', {scope: 'earning_type_step', earningType: e.code, step: 'proposal'});
-    // 1件の売上に掛ける売上率は稼ぎ方の既定（golden の行動の上の表）。制作受託は受託費率の既定（J-4 (a)。案件の率は受託の契約の版）
-    const rateBps = e.rate_source === 'contract' ? DEFAULT_MARKUP_BPS : (e.default_rate_bps === null || e.default_rate_bps === undefined ? null : Number(e.default_rate_bps));
+    // 1件の売上に掛ける売上率は稼ぎ方の既定（golden の行動の上の表）。制作受託は事業計画の1件の率の仮定（PLAN_CONTRACT_RATE_BPS。案件の率は受託の契約の版）
+    const rateBps = e.rate_source === 'contract' ? PLAN_CONTRACT_RATE_BPS : (e.default_rate_bps === null || e.default_rate_bps === undefined ? null : Number(e.default_rate_bps));
     const unitYen = settingNumber(unit, 'yen');
     const toProposalBps = settingNumber(toProposal, 'bps');
     const toContractBps = settingNumber(toContract, 'bps');

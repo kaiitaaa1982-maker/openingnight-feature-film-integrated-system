@@ -1,5 +1,16 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
+// 画面に埋め込む地図（Google Maps JavaScript API。ロケ地の地点。会社ルートの plans/2026-11-23-location-scout.md の S2・代表 2026-11-24）が使う先。
+// 地図の部品（maps.googleapis.com）と、その画像・印（maps.gstatic.com）だけを、読み込み・画像・通信に足す。書体（fonts.*）は足さない（既定の書体で描く）
+export const GOOGLE_MAPS_HOSTS = Object.freeze(['https://maps.googleapis.com', 'https://maps.gstatic.com']);
+const MAPS = GOOGLE_MAPS_HOSTS.join(' ');
+// ロケハン香盤の地点の間の車の移動の時間（Routes API の computeRoutes。会社ルートの plans/2026-11-23-location-scout.md の判断4）。画面が fetch で呼ぶので、通信だけに足す
+export const GOOGLE_ROUTES_HOST = 'https://routes.googleapis.com';
+// 画面の安全の見出し（本番の Worker と手元のサーバーが同じ値を使う）
+export const CONTENT_SECURITY_POLICY = `default-src 'self'; script-src 'self' ${MAPS}; style-src 'self' 'unsafe-inline'; img-src 'self' data: ${MAPS}; connect-src 'self' https://maps.googleapis.com ${GOOGLE_ROUTES_HOST}; frame-src https://player.vimeo.com; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'`;
+// 別のサイトへ送る参照元は、サイトの名前（オリジン）だけにする（道と問い合わせは送らない）。地図の鍵は使える画面の名前で絞るので、名前は送る
+export const REFERRER_POLICY = 'strict-origin';
+
 // 正本の DB の種類（PG 計画 段2。代表の決定 2026-10-04 の論点1）。var の DATABASE_ENGINE が無いか d1 なら D1（本番の道）、postgres なら Hyperdrive。
 // それ以外の値は設定の誤り（null）。本番（top-level）は var を持たないか d1 にする（core の scripts/ops/check-cloud-db-config.mjs が CI で守る）
 export function databaseEngine(env) {
@@ -47,6 +58,10 @@ export function serviceTokenEmail(payload,mapText){
 export function accessVia(payload){
   return typeof payload?.email==='string'?'access':'service_token';
 }
+// 要求がどちらで入ったか: 空でないメールの主張がある JWT は人のログイン（person）、それ以外（メールの無い・空のメールの JWT）は
+// サービストークン（service_token）。受け口は identity.auth_kind が 'person' のときだけ人の判定を受ける（予算書の読み取りの定義の承認。FR-PLAN-BUDGET-048）。
+// 空のメールの JWT は cloud-worker.mjs の authenticateAccess が利用者を引かずに断るので、ここで person にならないことと食い違わない
+export function accessAuthKind(payload){return payload&&typeof payload.email==='string'&&payload.email.trim()?'person':'service_token'}
 export async function verifyAccessToken(request,cfg,{requireEmail=true,keys}={}) {
   const token=request.headers.get('Cf-Access-Jwt-Assertion');if(!token)return null;
   try {

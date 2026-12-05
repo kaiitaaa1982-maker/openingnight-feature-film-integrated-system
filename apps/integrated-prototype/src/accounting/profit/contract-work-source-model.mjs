@@ -13,7 +13,7 @@
 // - 受託費率・総製作費・節目は交渉の条件なので、ここでは読むだけで動かさない（FR-REV-KPI-018）
 // 段A の model（src/revenue/scenario/。PR #109）へは、段B #2 が rows を実績（facts）の源泉1として渡し、feeReceivedPeriodYen が null でない行の
 // feeReceivedPeriodYen の和を源泉1の実績（粗利と会社の売上）、received が false の節目を契約済みの入金の予定にする
-import {contractVersionComplete, milestoneAmounts} from '../../planning/contract-production/contract-production-model.mjs';
+import {contractVersionComplete, feeYenOf, markupBpsOf, milestoneAmounts} from '../../planning/contract-production/contract-production-model.mjs';
 
 export const CONTRACT_WORK_SOURCE_VERSION = 'contract-work-source.2026-10-11';
 // 稼ぎ方の参照表 earning_types.profit_source の源泉1（制作受託。移行 0012）
@@ -31,15 +31,19 @@ function checkWindow(period, closedMonth) {
 
 // 1つの案件の行（版のある案件）。complete が false の版は額を null にし、節目の月と割合だけを返す。
 // 節目の行の版の番号が案件の行の版と食い違う（別の時点に読んだ材料。store は同じ時点から読むので、ほかの呼び出し元の誤り）ときは、
-// 食い違う節目を使わず、版を揃っていない扱い（額 null）にする。古い版の受託費に新しい版の節目の割合を掛けた額を出さない
+// 食い違う節目を使わず、版を揃っていない扱い（額 null）にする。古い版の受託費に新しい版の節目の割合を掛けた額を出さない。
+// 受託費率が未入力の版（FR-REV-CWORK-035 の 2026-11-29 の改め）は受託費が分からないので、額を null にして rateUnentered を立てる（理由 contract_rate_unentered。
+// 0円で埋めない。FR-REV-KPI-006・FR-REV-YOJITSU-044）。0% の版は受託費 0円として数える
 function projectRow(project, ownRows, window) {
   const budgetYen = Number(project.budget_yen);
-  const feeYen = Number(project.fee_yen);
+  const feeYen = feeYenOf(project);
+  const rateUnentered = markupBpsOf(project) === null;
   const versionNo = Number(project.version_no);
   const own = ownRows.filter((m) => Number(m.version_no) === versionNo);
   const complete = own.length === ownRows.length && contractVersionComplete({milestone_count: project.milestone_count, recorded_milestones: own.length,
-    share_total_bps: sum(own, (m) => Number(m.share_bps))});
-  const amounts = complete ? new Map(milestoneAmounts({budgetYen, feeYen, milestones: own}).map((a) => [a.seq, a])) : null;
+    share_total_bps: sum(own, (m) => Number(m.share_bps)), same_version_rows: project.same_version_rows});
+  const amounts = complete && !rateUnentered ? new Map(milestoneAmounts({budgetYen, feeYen, milestones: own}).map((a) => [a.seq, a])) : null;
+  const known = amounts !== null;
   const milestones = own.map((m) => {
     const seq = Number(m.seq);
     const month = String(m.due_on).slice(0, 7);
@@ -50,10 +54,10 @@ function projectRow(project, ownRows, window) {
   const inPeriod = received.filter((m) => m.month >= window.from && m.month <= window.to);
   return {
     projectId: Number(project.project_id), code: project.code, title: project.title,
-    versionNo, budgetYen, markupBps: Number(project.markup_bps), feeYen, complete,
+    versionNo, budgetYen, markupBps: markupBpsOf(project), feeYen, complete, rateUnentered, reason: rateUnentered ? 'contract_rate_unentered' : null,
     receivedShareBps: complete ? sum(received, (m) => m.shareBps) : null,
-    feeReceivedTotalYen: complete ? sum(received, (m) => m.feeYen) : null,
-    feeReceivedPeriodYen: complete ? sum(inPeriod, (m) => m.feeYen) : null,
+    feeReceivedTotalYen: known ? sum(received, (m) => m.feeYen) : null,
+    feeReceivedPeriodYen: known ? sum(inPeriod, (m) => m.feeYen) : null,
     milestones,
   };
 }
@@ -87,6 +91,7 @@ export function contractWorkSource({projects, milestones}, {period, closedMonth}
   }
   return {
     definitionVersion: CONTRACT_WORK_SOURCE_VERSION, receiptBasis: RECEIPT_BASIS, window,
-    rows: rows.length ? rows : null, unknownCount: rows.filter((row) => !row.complete).length, unregistered, excluded,
+    rows: rows.length ? rows : null, unknownCount: rows.filter((row) => !row.complete).length,
+    rateUnenteredCount: rows.filter((row) => row.complete && row.rateUnentered).length, unregistered, excluded,
   };
 }

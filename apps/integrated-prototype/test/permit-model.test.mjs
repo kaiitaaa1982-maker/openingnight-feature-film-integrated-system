@@ -3,7 +3,8 @@
 // 窓口は土日と休みの日に開かない。日付は 2027 年の架空の予定（2027-01-01 は金曜）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyDeadline, pickupFrom, checkSpan, spanDays, rowAlert, isOpenDay, permitRow, filterRows, latestVersions} from '../src/preprod/permits/permit-model.mjs';
+import {applyDeadline, pickupFrom, checkSpan, spanDays, rowAlert, isOpenDay, permitRow, filterRows, latestVersions, permitViewerItems, permitRevisionBlocker} from '../src/preprod/permits/permit-model.mjs';
+import {viewerPlan, viewerPosition} from '../src/source-documents/source-viewer-model.mjs';
 
 test('中1日の提出先で土曜に使うなら、金曜に受け取り、その2つ前の窓口の日（水曜）が申請の最終日', () => {
   assert.deepEqual(applyDeadline({useOn: '2027-01-16', leadBusinessDays: 1}), {pickupBy: '2027-01-15', applyBy: '2027-01-13'});
@@ -66,4 +67,55 @@ test('一覧の行は最新の版から作り、作品・種類・提出先・�
   assert.deepEqual(filterRows(rows, {workId: 5}).map((r) => r.id), [1]);
   assert.deepEqual(filterRows(rows, {officeId: 11, state: 'submitted'}).map((r) => r.id), [2]);
   assert.deepEqual(filterRows(rows, {}).map((r) => r.id), [1, 2]);
+});
+
+test('許可申請の書類は、結び付けた順のまま見る画面の並びになり、書類の種類を札にし、前後はその申請の書類の中で止まる', () => {
+  const items = permitViewerItems([
+    {id: 7, document_id: '31', role: 'application', file_name: '架空_申請書.pdf', byte_length: 2000, media_type: 'application/pdf'},
+    {id: 8, document_id: 32, role: 'sketch', file_name: '架空_略図.png', byte_length: 500, media_type: null},
+    {id: 9, document_id: 33, role: 'permit', file_name: '架空_許可証.svg', byte_length: 400, media_type: 'image/svg+xml'},
+  ]);
+  assert.deepEqual(items.map((d) => [d.id, d.tag]), [[31, '申請書'], [32, '略図'], [33, '許可証']]);
+  assert.deepEqual(items.map((d) => viewerPlan(d).mode), ['pdf', 'image', 'app'], '記録の media_type が SVG の書類は描かない');
+  assert.equal(viewerPosition(items, 31).prev, null);
+  assert.equal(viewerPosition(items, 33).next, null);
+  assert.equal(viewerPosition(items, 32).next.id, 33);
+  assert.deepEqual(permitViewerItems(undefined), []);
+  assert.ok(items.every((d) => !('contentPath' in d) && !('downloadHref' in d)), '保管庫の指定が無ければ、原本の置き場の受け口のまま');
+});
+
+test('作品の保管庫に置いた書類だけ、保管庫の受け口から読む（保管庫に無い書類と、作品が分からないときは原本の置き場の受け口のまま）', () => {
+  const documents = [
+    {id: 7, document_id: '31', role: 'application', file_name: '架空_申請書.pdf', byte_length: 2000, media_type: 'application/pdf'},
+    {id: 8, document_id: 32, role: 'sketch', file_name: '架空_略図.png', byte_length: 500, media_type: null},
+  ];
+  const items = permitViewerItems(documents, {workId: 3, placedIds: [31, '99']});
+  assert.equal(items[0].contentPath, '/preprod/works/3/documents/31/content');
+  assert.equal(items[0].downloadHref, '/api/preprod/works/3/documents/31/content');
+  assert.equal(items[1].contentPath, undefined, '保管庫に無い書類');
+  assert.equal(items[1].downloadHref, undefined);
+  for (const workId of [null, 0, -1, '3/../x', 1.5]) {
+    assert.ok(permitViewerItems(documents, {workId, placedIds: [31, 32]}).every((d) => d.contentPath === undefined), `作品が ${workId} のときは道を作らない`);
+  }
+});
+
+test('FR-CORE-DATA-071 許可申請の書類は、置き場の原本で最新の版のときだけ直した版を置ける。保管庫で読む書類（受け口の印）・古い版・置き場の外は理由を返す', () => {
+  const documents = [
+    {id: 7, document_id: 31, role: 'application', file_name: '架空_申請書.xlsx', byte_length: 2000, media_type: null, storage: 'external', has_newer: false, in_vault: false, latest_id: null},
+    {id: 8, document_id: 32, role: 'sketch', file_name: '架空_略図.png', byte_length: 500, media_type: null, storage: 'external', has_newer: true, in_vault: false, latest_id: 40},
+    {id: 9, document_id: 33, role: 'permit', file_name: '架空_許可証.pdf', byte_length: 400, media_type: null, storage: 'inline', has_newer: false, in_vault: false},
+    {id: 10, document_id: 34, role: 'other', file_name: '架空_地図.pdf', byte_length: 400, media_type: null, storage: 'external', has_newer: false, in_vault: true},
+    {id: 11, document_id: 35, role: 'notice', file_name: '架空_通知書.pdf', byte_length: 400, media_type: null, storage: 'external', has_newer: true, in_vault: false},
+  ];
+  // 保管庫の一覧（placedIds）を渡さなくても、受け口の印で保管庫の受け口から読む
+  const items = permitViewerItems(documents, {workId: 3});
+  assert.deepEqual(items.map((d) => [d.id, d.external, d.hasNewer, d.latestId, d.contentPath ?? null]),
+    [[31, true, false, null, null], [32, true, true, 40, null], [33, false, false, null, null], [34, true, false, null, '/preprod/works/3/documents/34/content'], [35, true, true, null, null]]);
+  const blockers = items.map((d) => permitRevisionBlocker(d, {canRevise: true}));
+  assert.equal(blockers[0], null);
+  assert.equal(blockers[1], '新しい版があります。新しい版を開いて置いてください');
+  assert.equal(blockers[2], '直した版を置けるのは、置き場（R2）の原本だけです');
+  assert.equal(blockers[3], '作品の保管庫から開いた原本です。直した版は原本の置き場で開いて置いてください');
+  assert.equal(blockers[4], '新しい版があります。新しい版を開いて置いてください', '制作担当の応答（latest_id なし）でも古い版と分かる');
+  assert.equal(permitRevisionBlocker(items[0], {canRevise: false}), '直した版を置く権限がありません');
 });

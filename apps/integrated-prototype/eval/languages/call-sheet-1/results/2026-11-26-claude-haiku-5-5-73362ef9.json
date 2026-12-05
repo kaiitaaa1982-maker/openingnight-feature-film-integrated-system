@@ -1,0 +1,11 @@
+{
+  "date": "2026-11-26",
+  "model": "claude-haiku-5-5",
+  "language": "call-sheet/1",
+  "guideHash": "73362ef93fcc441d",
+  "total": 20,
+  "passed": 20,
+  "factsMatched": 20,
+  "answered": 20,
+  "failedCases": []
+}

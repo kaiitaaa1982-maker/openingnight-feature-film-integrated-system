@@ -11,7 +11,9 @@ const bad=(c,error,status=400,details)=>c.json({ok:false,error,details},status),
 // 台本・報告書の取り込みの表（src/workflow.sql）は LocalDatabase と pg/schema.sql がすでに持つ
 async function fixture({t}={}){
   const db=await openTestDb({t});
-  const app=new Hono();app.use('/api/*',async(c,next)=>{c.set('identity',{org_id:Number(c.req.header('x-org')||1),user_id:Number(c.req.header('x-user')||1),role:c.req.header('x-role')||'admin'});await next()});
+  // 入口の印（src/cloud-worker.mjs・src/cloud-security.mjs が付ける形）。既定は人のログイン。x-auth: service_token はサービストークン（AI）、x-auth: none は印の無い identity
+  const marks=kind=>kind==='service_token'?{via:'service_token',auth_kind:'service_token'}:kind==='none'?{}:{via:'access',auth_kind:'person'};
+  const app=new Hono();app.use('/api/*',async(c,next)=>{c.set('identity',{org_id:Number(c.req.header('x-org')||1),user_id:Number(c.req.header('x-user')||1),role:c.req.header('x-role')||'admin',...marks(c.req.header('x-auth'))});await next()});
   const permittedProjects=async(_db,i)=>_db.all('SELECT id FROM projects WHERE org_id=?',[i.org_id]);
   const settlementWork=async(i,workId)=>db.get('SELECT id,project_id FROM works WHERE org_id=? AND id=?',[i.org_id,workId]);
   const extractDocument=async({name,base64})=>{const raw=Buffer.from(base64,'base64'),hash=await sha256(raw.toString('base64'));return {name,byteLength:raw.length,rawSha256:hash,extractorName:'test-local',extractorVersion:'1',status:'extracted',documentType:name.endsWith('.csv')?'workbook':'text',text:'S01',scenes:[{sceneNo:'S01',location:'港',dayNight:'D',synopsis:'架空',cast:[],estimatedMinutes:null}],sheets:name.endsWith('.csv')?[{name:'CSV',rows:[['report id','gross sales'],['R1','1100']]}]:undefined}};
@@ -79,4 +81,31 @@ test('FR-PROD-SCHED-004 FR-PROD-SCHED-007 FR-PROD-SCHED-011 FR-PROD-SCHED-014 2�
   const later=await plan('ep9b.txt',[scene('9-2',10)],200);assert.equal(later.preview.data.proposal.commitAllowed,true);
   await db.run('UPDATE shooting_days SET version=version+1');
   const stale=await commit(later);assert.equal(stale.status,409);assert.match(stale.data.error,/撮影日が日程案を作ったあとに更新/);
+});
+
+test('FR-PROD-SCHED-110 サービストークン（AI）の管理者は日程案までは作れるが、台本・日程の確定は 403 で断られて何も書かれず、人のログインの管理者は同じ日程案を確定できる',async(t)=>{
+  const {db,req}=await fixture({t});
+  const ai={'x-auth':'service_token'};
+  const upload=await req('/workflow/artifacts/extract',{kind:'script',workId:1,name:'ai-confirm.txt',base64:Buffer.from('AI-S01 / DAY\nfiction').toString('base64')},ai);assert.equal(upload.status,201);
+  const artifactId=upload.data.artifactId;
+  const review=await req(`/workflow/scripts/${artifactId}/review`,{scenes:[{sceneNo:'AI-S01',location:'港',dayNight:'D',synopsis:'架空',cast:[],estimatedMinutes:60}]},ai);assert.equal(review.status,201);
+  const preview=await req(`/workflow/scripts/${artifactId}/schedule-preview`,{reviewId:review.data.reviewId,unit:'A班',dates:[{date:'2026-10-01',budgetMinutes:60}],availability:{cast:{},locations:{港:['2026-10-01']}}},ai);
+  assert.equal(preview.status,200);assert.equal(preview.data.proposal.commitAllowed,true);
+  const count=async sql=>Number((await db.get(sql,[artifactId])).n);
+  const rows=async()=>({scenes:Number((await db.get("SELECT COUNT(*) AS n FROM scenes WHERE org_id=1 AND scene_no='AI-S01'")).n),days:Number((await db.get('SELECT COUNT(*) AS n FROM shooting_days WHERE org_id=1')).n),
+    assignments:Number((await db.get('SELECT COUNT(*) AS n FROM day_scene_assignments WHERE org_id=1')).n),commits:await count('SELECT COUNT(*) AS n FROM workflow_script_commits WHERE org_id=1 AND artifact_id=?'),
+    consumed:Number((await db.get('SELECT consumed FROM workflow_schedule_previews WHERE token=?',[preview.data.token])).consumed),audits:Number((await db.get("SELECT COUNT(*) AS n FROM audit_log WHERE entity_type='workflow_script_commit'")).n)});
+  const before=await rows();
+  assert.deepEqual(before,{scenes:0,days:0,assignments:0,commits:0,consumed:0,audits:0});
+  // サービストークンの管理者（confirmed: true を付けても）と、入口の印の無い identity は断る
+  for(const headers of [ai,{'x-auth':'none'}]){
+    const denied=await req(`/workflow/scripts/${artifactId}/commit`,{token:preview.data.token,confirmed:true},headers);
+    assert.equal(denied.status,403,JSON.stringify(denied.data));
+    assert.equal(denied.data.error,'確定は人のログインで行ってください。AI は「まず登録」までです');
+    assert.deepEqual(await rows(),before,'確定の印・シーン・撮影日・割り当て・監査の記録は増えず、日程案の控えも使われない');
+  }
+  // 人のログインの管理者は、同じ日程案の控えで確定できる
+  const done=await req(`/workflow/scripts/${artifactId}/commit`,{token:preview.data.token,confirmed:true});
+  assert.equal(done.status,201,JSON.stringify(done.data));
+  assert.deepEqual(await rows(),{scenes:1,days:1,assignments:1,commits:1,consumed:1,audits:1});
 });

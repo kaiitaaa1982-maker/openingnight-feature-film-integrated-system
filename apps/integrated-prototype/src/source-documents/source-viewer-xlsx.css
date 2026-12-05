@@ -1,0 +1,67 @@
+/* 見る画面の Excel（XlsxView.jsx）。docs/design/integrated-system-visual.md の §1 の7色・角丸0・影なしと、§7 の表の見た目
+   （左に行番号・上に列見出し・細い升目・見出しと行番号は var(--soft) の地で固定・選んだセルは var(--ink) の 2px の枠）。
+   原本の塗りは色を出さず var(--soft) の面にする（計画の判断5）。トークンは source-viewer.css の .sv にある */
+
+.sv-xl { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--paper); }
+
+/* 数式の欄: 選んだセルの番地・fx・式か値（長い式は横に送れる） */
+.sv-fx { flex: 0 0 auto; display: flex; align-items: stretch; min-height: 44px; border-bottom: 1px solid var(--ink); }
+.sv-fx-ref { flex: 0 0 88px; display: flex; align-items: center; padding: 0 10px; border-right: 1px solid var(--rule); font-size: 14px; white-space: nowrap; overflow: hidden; }
+.sv-fx-mark { flex: 0 0 40px; display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--rule); color: var(--faint); font-style: italic; font-size: 14px; }
+.sv-fx-val { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; padding: 0 10px; white-space: nowrap; overflow-x: auto; font-size: 14px; font-variant-numeric: tabular-nums; }
+.sv-fx-val.note { color: var(--sub); }
+
+/* 表の枠。中で縦横に送る（ページ全体は横にはみ出さない） */
+.sv-xgrid { flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--paper); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.sv .sv-xgrid:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.sv-xcanvas { position: relative; }
+.sv-xhead { position: sticky; top: 0; z-index: 4; display: flex; height: 28px; }
+.sv-xcorner { position: sticky; left: 0; z-index: 5; flex: 0 0 48px; height: 28px; background: var(--soft); border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.sv-xcols { position: relative; flex: 0 0 auto; height: 28px; background: var(--soft); }
+.sv-xbody { display: flex; }
+.sv-xrows { position: sticky; left: 0; z-index: 3; flex: 0 0 48px; background: var(--soft); }
+.sv-xcells { position: relative; flex: 0 0 auto; background: var(--paper); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* 列見出し（A・B・C）と行番号。選んだセルの列と行は var(--rule) の地 */
+.xh, .xr { position: absolute; display: flex; align-items: center; justify-content: center; background: var(--soft); font-size: 12px; font-weight: 400; user-select: none; -webkit-user-select: none; }
+.xh { top: 0; height: 28px; color: var(--sub); border-right: 1px solid var(--rule); border-bottom: 1px solid var(--ink); }
+.xr { left: 0; width: 48px; color: var(--faint); border-right: 1px solid var(--ink); border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+.xh.on, .xr.on { background: var(--rule); color: var(--ink); }
+
+/* セル。升目は var(--rule) の細い線、原本の罫線は var(--ink)（1 = 細い、2 = 太い。二重線も太いにまとめる） */
+.xc { position: absolute; display: flex; align-items: center; padding: 0 4px; overflow: hidden; white-space: nowrap; background: var(--paper);
+  border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); cursor: cell; user-select: none; -webkit-user-select: none; }
+.xc .xt { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.xc.al-left .xt { text-align: left; }
+.xc.al-center .xt { text-align: center; }
+.xc.al-right .xt { text-align: right; }
+/* 計算結果の無い式のセル。数の列に並ぶことが多いので、寄せの指定より先に右へ寄せる */
+.xc .xt.xq { color: var(--faint); font-weight: 400; text-align: right; }
+.xc.b { font-weight: 700; }
+.xc.fill { background: var(--soft); }
+.xc.er1 { border-right: 1px solid var(--ink); }
+.xc.er2 { border-right: 2px solid var(--ink); }
+.xc.eb1 { border-bottom: 1px solid var(--ink); }
+.xc.eb2 { border-bottom: 2px solid var(--ink); }
+.xc.wrap { align-items: flex-start; padding-top: 4px; }
+.xc.wrap .xt { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; max-height: 100%; }
+/* 左寄せの文字は右の空いたセルへはみ出す（Excel と同じ）。文字の下の升目だけ隠す */
+.xc.spill { overflow: visible; z-index: 1; }
+.xc.spill .xs { display: block; flex: 0 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: inherit; }
+.sv-xsel { position: absolute; z-index: 2; border: 2px solid var(--ink); pointer-events: none; }
+.sv-xempty { flex: 1 1 auto; min-height: 0; display: flex; background: var(--soft); }
+
+/* 下: シートのタブと、非表示・上限の札 */
+.sv-xfoot { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 12px; border-top: 1px solid var(--ink); }
+.sv-xtabs { display: flex; min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.sv .sv-xtabs button { flex: 0 0 auto; min-width: 72px; border-top: 0; }
+.sv .sv-xtabs button + button { border-left: 0; }
+.sv .sv-xtabs button[aria-pressed="true"], .sv .sv-xtabs button[aria-pressed="true"]:hover { color: var(--paper); background: var(--ink); font-weight: 700; }
+.sv-xstat { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; padding: 0 12px; color: var(--sub); font-size: 13px; }
+.sv-xcut { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); }
+
+@media (max-width: 760px) {
+  .sv-fx-ref { flex-basis: 64px; padding: 0 8px; }
+  .sv-fx-mark { flex-basis: 32px; }
+  .sv-xstat { margin-left: 0; padding: 0 8px; }
+}

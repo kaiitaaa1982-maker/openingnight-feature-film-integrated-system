@@ -45,7 +45,7 @@ export async function fixture({t, kind, mode = 'local', makeDb = null} = {}) {
   const authenticate = async (request) => {
     const email = request.headers.get('x-test-user') || ADMIN;
     const user = await inner.get('SELECT u.id AS user_id, u.email, u.display_name, m.org_id, m.role, m.expires_at FROM users u JOIN memberships m ON m.user_id=u.id WHERE u.email=? ORDER BY m.org_id LIMIT 1', [email]);
-    return user ? {...user} : null;
+    return user ? {...user, auth_kind: 'person'} : null; // 人のログインの印（Worker がメールつき JWT に付ける。FR-CORE-DATA-067）
   };
   const app = createApp({db, mode, extractDocument, authenticate});
   const cookies = {};

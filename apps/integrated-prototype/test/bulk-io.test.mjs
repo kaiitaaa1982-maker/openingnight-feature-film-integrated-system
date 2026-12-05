@@ -199,7 +199,7 @@ test('after updating legacy expenses, only the rows just saved are read back (no
 
 test('in the cloud (Worker) mode, a file that needs more statements than one D1 batch allows is stopped at preview with the row count to split into', async (t) => {
   const db = await openTestDb({t});
-  const identity = {org_id: 1, user_id: 1, role: 'admin', email: 'admin@openingnight.invalid', expires_at: null};
+  const identity = {org_id: 1, user_id: 1, role: 'admin', email: 'admin@openingnight.invalid', expires_at: null, auth_kind: 'person'};
   const app = createApp({db, mode: 'worker', authenticate: async () => identity});
   const headerNames = BULK_ENTITIES.products.columns.map((c) => c.header);
   const byKey = (n) => ({sku: `SKU-BULK-${n}`, name: `架空の商品${n}`, channel: '配信', alloc_work_1: 'WRK-DEMO', alloc_rate_1: '100'});

@@ -1,4 +1,4 @@
-// 企画の試算の写しを、案件×月の予測の版として取り込む受け口（フェーズ1の仕様書 #13。要件 FR-REV-YOJITSU-023・026）。
+// 企画の試算の写しを、案件×月の予測の版として取り込む受け口（フェーズ1の仕様書 #13。要件 FR-REV-YOJITSU-023・026）と、その読み戻し（FR-REV-YOJITSU-046）。
 // 本文は trials_snapshot.json の形の写し（snapshot）と、試算のファイル名の頭 → 案件コード（projects。build_yojitsu.py の「試算の案件」と同じ形）、
 // 窓口の売上と出資を入れる区分マスタのコード（categories: {channel, investment}）、行の状態（status。既定は監督申告）、予測に使わない窓口の項目
 // （excludedItems）。xlsx と Excel の COM は統合システムに持ち込まない（写しは代表の手元の extract_trials.ps1 が作る。U-3）。
@@ -6,7 +6,7 @@
 // 書き込みは revenue-store の addForecastVersions が全部の冊を1回の batch にまとめる（照合が合わない冊が1つでもあれば何も書かない）
 import {listCashflowCategories, readProjectClassifications} from '../../planning/planning-store.mjs';
 import {ASSUMPTION_STATUSES} from '../../planning/project/project-model.mjs';
-import {FORECAST_BATCH_STATEMENTS, addForecastVersions, readForecastVersions} from '../revenue-store.mjs';
+import {FORECAST_BATCH_STATEMENTS, addForecastVersions, readForecastVersions, readForecasts} from '../revenue-store.mjs';
 import {normalizeForecastVersionInput} from './forecast-model.mjs';
 import {planTrialImport} from './trial-import-model.mjs';
 import {dbErrorKind, isUniqueViolation} from '../../data-platform/db-errors.mjs';
@@ -77,5 +77,22 @@ export function registerForecastImportRoutes(app, {db, bad, body, permittedProje
       throw error;
     }
     return c.json({ok: true, imported, skipped: plan.skipped, checks: plan.checks}, imported.length ? 201 : 200);
+  });
+
+  // 案件の予測の版を読み戻す（FR-REV-YOJITSU-046）。取り込んだ写しの行を、取り込み元の JSON と突き合わせるために使う。
+  // ?projectId=<案件の id>（1件）、?history=1 で前の版も返す（前の版の行は used が偽）。権限は取り込みと同じ: 財務の権限のある案件だけ、制作担当は 403。
+  // 権限の無い案件と別の組織の案件は、有無を見せず同じ 403
+  app.get('/api/revenue/forecast-versions', async (c) => {
+    const identity = c.get('identity');
+    if (identity.role === 'production') return bad(c, 'この役割では予測を読めません', 403);
+    const raw = c.req.query('projectId');
+    const projectId = /^[1-9]\d{0,15}$/.test(raw ?? '') ? Number(raw) : null;
+    if (!Number.isSafeInteger(projectId)) return bad(c, 'projectId（案件の id。1以上の整数）を渡してください', 400, {field: 'projectId'});
+    const history = c.req.query('history');
+    if (history !== undefined && history !== '1') return bad(c, 'history は 1 だけを受け取ります', 400, {field: 'history'});
+    const allowed = new Set((await permittedProjects(db, identity, true)).map((row) => Number(row.id)));
+    if (!allowed.has(projectId)) return bad(c, '予測を読む案件への権限がありません', 403);
+    const versions = await readForecasts(db, identity.org_id, [projectId], {history: history === '1'});
+    return c.json({ok: true, projectId, versions});
   });
 }

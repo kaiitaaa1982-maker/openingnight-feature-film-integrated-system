@@ -1236,3 +1236,207 @@ ALTER TABLE "shooting_scene_reads" DISABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS rls_org_member ON "shooting_scene_result_reads";
 ALTER TABLE "shooting_scene_result_reads" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "budget_read_previews";
+ALTER TABLE "budget_read_previews" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_location_parkings";
+ALTER TABLE "production_location_parkings" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "source_document_revisions";
+ALTER TABLE "source_document_revisions" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_location_points";
+ALTER TABLE "production_location_points" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_location_point_photos";
+ALTER TABLE "production_location_point_photos" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_location_scouts";
+ALTER TABLE "production_location_scouts" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_location_scout_stops";
+ALTER TABLE "production_location_scout_stops" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_location_layouts";
+ALTER TABLE "production_location_layouts" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_location_zones";
+ALTER TABLE "production_location_zones" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_location_wires";
+ALTER TABLE "production_location_wires" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_location_equipment";
+ALTER TABLE "production_location_equipment" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_location_layout_photos";
+ALTER TABLE "production_location_layout_photos" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_character_tier_heads";
+ALTER TABLE "production_character_tier_heads" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_character_tiers";
+ALTER TABLE "production_character_tiers" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_room_assignments";
+ALTER TABLE "production_room_assignments" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_room_assignment_rows";
+ALTER TABLE "production_room_assignment_rows" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_road_use_requests";
+ALTER TABLE "production_road_use_requests" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "compensation_lines";
+ALTER TABLE "compensation_lines" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "planning_outline_versions";
+ALTER TABLE "planning_outline_versions" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "planning_outline_lines";
+ALTER TABLE "planning_outline_lines" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "planning_trial_books";
+ALTER TABLE "planning_trial_books" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "planning_trial_book_scenarios";
+ALTER TABLE "planning_trial_book_scenarios" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "planning_trial_book_channels";
+ALTER TABLE "planning_trial_book_channels" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "planning_trial_book_months";
+ALTER TABLE "planning_trial_book_months" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "royalty_term_drafts";
+ALTER TABLE "royalty_term_drafts" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "royalty_term_draft_decisions";
+ALTER TABLE "royalty_term_draft_decisions" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "source_gdrive_documents";
+ALTER TABLE "source_gdrive_documents" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "shooting_transition_rule_versions";
+ALTER TABLE "shooting_transition_rule_versions" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_character_prep_versions";
+ALTER TABLE "production_character_prep_versions" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_transition_marks";
+ALTER TABLE "production_transition_marks" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "compensation_delegations";
+ALTER TABLE "compensation_delegations" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "contract_production_version_numbers";
+ALTER TABLE "contract_production_version_numbers" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "contract_production_versions_v2";
+ALTER TABLE "contract_production_versions_v2" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "contract_production_milestones_v2";
+ALTER TABLE "contract_production_milestones_v2" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "partner_legal_forms";
+ALTER TABLE "partner_legal_forms" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "remainder_terms_versions";
+ALTER TABLE "remainder_terms_versions" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "remainder_terms_parties";
+ALTER TABLE "remainder_terms_parties" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "remainder_terms_fees";
+ALTER TABLE "remainder_terms_fees" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "remainder_terms_destinations";
+ALTER TABLE "remainder_terms_destinations" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "work_role_grants";
+ALTER TABLE "work_role_grants" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "remainder_closings";
+ALTER TABLE "remainder_closings" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "remainder_closing_lines";
+ALTER TABLE "remainder_closing_lines" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "remainder_close_marks";
+ALTER TABLE "remainder_close_marks" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "road_use_ai_calls";
+ALTER TABLE "road_use_ai_calls" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "road_use_ai_results";
+ALTER TABLE "road_use_ai_results" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "business_data_sync_runs";
+ALTER TABLE "business_data_sync_runs" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_road_use_marks";
+ALTER TABLE "production_road_use_marks" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_road_use_phrases";
+ALTER TABLE "production_road_use_phrases" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_road_use_details";
+ALTER TABLE "production_road_use_details" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "cast_members";
+ALTER TABLE "cast_members" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "cast_managers";
+ALTER TABLE "cast_managers" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "cast_cm_conflicts";
+ALTER TABLE "cast_cm_conflicts" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "cast_role_links";
+ALTER TABLE "cast_role_links" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "cast_ng_receipts";
+ALTER TABLE "cast_ng_receipts" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "cast_ng_days";
+ALTER TABLE "cast_ng_days" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "script_review_agreements";
+ALTER TABLE "script_review_agreements" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "post_schedule_versions";
+ALTER TABLE "post_schedule_versions" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "line_ledger_versions";
+ALTER TABLE "line_ledger_versions" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "permit_applicant_versions";
+ALTER TABLE "permit_applicant_versions" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "production_road_use_leads";
+ALTER TABLE "production_road_use_leads" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "remainder_payouts";
+ALTER TABLE "remainder_payouts" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "script_revisions";
+ALTER TABLE "script_revisions" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "script_revision_scenes";
+ALTER TABLE "script_revision_scenes" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "script_revision_scene_roles";
+ALTER TABLE "script_revision_scene_roles" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "script_scene_matches";
+ALTER TABLE "script_scene_matches" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "budget_driver_marks";
+ALTER TABLE "budget_driver_marks" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "budget_outlook_settings";
+ALTER TABLE "budget_outlook_settings" DISABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rls_org_member ON "outlook_advices";
+ALTER TABLE "outlook_advices" DISABLE ROW LEVEL SECURITY;

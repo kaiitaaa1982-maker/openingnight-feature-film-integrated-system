@@ -55,7 +55,9 @@ export function chooseMembership(memberships, requested) {
 }
 
 // 認証済みの利用者（{user_id,email,display_name}）に、Cookie で選んだ組織（無効なら既定）の所属を付けて返す。
-// org_fallback は「選んだ組織が無効で既定へ戻した」印（requested_org_id が選んでいた組織）
+// org_fallback は「選んだ組織が無効で既定へ戻した」印（requested_org_id が選んでいた組織）。
+// org_kind は選んだ組織の本番・デモの印（organizations.kind を所属と同じ文で読んだ値。画面から届いた値は使わない）。
+// 業務データの置き場を使ってよいかを Worker が決めるときに読む（source-documents/business-data-bucket.mjs の businessDataPortsFor）
 export async function identityForUser(db, user, cookieHeader, now = Date.now()) {
   if (!user) return null;
   const requested = requestedOrgId(cookieHeader, user.user_id);
@@ -63,7 +65,7 @@ export async function identityForUser(db, user, cookieHeader, now = Date.now()) 
   if (!chosen) return null;
   return {
     user_id: user.user_id, email: user.email, display_name: user.display_name, org_id: chosen.org_id, role: chosen.role, expires_at: chosen.expires_at ?? null,
-    requested_org_id: requested, org_fallback: requested != null && chosen.org_id !== requested,
+    org_kind: chosen.org_kind ?? null, requested_org_id: requested, org_fallback: requested != null && chosen.org_id !== requested,
   };
 }
 

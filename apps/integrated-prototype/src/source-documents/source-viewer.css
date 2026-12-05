@@ -1,0 +1,133 @@
+/* 見る画面（SourceViewer.jsx）。docs/design/integrated-system-visual.md のトークン（色7つ・角丸0・影なし・書体2つ）。
+   body の直下に重ねて出すので、置き場・許可申請の CSS（と外枠の nav を grid にする決まり）を受けない。共通の button の色はここで打ち消す */
+.sv {
+  --ink: #111111;
+  --paper: #ffffff;
+  --soft: #f3f1ec;
+  --sub: #5e5850;
+  --faint: #6b655c;
+  --rule: #cfc8ba;
+  --red: #b3261e;
+  --jp: "Noto Sans JP", "Yu Gothic", "Hiragino Sans", "Meiryo", sans-serif;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--jp);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.sv:not([open]) { display: none; }
+.sv::backdrop { background: #111111; }
+.sv *, .sv *::before, .sv *::after { box-sizing: border-box; border-radius: 0; box-shadow: none; }
+.sv :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sv .num { font-variant-numeric: tabular-nums; }
+
+/* ボタンと「アプリで開く」。押せる大きさは 44px 以上 */
+.sv button, .sv a.sv-app {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; min-width: 44px; padding: 0 12px;
+  font: inherit; font-weight: 400; color: var(--ink); background: var(--paper);
+  border: 1px solid var(--ink); cursor: pointer; white-space: nowrap; text-decoration: none;
+}
+.sv button:hover:not(:disabled) { color: var(--ink); background: var(--soft); border-color: var(--ink); }
+/* 押せないボタンも、そこにあることは読めるようにする（文字は薄い灰ではなく補助の灰） */
+.sv button:disabled { color: var(--faint); background: var(--soft); border-color: var(--rule); cursor: default; }
+.sv a.sv-app { color: var(--paper); background: var(--ink); font-weight: 700; }
+.sv a.sv-app:hover { color: var(--paper); background: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* 上の帯: 閉じる・ファイル名と n / N・前へ次へ・アプリで開く */
+.sv-band { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border-bottom: 2px solid var(--ink); }
+.sv-name { flex: 1 1 200px; min-width: 0; display: flex; align-items: baseline; gap: 10px; }
+.sv-name h2 { flex: 0 1 auto; min-width: 0; margin: 0; padding: 0; border: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 800; }
+.sv-pos { color: var(--faint); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sv-files { display: flex; }
+.sv-files button + button { border-left: 0; }
+
+/* 二段目: 種類・大きさと、種類ごとの道具（写真の拡大・回転、PDF のページ） */
+.sv-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 52px; padding: 4px 12px; border-bottom: 1px solid var(--rule); }
+.sv-meta { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--faint); font-size: 12px; }
+.sv-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 6px; color: var(--ink); background: var(--paper); border: 1px solid var(--ink); font-size: 12px; white-space: nowrap; }
+.sv-tag.weak { color: var(--sub); border-color: var(--rule); }
+.sv-tools { display: flex; flex-wrap: wrap; align-items: center; margin-left: auto; }
+.sv-tools > button + .sv-count, .sv-tools > .sv-count + button { border-left: 0; }
+.sv-tools > .sv-gap { margin-left: 8px; }
+.sv-count { display: inline-flex; align-items: center; justify-content: center; min-width: 72px; min-height: 44px; padding: 0 8px; border: 1px solid var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* 中身。小さければ真ん中、大きければ左上から巻き取れる（margin: auto） */
+.sv-stage { flex: 1; min-height: 0; display: flex; overflow: auto; background: var(--soft); -webkit-overflow-scrolling: touch; }
+.sv-stage[data-dark="true"] { background: var(--ink); }
+.sv-fit { margin: auto; flex: 0 0 auto; padding: 16px; display: grid; gap: 8px; justify-items: center; }
+.sv-photo { position: relative; overflow: visible; }
+.sv-photo img { position: absolute; left: 50%; top: 50%; max-width: none; max-height: none; transform-origin: 50% 50%; user-select: none; }
+.sv-page { display: block; background: var(--paper); border: 1px solid var(--rule); max-width: none; }
+.sv-state { margin: auto; padding: 24px; color: var(--sub); }
+
+/* 描かないとき: 種類の札と、目立たせた「アプリで開く」 */
+.sv-none { margin: auto; display: grid; justify-items: center; gap: 16px; max-width: 560px; padding: 24px 16px; text-align: center; }
+.sv-none p { margin: 0; color: var(--sub); overflow-wrap: anywhere; }
+.sv-big { display: inline-flex; align-items: center; justify-content: center; min-width: 96px; height: 72px; padding: 0 16px; font-size: 22px; font-weight: 800; background: var(--paper); border: 2px solid var(--ink); }
+.sv-none a.sv-app { min-width: 200px; min-height: 52px; font-size: 16px; }
+
+/* 版（手順4b）: 直した版を置く・版の帯・旧版の1行・落とせない理由・落とす所 */
+.sv button.sv-primary { color: var(--paper); background: var(--ink); font-weight: 700; }
+.sv button.sv-primary:hover:not(:disabled) { color: var(--paper); background: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.sv-versions { display: flex; align-items: center; }
+.sv-versions > button + .sv-count, .sv-versions > .sv-count + button { border-left: 0; }
+.sv-newer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 6px 12px; background: var(--soft); border-bottom: 1px solid var(--ink); }
+.sv-newer-text { font-weight: 800; }
+.sv-version-list { padding: 4px 12px 8px; border-bottom: 1px solid var(--ink); background: var(--paper); max-height: 40vh; overflow: auto; }
+.sv-version-list summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 800; cursor: pointer; list-style: none; }
+.sv-version-list summary::-webkit-details-marker { display: none; }
+.sv-version-list summary::before { content: '▶'; font-size: 12px; }
+.sv-version-list[open] summary::before { content: '▼'; }
+.sv-version-list table { width: auto; border-collapse: collapse; font-size: 14px; }
+.sv-version-list th, .sv-version-list td { border: 1px solid var(--rule); padding: 4px 10px; text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sv-version-list th { background: var(--soft); }
+.sv-version-list .sv-num { text-align: right; }
+.sv-version-list tr[aria-current="true"] td { font-weight: 800; background: var(--soft); }
+.sv-version-open { min-height: 36px; min-width: 44px; padding: 0 8px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; text-decoration: underline; }
+.sv-version-list summary:focus-visible, .sv-version-open:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sv-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+.sv-revise { display: grid; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--ink); }
+.sv-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 64px; padding: 8px 12px; border: 1px solid var(--rule); background: var(--paper); }
+.sv-drop[data-over="true"] { border-color: var(--ink); background: var(--soft); }
+.sv-drop-text { flex: 1 1 120px; color: var(--sub); }
+.sv .sv-pick { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 16px; margin: 0; font: inherit; font-weight: 700; color: var(--paper); background: var(--ink); border: 1px solid var(--ink); cursor: pointer; white-space: nowrap; }
+.sv-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.sv-pick:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sv-revise-line { margin: 0; }
+.sv-revise-line p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.sv-revise-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* スマホ: ファイル名を一段目に出し、ボタンは二段目に並べる */
+@media (max-width: 760px) {
+  .sv-band { padding: 6px 8px; gap: 6px 8px; }
+  .sv-band .sv-name { flex-basis: 100%; order: -1; }
+  .sv-band a.sv-app { margin-left: auto; }
+  .sv-sub { padding: 4px 8px; }
+  .sv-band .sv-revise-open { flex: 1 1 auto; }
+  .sv-versions { flex-basis: 100%; }
+  .sv-versions .sv-count { flex: 1 1 auto; }
+  .sv-newer, .sv-note, .sv-revise { padding: 6px 8px; }
+}
+
+/* 動画。暗い地に、画面に収まる大きさで出す（元より大きくはしない） */
+.sv-fill { width: 100%; height: 100%; padding: 16px; display: flex; align-items: center; justify-content: center; }
+.sv-video { display: block; max-width: 100%; max-height: 100%; background: #111111; }
+
+/* PDF の見る画面の入れ物（SourceViewer.jsx の PdfView）。並びは中身がそのまま担う。PowerPoint の画面がスライドの形を見せている間は隠す */
+.sv-pdf { display: contents; }
+.sv-pdf[hidden] { display: none; }

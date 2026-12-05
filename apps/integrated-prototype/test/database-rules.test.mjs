@@ -1,5 +1,6 @@
 // docs/rules/database.md の「移行の決まり」のうち、機械で守れる部分を確かめる。
-// main に入った移行は書き換えない（中身の指紋で守る）。番号は4桁の連番で、抜けも重複も無い。
+// main に入った移行は書き換えない（中身の指紋で守る）。適用済みの連番は4桁で、予約した欠番以外の抜けも重複も無い。
+// 新しいファイルは UTC の YYYYMMDDTHHMM_英小文字.sql。辞書順が「連番のあと時刻」にならない名前は落とす。
 // 0022 だけは別の枝（#145 の稟議の払込の取消）が使うので、この枝にファイルが無くても連番とみなす。
 // 0022 のファイルがこの枝にもあるときは、ふつうの連番（0021 の次が 0022、その次が 0023）に戻る。
 // 新しい移行を足す PR では、下の一覧に指紋を1行足す（足し忘れもこのテストが見つける）。
@@ -9,6 +10,7 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {migrationNameProblems} from '../scripts/migration-names.mjs';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
@@ -91,6 +93,66 @@ const MERGED = new Map([
   ['0068_production_actual_lines.sql', 'a75a3a3a3aea6086945dc118478f82e99a01186b4746d9939acec6736c595434'],
   // 香盤の読みの記録と、撮影の結果の行と読みの束の結び（会社ルートの plans/2026-11-20-genba-inbox.md の手順7。番号は仮）
   ['0069_shooting_scene_reads.sql', '82f67e5fd200bbd09f9fa3b29531caa45e4619f8407d6e1a03f520ed785dee53'],
+  // 予算書の読み取りの定義の予行（会社ルートの plans/2026-11-12-ingest-definitions.md の手順5。番号は仮。0068・0069 は #318 が使う）
+  ['0070_budget_read_previews.sql', '462991a02194ca542e282e27fde85afd2bce00188652ce2df54f94838ff31a75'],
+  // ロケ地の下の駐車場（会社ルートの plans/2026-11-22-location-parking.md の手順2。番号は仮）
+  ['0071_production_location_parkings.sql', '71453ced664497acc785a96d855b2fcff28b8a1b13598822db2ea73fbc65f326'],
+  // 原本の版の結び（会社ルートの plans/2026-11-22-source-viewer.md の手順4b。時刻つきの名前）
+  ['20261125T2054_source_document_revisions.sql', '019f9bcb06bb2fed6431ff628cd5507ca2d849c162d63fca0a82af46d29e50b9'],
+  // ロケ地の下の地点と写真の結び付き（会社ルートの plans/2026-11-23-location-scout.md の手順3）
+  ['20261126T1945_production_location_points.sql', 'ee2078dec628b94e1bdca0a58050574b083cd5b5c16084dd9afd4676231c8c37'],
+  // ロケハン香盤（会社ルートの plans/2026-11-23-location-scout.md の手順4）
+  ['20261126T1946_production_location_scouts.sql', 'a1035d0222e58dcf8d1cdfa19138725d33e540109422bd7b7791e4cc68bcbdf1'],
+  // ロケ地の配置図（区画・配線・備品・区画の写真）と喫煙スペース（会社ルートの plans/2026-11-23-location-scout.md の手順5a）
+  ['20261126T1947_production_location_layouts.sql', '1905f9a52a2640cf57f7f1a09e0fbc0e2fc13608a6b6d4c69a8d2a676921c298'],
+  // 役の格と部屋割り（会社ルートの plans/2026-11-23-location-scout.md の手順5b）
+  ['20261126T1948_production_room_assignments.sql', 'd3fce8b6f442028a0a0be39105b3dc69e47eafb7189220aa2d949c83f0fddc1a'],
+  // 道路使用の依頼（会社ルートの plans/2026-11-23-location-scout.md の手順6）
+  ['20261126T1949_production_road_use_requests.sql', '2c03f29df02ad9d49f636e31bdfea60386465567e8cddd7ed7fef4176646243d'],
+  // 報酬の行（会社ルートの plans/2026-10-08-phase1-five-second-yojitsu.md の香盤表 #17）
+  ['20261126T2350_compensation_lines.sql', '9343109d34355118afce98eabbb3ba8addbbfaf074887bb1b0483b017e952bb2'],
+  // 企画の骨子（会社ルートの plans/2026-11-23-kikaku-outline.md）
+  ['20261127T0001_planning_outlines.sql', '8ae33c3c6b9eed606b74dc138ba8175245eb5d68a95a605da72ec2c57082deed'],
+  // 企画の売上試算の写し（会社ルートの plans/2026-11-27-work-scenario-compare.md）
+  ['20261127T0405_planning_trial_books.sql', '08a7ddf9b8ae88637fe432132e8c56fcf84b9269bf36fabc36dbce7f0486812d'],
+  // ロイヤリティの条件版の下書き（2回の読み）と判定（会社ルートの plans/2026-11-23-deal-terms-language.md の段 B1）
+  ['20261127T0900_royalty_term_drafts.sql', 'dc15f91bf2ec222b59cf0278f16314be1a43076e1fb75175bd6356c581981797'],
+  // Google の文書の目印（会社ルートの plans/2026-11-22-source-viewer.md の手順8）
+  ['20261127T0901_source_gdrive_documents.sql', 'c4f3165e466aff339a84fd84903fff8159ab3e31e689bf239f2feeba87c755cf'],
+  // 撮影の切り替えの決まりと役の準備の分（会社ルートの plans/2026-11-24-shooting-transitions.md の手順3b）
+  ['20261127T0930_shooting_transitions.sql', '3e5122ee20351653056df9b7a7f51f610223c4472828e1796f79417dafadb4f8'],
+  // 取引先別リストのサービスの流通ID・並び順の列（2026-11-27 代表の判断 H-2。名前の頭の「流通ID｜」をやめる）
+  ['20261127T1230_partner_list_service_columns.sql', 'b23698d55952160b11b12281dd65fbf4b156d47d51eebccdd22bf0e60853188c'],
+  // 流通マスタの流通ID R007（レンタル・納品。2026-11-27 代表の判断）
+  ['20261127T2249_distribution_r007_rental_delivery.sql', 'd0a819e7ed93b4144c7d32ef4ddaa4145ddac1ffb754b6277d0495f64ce9fdfb'],
+  // 報酬の行の AI への委任（会社ルートの plans/2026-11-28-ai-compensation-entry.md）
+  ['20261128T0622_compensation_delegations.sql', '6dbae4c94da002095b7dbc6c981d14ea0c4c56ceea4b5fce7a2694217468aabb'],
+  // 受託費率を未入力・0〜100% で持つ受託制作の契約の版（会社ルートの plans/2026-11-28-production-money-line.md の手順7）
+  ['20261129T0802_contract_production_open_rate.sql', 'ce119ea31fb4c555c124af0850e677dfe4bb74bea2b57abc766f95445cf12695'],
+  // 取り分の条件の版と取引先の法人か個人か（同じ計画の手順7）
+  ['20261129T0803_remainder_terms.sql', '25cc99ef822adbc817c6835c58d0c37aa4b876b62f6890b97b546751671dc97d'],
+  // 作品ごとの役目（会社ルートの plans/2026-11-11-cast-list.md の PR-A。main の最後の移行のあとに置く）
+  ['20261130T0538_work_roles.sql', '4222de4d89265988723fe47ec0ab76db8e23f88ded3415cd2a2207d5805ed6b5'],
+  // 締め（実費の確定の記録）と、条件の版が確かめた時点の契約の版の番号（会社ルートの plans/2026-11-28-production-money-line.md の手順9）
+  ['20261130T2211_remainder_closings.sql', 'c80f87c3bee6a66aac858ee6791b77b12367e4c89524058094a27b94b5cdead3'],
+  ['20261201T0913_road_use_ai_runs.sql', 'f1e9f7d8a9b867085ed8144782a451ce78d0622683e5b54054ee94504265a87d'],
+  // 置き場（R2）の同期の記録（会社ルートの plans/2026-11-30-business-data-versions.md）
+  ['20261201T1617_business_data_sync_runs.sql', 'b08715a1a6938c0278c907c64c8bf6c9f464a29fa61384ef464084e4262cd747'],
+  ['20261202T0300_road_use_marks.sql', '47a038bb865d1293e4508a37beb43c367e415073702a3f1314b5bf5c06064399'],
+  ['20261202T0400_road_use_phrases.sql', '108c51f419cc469749a98749c09878d0bcf30f3a253a2a2649daa01d3b80ad84'],
+  ['20261202T0500_road_use_details.sql', '6208396ff328bd756f072cbdec4933dd2923cfa73ea23e77f1a52660bb619071'],
+  // キャスト一覧（会社ルートの plans/2026-11-11-cast-list.md の PR-B。main の最後の移行のあとに置く）
+  ['20261202T0600_cast_members.sql', '9ec2ffcb240f5b3ab7014f99f40592492652c7367c5d5710b6b05b680e10d87a'],
+  // キャストの NG 日（会社ルートの plans/2026-11-11-cast-list.md の PR-C。#298 の 0071 を時刻つきの名前に移した）
+  ['20261203T0036_cast_ng_days.sql', '3eb7a8e4fbbec178190280f4b473f3859f0e7b0d22804e6bb889403d42887de4'],
+  // 台本の確認版への合意（要件 docs/requirements/production/schedule-commit.md の FR-PROD-SCHED-065・066。#300 の 0072 を時刻つきに移した。同じ分が重なったので 0037）
+  ['20261203T0037_script_agreements.sql', '7ba3e3c3280f614f70bfa0765f0f0fef4470cfa16597cb801deb4609f35735c0'],
+  ['20261204T1010_script_revisions.sql', '2f91624e0719f2bcd4e2fcdcfc382d7cd50d5bb9a838e3f913b63bfb5dd122f4'],
+  ['20261203T0800_post_schedule.sql', '74073d354e675e297eff8f7088e101a19bfe582b3cda4afa73cf16bcc4ec1285'],
+  ['20261203T1200_line_ledgers.sql', '321f77c713934e834f6e86e4916ec0aa9502840df51a7b09f1b0d00dcc029f4b'],
+  ['20261204T0100_road_use_applicant.sql', 'a8b8a16aa029742d437f354fe6de1ab8a2fc2ed6a7799d8b5dfbe64e1c82bed4'],
+  // 渡す（締めの記録の個人の行と経費の行の結び。会社ルートの plans/2026-11-28-production-money-line.md の手順12）
+  ['20261204T0608_remainder_payouts.sql', '975dbf00d5e49664204bef5bc7636b500c7d1b8d246b3724e24a85648fd55dfd'],
 ]);
 
 const fingerprint = text => createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex');
@@ -101,32 +163,19 @@ const fingerprint = text => createHash('sha256').update(text.replace(/\r\n/g, '\
 const RESERVED_MISSING = new Set([22, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 62, 63, 64, 65]);
 
 export function numberingProblems(names) {
-  const problems = [];
-  let expect = 1;
-  for (const name of names) {
-    const m = /^(\d{4})_[a-z0-9_]+\.sql$/.exec(name);
-    if (!m) {
-      problems.push(`${name}: 名前は「4桁の番号_英小文字.sql」にする`);
-      continue;
-    }
-    const n = Number(m[1]);
-    while (n > expect && RESERVED_MISSING.has(expect)) expect += 1;
-    if (n !== expect) problems.push(`${name}: ${String(expect).padStart(4, '0')} のはず（抜けか重複）`);
-    expect = n + 1;
-  }
-  return problems;
+  return migrationNameProblems(names, {reservedMissing: RESERVED_MISSING});
 }
 
 const files = readdirSync(dir).filter(name => name.endsWith('.sql')).sort();
 
-test('移行の番号は4桁の連番で、抜けも重複も無い', () => {
+test('移行の名前は連番が先・時刻が後で、番号の抜けも重複も無い', () => {
   assert.deepEqual(numberingProblems(files), []);
 });
 
 test('main に入った移行は書き換えていない', () => {
   const changed = [...MERGED].filter(([name, hash]) =>
     files.includes(name) && fingerprint(readFileSync(join(dir, name), 'utf8')) !== hash).map(([name]) => name);
-  assert.deepEqual(changed, [], '書き換えずに、次の番号の移行を足して直す');
+  assert.deepEqual(changed, [], '書き換えずに、次の移行を足して直す');
 });
 
 test('main に入った移行は消していない', () => {
@@ -141,7 +190,21 @@ test('番号の検査は抜けと重複と名前の崩れを見逃さない', ()
   assert.deepEqual(numberingProblems(['0001_a.sql', '0002_b.sql']), []);
   assert.equal(numberingProblems(['0001_a.sql', '0003_b.sql']).length, 1);
   assert.equal(numberingProblems(['0001_a.sql', '0001_b.sql']).length, 1);
+  assert.match(numberingProblems(['0001_a.sql', '0001_b.sql']).join('\n'), /重複/);
   assert.equal(numberingProblems(['1_a.sql']).length, 1);
+});
+
+test('時刻つきの名前は連番の後ろに置き、同じ時刻と逆順と実在しない時刻は落とす', () => {
+  const plain = {reservedMissing: new Set()};
+  assert.deepEqual(migrationNameProblems(['0001_a.sql', '0002_b.sql', '20261124T0800_c.sql', '20261124T0801_d.sql'], plain), []);
+  assert.match(migrationNameProblems(['20261124T0800_a.sql', '20261124T0800_b.sql'], plain).join('\n'), /重複/);
+  const reverse = migrationNameProblems(['0001_a.sql', '20261124T0800_b.sql', '3000_c.sql'], plain);
+  assert.ok(reverse.some((line) => line.includes('逆順')), reverse.join('\n'));
+  assert.equal(migrationNameProblems(['0001_a.sql', '20261124T0800_b.sql', '0099_c.sql'], plain).some((line) => line.includes('逆順')), false);
+  for (const bad of ['20260230T0800_a.sql', '20261124T2500_a.sql', '20260229T0000_a.sql', '20251124T0800_a.sql']) {
+    assert.equal(migrationNameProblems([bad], plain).length, 1, bad);
+  }
+  assert.deepEqual(migrationNameProblems(['20280229T0000_a.sql'], plain), []);
 });
 
 test('0022 は別の枝が使う番号なので、ファイルが無くても 0023 を連番とみなし、0022 があればふつうの連番に戻る', () => {

@@ -397,7 +397,7 @@ test('F8: 作品コードの列で分けるときは、前回の「行ごとに�
   assert.match(noFixed.notes.product_id, /作品コードの列で作品ごとに分けるため/);
   // 画面は作品の決め方をそのまま渡す（以前は「商品コードの列で分ける」かどうかだけを渡していた）
   const source = readFileSync(new URL('../src/import/SalesImportWizard.jsx', import.meta.url), 'utf8');
-  assert.match(source, /guessPeriod\(body\.headers, sample\), assignMode: setup\.assignMode\}/);
+  assert.match(source, /guessPeriod\(body\.headers, sample\) \|\| periodFromFileName\(source\.fileName\), assignMode: setup\.assignMode\}/);
 });
 
 // ---------- F9 ----------

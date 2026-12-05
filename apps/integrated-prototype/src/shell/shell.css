@@ -79,8 +79,12 @@
 
 @media (max-width:980px){
   .shell.app-shell{grid-template-columns:minmax(0,1fr)}
-  .app-shell>.app-side{position:fixed;left:0;top:0;bottom:0;z-index:40;width:min(320px,88vw);height:auto;transform:translateX(-105%);transition:transform .2s ease;box-shadow:none}
-  .app-shell.is-drawer-open>.app-side{transform:none}
+  /* 畳んだメニューは画面の外に置き、visibility で Tab と読み上げからも外す。滑らせるのは開け閉めの直後（is-drawer-moving）だけで、
+     幅が変わって引き出しに切り替わる瞬間は動かさない（動かすと 0.2 秒のあいだ本文の左側を覆う）。閉じるときは滑り終えてから隠す */
+  .app-shell>.app-side{position:fixed;left:0;top:0;bottom:0;z-index:40;width:min(320px,88vw);height:auto;transform:translateX(-105%);visibility:hidden;box-shadow:none}
+  .app-shell.is-drawer-open>.app-side{transform:none;visibility:visible}
+  .app-shell.is-drawer-moving>.app-side{transition:transform .2s ease,visibility 0s linear .2s}
+  .app-shell.is-drawer-open.is-drawer-moving>.app-side{transition:transform .2s ease,visibility 0s}
   .app-scrim{display:block;position:fixed;inset:0;z-index:30;min-height:0;border:0;border-radius:0;background:var(--ink);opacity:.35;padding:0}
   .app-menu-button{display:inline-flex;align-items:center}
   /* 引き出しを開いている間は、後ろのページを動かさない（指でなぞると裏が流れていた） */
@@ -101,5 +105,5 @@
   .app-org-field select{flex:1 1 auto;max-width:none;min-width:0}
 }
 @media (prefers-reduced-motion:reduce){
-  .app-shell>.app-side{transition:none}
+  .app-shell>.app-side,.app-shell.is-drawer-moving>.app-side,.app-shell.is-drawer-open.is-drawer-moving>.app-side{transition:none}
 }

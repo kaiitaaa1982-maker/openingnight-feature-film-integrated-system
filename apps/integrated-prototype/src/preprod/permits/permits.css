@@ -36,3 +36,6 @@
 .pm button.pm-link{border:0;padding:0;text-decoration:underline;font-size:12px;align-self:flex-start;background:none}
 .pm-detail{display:flex;flex-direction:column;gap:8px;padding:6px 0}
 .pm-act select{width:auto;max-width:360px}
+/* 原本の表の書類の名前（押すと見る画面で開く）。指で押せる高さ */
+.pm button.pm-file{border:0;padding:0 2px;min-height:44px;background:none;text-align:left;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;white-space:normal}
+.pm button.pm-file:hover:not(:disabled),.pm button.pm-file:focus-visible{background:var(--soft)}

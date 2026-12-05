@@ -23,6 +23,15 @@ const production = () => ({
 });
 const today = '2026-10-24';
 
+test('ロケ地の住所の要対応と帯はロケハンの段「地点」へ、ロケ地が未設定のシーンは香盤（場所の欄）へ移る', () => {
+  const s = preprodSummary({production: production(), scripts: [], field: {tasks: []}, today});
+  const to = (key) => { const t = s.todos.find((x) => x.key === key); return [t.page, t.params || {tab: t.tab}]; };
+  assert.deepEqual(to('address'), ['ロケハン', {step: 'points'}]);
+  assert.deepEqual(to('location'), ['制作', {tab: 'kouban'}]);
+  const band = s.folders.find((b) => b.id === 'F03-06');
+  assert.deepEqual([band.page, band.params], ['ロケハン', {step: 'points'}]);
+});
+
 test('未割当・衣装の不足・ロケ地・俳優・予定分を、既存の表から数えて要対応に出す', () => {
   const s = preprodSummary({production: production(), scripts: [{id: 1, review_id: 5, commit_id: 7}], field: {tasks: []}, today});
   const todo = Object.fromEntries(s.todos.map((t) => [t.key, t.count]));

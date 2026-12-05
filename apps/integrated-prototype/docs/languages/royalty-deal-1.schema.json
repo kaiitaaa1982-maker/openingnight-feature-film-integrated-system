@@ -1,0 +1,500 @@
+{
+  "$id": "royalty-deal/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "royalty-deal/1",
+      "description": "この条件書の言語。いつも \"royalty-deal/1\""
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "読んだ契約書（覚書を含む）のファイル名。言い換えずにそのまま"
+        },
+        "pages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000,
+          "description": "契約書のページ数。値ごとの page はこの数以下にする"
+        }
+      },
+      "required": [
+        "document",
+        "pages"
+      ],
+      "additionalProperties": false,
+      "description": "読んだ契約書"
+    },
+    "holder": {
+      "type": "object",
+      "properties": {
+        "partyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "契約書にある権利者（受け取る人・会社）の名前。契約書の表記のまま写す。台帳の名前に言い換えない"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "director",
+            "screenplay",
+            "music",
+            "original",
+            "creator",
+            "other"
+          ],
+          "description": "種別。director＝監督、screenplay＝脚本、music＝音楽、original＝原作、creator＝そのほかの作り手、other＝そのほか。予行は選んだ契約の種別と比べる"
+        }
+      },
+      "required": [
+        "partyName",
+        "category"
+      ],
+      "additionalProperties": false,
+      "description": "誰の条件か（契約書の表記のまま）"
+    },
+    "effectiveFrom": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+          "title": "月 YYYY-MM（例 \"2027-01\"）",
+          "examples": [
+            "2027-01"
+          ],
+          "description": "条件が効く最初の計上月"
+        },
+        "clause": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "この値が書いてある条項。契約書の書き方のまま短く（例 \"第5条1項\"）"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000,
+          "description": "この値が書いてある契約書のページ。1から数える。source.pages 以下"
+        }
+      },
+      "required": [
+        "value",
+        "clause",
+        "page"
+      ],
+      "additionalProperties": false,
+      "description": "条件が効く最初の計上月。必ず書く。読めなければ省いて unread に書く"
+    },
+    "terms": {
+      "type": "object",
+      "properties": {
+        "calcMethod": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "rate",
+                "fixed_monthly",
+                "manual"
+              ],
+              "description": "rate＝基礎に料率を掛ける、fixed_monthly＝毎月の定額、manual＝分配明細などの額をそのまま計上（額は人が入れる）"
+            },
+            "clause": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "この値が書いてある条項。契約書の書き方のまま短く（例 \"第5条1項\"）"
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000,
+              "description": "この値が書いてある契約書のページ。1から数える。source.pages 以下"
+            }
+          },
+          "required": [
+            "value",
+            "clause",
+            "page"
+          ],
+          "additionalProperties": false,
+          "description": "計算の方法。必ず書く。読めなければ省いて unread に書く"
+        },
+        "baseKind": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "gross_sales",
+                "after_window_fee",
+                "after_window_fee_and_expenses",
+                "committee_income",
+                "committee_income_after_expenses"
+              ],
+              "description": "gross_sales＝売上、after_window_fee＝窓口手数料を引いた額、after_window_fee_and_expenses＝窓口手数料と経費を引いた額、committee_income＝本委員会収入、committee_income_after_expenses＝本委員会収入から委員会の経費を引いた額"
+            },
+            "clause": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "この値が書いてある条項。契約書の書き方のまま短く（例 \"第5条1項\"）"
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000,
+              "description": "この値が書いてある契約書のページ。1から数える。source.pages 以下"
+            }
+          },
+          "required": [
+            "value",
+            "clause",
+            "page"
+          ],
+          "additionalProperties": false,
+          "description": "料率を掛ける基礎。calcMethod が rate のときだけ書き、そのときは必ず書く"
+        },
+        "rate": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30,
+              "title": "契約書の表記のままの率の文字（数字と小数点と % か ％。例 \"5%\"・\"12.5％\"）",
+              "examples": [
+                "5%",
+                "12.5％"
+              ],
+              "description": "料率。契約書の表記のまま % を付けて書く。漢数字・割・分で書かれていて数字にできないときは、値を書かずに unread に書く"
+            },
+            "clause": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "この値が書いてある条項。契約書の書き方のまま短く（例 \"第5条1項\"）"
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000,
+              "description": "この値が書いてある契約書のページ。1から数える。source.pages 以下"
+            }
+          },
+          "required": [
+            "value",
+            "clause",
+            "page"
+          ],
+          "additionalProperties": false,
+          "description": "料率。calcMethod が rate のときだけ書き、そのときは必ず書く"
+        },
+        "windowFeeRate": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30,
+              "title": "契約書の表記のままの率の文字（数字と小数点と % か ％。例 \"5%\"・\"12.5％\"）",
+              "examples": [
+                "5%",
+                "12.5％"
+              ],
+              "description": "窓口手数料率。契約書の表記のまま % を付けて書く"
+            },
+            "clause": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "この値が書いてある条項。契約書の書き方のまま短く（例 \"第5条1項\"）"
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000,
+              "description": "この値が書いてある契約書のページ。1から数える。source.pages 以下"
+            }
+          },
+          "required": [
+            "value",
+            "clause",
+            "page"
+          ],
+          "additionalProperties": false,
+          "description": "窓口手数料率。baseKind が after_window_fee か after_window_fee_and_expenses のときだけ書き、そのときは必ず書く"
+        },
+        "fixedAmount": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "title": "契約書の表記のままの額の文字（数字・カンマ・円。例 \"3,000,000円\"）",
+              "examples": [
+                "3,000,000円"
+              ],
+              "description": "毎月の定額（税抜）。契約書の表記のまま。「万」や漢数字で書かれていて読めないときは、値を書かずに unread に書く"
+            },
+            "clause": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "この値が書いてある条項。契約書の書き方のまま短く（例 \"第5条1項\"）"
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000,
+              "description": "この値が書いてある契約書のページ。1から数える。source.pages 以下"
+            }
+          },
+          "required": [
+            "value",
+            "clause",
+            "page"
+          ],
+          "additionalProperties": false,
+          "description": "毎月の定額。calcMethod が fixed_monthly のときだけ書き、そのときは必ず書く"
+        },
+        "advance": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "title": "契約書の表記のままの額の文字（数字・カンマ・円。例 \"3,000,000円\"）",
+              "examples": [
+                "3,000,000円"
+              ],
+              "description": "前払金（税抜）。契約書の表記のまま"
+            },
+            "clause": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "この値が書いてある条項。契約書の書き方のまま短く（例 \"第5条1項\"）"
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000,
+              "description": "この値が書いてある契約書のページ。1から数える。source.pages 以下"
+            }
+          },
+          "required": [
+            "value",
+            "clause",
+            "page"
+          ],
+          "additionalProperties": false,
+          "description": "前払金（あとの発生額から充当する額）。契約書に無ければ省く（0円になる）"
+        },
+        "minPayment": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "title": "契約書の表記のままの額の文字（数字・カンマ・円。例 \"3,000,000円\"）",
+              "examples": [
+                "3,000,000円"
+              ],
+              "description": "支払の下限（税抜）。この額に満たない期は翌期へ繰り越す。契約書の表記のまま"
+            },
+            "clause": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "この値が書いてある条項。契約書の書き方のまま短く（例 \"第5条1項\"）"
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000,
+              "description": "この値が書いてある契約書のページ。1から数える。source.pages 以下"
+            }
+          },
+          "required": [
+            "value",
+            "clause",
+            "page"
+          ],
+          "additionalProperties": false,
+          "description": "支払の下限。契約書に無ければ省く（下限なしになる）"
+        },
+        "channels": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "theatrical",
+                  "rental",
+                  "sell",
+                  "digital",
+                  "broadcast",
+                  "overseas",
+                  "other"
+                ]
+              },
+              "description": "theatrical＝劇場、rental＝レンタル、sell＝セル、digital＝配信、broadcast＝放送、overseas＝海外、other＝そのほか。区分の決まっていないビデオグラムは rental と sell の両方を選んだときだけ入る"
+            },
+            "clause": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "この値が書いてある条項。契約書の書き方のまま短く（例 \"第5条1項\"）"
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000,
+              "description": "この値が書いてある契約書のページ。1から数える。source.pages 以下"
+            }
+          },
+          "required": [
+            "value",
+            "clause",
+            "page"
+          ],
+          "additionalProperties": false,
+          "description": "対象の流通。calcMethod が rate で、契約書が流通を絞っているときだけ書く。絞っていなければ省く（すべての流通になる）"
+        },
+        "expenseCategories": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "description": "控除する経費の費目の名前（例 \"宣伝費\"）。契約書で決めた費目を1つずつ"
+            },
+            "clause": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "この値が書いてある条項。契約書の書き方のまま短く（例 \"第5条1項\"）"
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000,
+              "description": "この値が書いてある契約書のページ。1から数える。source.pages 以下"
+            }
+          },
+          "required": [
+            "value",
+            "clause",
+            "page"
+          ],
+          "additionalProperties": false,
+          "description": "控除する経費の費目。baseKind が経費を引くもの（after_window_fee_and_expenses・committee_income_after_expenses）のときだけ書き、そのときは必ず書く"
+        }
+      },
+      "additionalProperties": false,
+      "description": "条件。計算の方法ごとに、書く欄が決まっている（ガイドの「書く順番」）"
+    },
+    "unread": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "effectiveFrom",
+              "terms.calcMethod",
+              "terms.baseKind",
+              "terms.rate",
+              "terms.windowFeeRate",
+              "terms.fixedAmount",
+              "terms.advance",
+              "terms.minPayment",
+              "terms.channels",
+              "terms.expenseCategories"
+            ],
+            "description": "読めなかった欄の名前（例 \"terms.rate\"）"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "読めなかった理由と、契約書の表記（例 \"料率が「五分」と書かれ、数字にできない\"）"
+          }
+        },
+        "required": [
+          "field",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "description": "契約書に書いてあるのに読めない・決められない欄1つ。その欄は省く"
+      },
+      "description": "契約書に書いてあるのに読めない・決められない欄。無ければ []。1つでもあれば、人が契約書を見て決めるまで版にしない"
+    },
+    "unsupported": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "clause": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "その条件が書いてある条項（例 \"第6条4項\"）"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2000,
+            "description": "その条件が書いてある契約書のページ"
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "条件の文面の要約（例 \"売上の累計が1億円を超えた月から料率を7%に上げる\"）"
+          }
+        },
+        "required": [
+          "clause",
+          "page",
+          "summary"
+        ],
+        "additionalProperties": false,
+        "description": "契約書にあるが、この言語で書けない条件1つ"
+      },
+      "description": "契約書にあるが、この言語で書けない条件。無ければ []。1つでもあれば、人が見るまで版にしない"
+    }
+  },
+  "required": [
+    "format",
+    "source",
+    "holder",
+    "terms",
+    "unread",
+    "unsupported"
+  ],
+  "additionalProperties": false,
+  "description": "契約書から読んだロイヤリティの条件書。契約1つの条件の版1つ分"
+}

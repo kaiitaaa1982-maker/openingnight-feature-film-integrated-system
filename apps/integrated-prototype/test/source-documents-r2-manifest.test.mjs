@@ -5,7 +5,7 @@ import {openTestDb} from './test-db.mjs';
 import {createApp} from '../src/app.mjs';
 import {R2LargeValueDatabase} from '../src/cloud-r2-db.mjs';
 import {D1_MAX_STATEMENTS} from '../src/d1-limits.mjs';
-import {MAX_R2_MANIFEST_ROWS} from '../src/source-documents/r2-manifest-routes.mjs';
+import {MAX_R2_MANIFEST_ROWS, MAX_R2_MANIFEST_CHARS} from '../src/source-documents/r2-manifest-routes.mjs';
 import {parseManifest, kindForKey, fileNameForKey, receivedOnForUpload} from '../src/source-documents/r2-manifest.mjs';
 import {SOURCE_DOCUMENT_KINDS, listSourceDocuments, registerSourceDocument} from '../src/source-documents/source-documents-store.mjs';
 
@@ -247,4 +247,21 @@ test('FR-CORE-DATA-061 TSV文字列と真偽のdryRunを必須とし、不正な
   assert.equal(broken.status, 400);
   assert.deepEqual((await call(payload(''), cookie)).body, {ok: true, counts: {new: 0, duplicate: 0, moved: 0, rejected: 0}, rejected: []});
   assert.deepEqual(await listSourceDocuments(db, 1), []);
+});
+
+test('FR-CORE-DATA-061 目録の文字数が上限を超えれば読まずに 413、断った行は先頭の50件と総数だけ返し、読めない JSON の誤りの文を応答に載せない', async (t) => {
+  const {app, login, call} = await fixture(t);
+  const cookie = await login('admin@openingnight.invalid');
+  assert.equal(MAX_R2_MANIFEST_CHARS, 128000);
+  const broken = await app.request(PATH, {method: 'POST', headers: {'content-type': 'application/json', cookie}, body: '{"manifest": "UNIQUE constraint failed: memberships.user_id'});
+  assert.equal(broken.status, 400);
+  assert.deepEqual(await broken.json(), {ok: false, error: 'JSON本文を確認してください'});
+  const tooLong = await call(payload('x'.repeat(MAX_R2_MANIFEST_CHARS + 1)), cookie);
+  assert.equal(tooLong.status, 413);
+  assert.equal(tooLong.body.details.maxChars, MAX_R2_MANIFEST_CHARS);
+  assert.equal((await call(payload('x'.repeat(MAX_R2_MANIFEST_CHARS)), cookie)).status, 200, 'ちょうど上限は読む');
+  const rejected = await call(payload([HEADER, ...Array.from({length: 70}, (_, i) => line(`trash/${i}.pdf`))].join('\n')), cookie);
+  assert.equal(rejected.body.counts.rejected, 70);
+  assert.equal(rejected.body.rejected.length, 50);
+  assert.equal(rejected.body.rejected[0].line, 2);
 });
